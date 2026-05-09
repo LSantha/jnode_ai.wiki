@@ -27,6 +27,7 @@
 | **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
 | **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
 | **Shell syntax** | A declarative system in `org.jnode.shell.syntax` for defining command-line argument patterns and auto-completion. |
+| **Stack frame** | The region of memory allocated on the stack for a single method invocation. Contains saved EBP, method ID, local variables, and the operand stack. Accessed via EBP-relative offsets. |
 | **TIB (Type Information Block)** | A per-class array (linked at object header offset -1) containing the class's vtable, IMT, and other runtime type metadata. |
 | **Unsafe** | `org.jnode.vm.Unsafe` — provides raw memory access, debug output, and low-level VM operations. Requires `@MagicPermission`. |
 | **VMagic / vmmagic** | `org.vmmagic` — unboxed types (`Address`, `Word`, `Offset`) and pragma annotations used by the VM and JIT compiler. |
