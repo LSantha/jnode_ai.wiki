@@ -13,7 +13,13 @@ Because JNode is a single-address-space OS, drivers run in the same memory space
 *Location: `core/src/driver/org/jnode/driver/`*
 
 ### 1. DeviceManager (`AbstractDeviceManager`, `DefaultDeviceManager`)
-The central registry. It keeps track of all known `Bus`es and `Device`s.
+The central registry (`core/src/driver/org/jnode/driver/DeviceManager.java`). It keeps track of all known `Bus`es and `Device`s, and provides:
+
+- **Device Tree**: The `getDevices()` method returns all registered devices; `getSystemBus()` returns the root bus (a `Bus` is itself a device with children)
+- **Driver Registration**: `register(Device)` automatically finds a suitable driver via `DeviceToDriverMapper` extensions and binds it
+- **API Query**: `getDevicesByAPI(Class<? extends DeviceAPI>)` finds all devices implementing a specific API
+
+The `DefaultDeviceManager` loads `DeviceFinder` and `DeviceToDriverMapper` extensions from plugin descriptors at startup.
 
 ### 2. Bus
 A hardware bus (e.g., PCI, USB, IDE). A bus is a special kind of device that can have child devices connected to it. `DeviceFinder`s run on buses to probe for attached hardware.
@@ -30,8 +36,19 @@ The code that controls a device.
 *   Implements `startDevice()` and `stopDevice()`.
 *   Usually registers one or more `DeviceAPI` implementations with its assigned `Device`.
 
-### 5. DeviceAPI
-An interface representing a standard capability. For example, `NetworkDef` or `BlockDeviceAPI`. Applications interact with devices by requesting these APIs, abstracting away the specific hardware implementation.
+### 5. DeviceAPI Pattern
+All device APIs extend the marker interface `DeviceAPI` (`org.jnode.driver.DeviceAPI`). Each device can register multiple API implementations:
+
+- **`registerAPI(Class<T>, T)`** — Registers an API implementation on a device
+- **`implementsAPI(Class)`** — Checks if device supports an API
+- **`getAPI(Class)`** — Retrieves the API instance (throws `ApiNotFoundException` if not present)
+
+Common API hierarchies:
+- `BlockDeviceAPI` → `FSBlockDeviceAPI` (filesystems)
+- `CharacterDeviceAPI` → `SerialPortAPI`
+- `NetDeviceAPI` (network)
+- `KeyboardAPI`, `PointerAPI` (input)
+- `FrameBufferAPI` (video)
 
 ```java
 // Example: Using a Device API
