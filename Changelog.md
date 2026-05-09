@@ -8,5 +8,9 @@
   - Home, Architecture, Boot-Sequence, Build-System, Plugin-System, Code-Conventions
   - Glossary, Changelog, index
   - _Sidebar navigation
+- **Deep dives created** — Created Phase 3 and 4 pages:
+  - JIT-Compilers, Memory-Management, VM-Magic
+  - Driver-Framework, Assembly-Files, Filesystem-Layer, Network-Stack, Shell-Commands
+  - GUI-AWT, Testing
 - **Schema** — Created `WIKI_SCHEMA.md` in main repo with page structure template and index maintenance rules
 - **Main repo changes** — Updated `AGENTS.md` and `.gitignore` for wiki integration

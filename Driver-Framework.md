@@ -1,0 +1,87 @@
+# Driver Framework
+
+> JNode's Device Manager and Driver framework abstracts hardware into object-oriented APIs, managing the lifecycle of devices and their drivers.
+
+## Overview
+
+In JNode, hardware control is strictly organized. Devices are represented by `Device` objects, and their controlling logic is encapsulated in `Driver` objects. The `DeviceManager` oversees the registration and lifecycle of these components.
+
+Because JNode is a single-address-space OS, drivers run in the same memory space as the rest of the kernel and user applications, enabling extremely fast, zero-copy I/O.
+
+## Core Concepts
+
+*Location: `core/src/driver/org/jnode/driver/`*
+
+### 1. DeviceManager (`AbstractDeviceManager`, `DefaultDeviceManager`)
+The central registry. It keeps track of all known `Bus`es and `Device`s.
+
+### 2. Bus
+A hardware bus (e.g., PCI, USB, IDE). A bus is a special kind of device that can have child devices connected to it. `DeviceFinder`s run on buses to probe for attached hardware.
+
+### 3. Device
+A software representation of a hardware endpoint (e.g., a specific network card or a hard drive).
+*   Maintains a reference to its parent `Bus`.
+*   Can have exactly one `Driver` assigned to it.
+*   Exposes functionality through **Device APIs**.
+
+### 4. Driver
+The code that controls a device.
+*   Must extend the abstract `Driver` class.
+*   Implements `startDevice()` and `stopDevice()`.
+*   Usually registers one or more `DeviceAPI` implementations with its assigned `Device`.
+
+### 5. DeviceAPI
+An interface representing a standard capability. For example, `NetworkDef` or `BlockDeviceAPI`. Applications interact with devices by requesting these APIs, abstracting away the specific hardware implementation.
+
+```java
+// Example: Using a Device API
+Device dev = deviceManager.getDevice("hda1");
+BlockDeviceAPI api = dev.getAPI(BlockDeviceAPI.class);
+api.read(0, buffer);
+```
+
+## How Drivers Are Matched to Devices
+
+JNode uses the **Plugin System's Extension Points** to match drivers to devices dynamically.
+
+1.  **The Bus Plugin Defines an Extension Point:** E.g., The PCI bus plugin declares `org.jnode.driver.bus.pci.device-factories`.
+2.  **Driver Plugins Contribute Extensions:** A VGA driver plugin contributes to that extension point, specifying the PCI Vendor ID and Device ID it supports, along with the name of its `Driver` class.
+3.  **Discovery:** When the `DeviceManager` probes the PCI bus and finds a card with that Vendor/Device ID, it looks up the extension registry, instantiates the corresponding `Driver` class, and binds it to the newly created `Device`.
+
+## Subsystems
+
+The driver framework contains standard APIs for various hardware types:
+
+| Package | Purpose |
+|---------|---------|
+| `org.jnode.driver.bus` | Bus definitions (PCI, USB, IDE, ISA) |
+| `org.jnode.driver.character` | Character devices |
+| `org.jnode.driver.console` | Text and graphical console abstraction |
+| `org.jnode.driver.input` | Keyboards, mice, pointer devices |
+| `org.jnode.driver.serial` | Serial ports (COM1, etc.) |
+| `org.jnode.driver.video` | Video cards and framebuffers |
+| `org.jnode.driver.block` | *Found in `fs/src/driver/`* - Block devices (HDDs) |
+| `org.jnode.driver.net` | *Found in `net/src/driver/`* - Network interfaces |
+
+## Hardware Resources
+
+Drivers must coordinate access to hardware resources to prevent conflicts.
+
+*   `org.jnode.system.resource.ResourceManager`
+*   `IOResource` (Ports)
+*   `MemoryResource` (Memory-Mapped I/O)
+*   `IRQResource` (Interrupts)
+*   `DMAResource` (Direct Memory Access)
+
+Drivers claim these resources during `startDevice()` and release them during `stopDevice()`.
+
+```java
+ResourceManager rm = InitialNaming.lookup(ResourceManager.NAME);
+IOResource io = rm.claimIOResource(owner, startPort, length);
+```
+
+## Related Pages
+
+*   [[Plugin-System]] — How drivers are loaded and registered via descriptors.
+*   [[Memory-Management]] — How drivers access memory via `MemoryResource`.
+*   [[Code-Conventions]] — Conventions for managing resources (always `try...finally`).

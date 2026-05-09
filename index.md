@@ -13,21 +13,16 @@
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[Changelog]] | Log of wiki updates | — |
-
-*Pages below are planned but not yet created:*
-
-| Page | Covers | Key Source Paths |
-|------|--------|-----------------|
-| [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
-| [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
-| [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
-| [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
+| [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
+| [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
+| [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
+| [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
+| [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
-| [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
 ## Concepts → Pages
 
