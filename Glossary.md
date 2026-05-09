@@ -1,0 +1,30 @@
+# Glossary
+
+> Project-specific terminology used throughout JNode and this wiki.
+
+| Term | Definition |
+|------|-----------|
+| **Boot image** | The binary artifact produced by `BootImageBuilder`. Contains pre-compiled classes, VM code, and native assembly, wrapped with GRUB into a bootable ISO. |
+| **BootImageBuilder** | Build tool (`builder/src/builder/org/jnode/build/x86/BootImageBuilder.java`) that compiles Java classes and assembles them into the boot image at build time. |
+| **Classlib** | The GNU Classpath / OpenJDK standard library JAR (`all/lib/classlib.jar`), downloaded during the build. Provides `java.*` and `javax.*` classes. |
+| **Descriptor** | An XML file in `<subproject>/descriptors/` that defines a plugin's identity, dependencies, exports, and extensions. |
+| **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
+| **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
+| **Fragment** | A special type of plugin that attaches to a host plugin and shares its classloader. Used for classpath extensions. |
+| **Init-jar** | A nested archive inside the boot image containing all plugin JARs and descriptors. Extracted by `InitJarProcessor` at boot. |
+| **InitialNaming** | JNode's service registry (`org.jnode.naming.InitialNaming`). A simple name→object map used to register and look up OS services. |
+| **Isolate** | A lightweight process abstraction. Each isolate has its own set of static fields (unless `@SharedStatics` is used). |
+| **JNasm** | JNode's custom x86 assembler written in Java (`builder/src/builder/org/jnode/jnasm/`). Assembles `.asm` files into native code for the boot image. |
+| **L1 compiler** | The simple, stack-based JIT compiler (`org.jnode.vm.x86.compiler.l1`). Fast compilation, no optimization. Used for most methods. |
+| **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses IR, performs register allocation and optimizations. Used for hot methods. |
+| **Multiboot** | The boot protocol used by GRUB. JNode's `kernel.asm` includes a Multiboot header so GRUB can load it. |
+| **Plugin** | A modular unit in JNode. Has an XML descriptor, its own classloader, declared dependencies, and a lifecycle (start/stop). |
+| **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
+| **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
+| **Unsafe** | `org.jnode.vm.Unsafe` — provides raw memory access, debug output, and low-level VM operations. Requires `@MagicPermission`. |
+| **VmMagic** | `org.jnode.vm.VmMagic` — static methods for low-level VM operations (getting object addresses, type info, etc.). |
+| **VMagic / vmmagic** | `org.vmmagic` — unboxed types (`Address`, `Word`, `Offset`) and pragma annotations used by the VM and JIT compiler. |
+| **VmProcessor** | Represents a CPU core. Manages the per-processor thread queue and scheduler state. |
+| **VmSystem** | `org.jnode.vm.VmSystem` — the VM's main initialization class. Sets up classloading, memory, scheduler, I/O. |
+| **VmThread** | JNode's thread implementation (`org.jnode.vm.scheduler.VmThread`). Wraps `java.lang.Thread` with scheduler-specific state. |
+| **VmType** | The VM's representation of a Java class (`org.jnode.vm.classmgr.VmType`). Contains method table, field layout, vtable. |

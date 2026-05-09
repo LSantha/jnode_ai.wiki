@@ -1,0 +1,112 @@
+# JNode Wiki Index
+
+> Master index of all wiki entities. LLMs: read this file first to locate relevant pages for your task.
+
+## Pages
+
+| Page | Covers | Key Source Paths |
+|------|--------|-----------------|
+| [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
+| [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
+| [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
+| [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
+| [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
+| [[Glossary]] | Project-specific terminology definitions | — |
+| [[Changelog]] | Log of wiki updates | — |
+
+*Pages below are planned but not yet created:*
+
+| Page | Covers | Key Source Paths |
+|------|--------|-----------------|
+| [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
+| [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
+| [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
+| [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
+| [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
+| [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
+| [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
+| [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
+| [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
+| [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
+
+## Concepts → Pages
+
+| Concept | Defined In | Related |
+|---------|-----------|---------|
+| Address (unboxed) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+| Boot image | [[Build-System]] | [[Boot-Sequence]] |
+| BootImageBuilder | [[Build-System]] | [[Boot-Sequence]], [[Plugin-System]] |
+| Classlib | [[Build-System]] | [[Architecture]] |
+| Descriptor (plugin XML) | [[Plugin-System]] | [[Build-System]], [[Driver-Framework]] |
+| Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
+| Fragment | [[Plugin-System]] | [[Glossary]] |
+| Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
+| InitialNaming | [[Architecture]] | [[Code-Conventions]] |
+| Isolate | [[Glossary]] | [[Architecture]], [[Code-Conventions]] |
+| JNasm | [[Build-System]] | [[Assembly-Files]] |
+| L1 compiler | [[Glossary]] | [[JIT-Compilers]] |
+| L2 compiler | [[Glossary]] | [[JIT-Compilers]] |
+| @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
+| Multiboot | [[Boot-Sequence]] | [[Assembly-Files]] |
+| Plugin | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
+| PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
+| PluginManager | [[Plugin-System]] | [[Boot-Sequence]] |
+| PluginRegistry | [[Plugin-System]] | [[Boot-Sequence]], [[Build-System]] |
+| @SharedStatics | [[Code-Conventions]] | [[Architecture]] |
+| Unsafe | [[Code-Conventions]] | [[VM-Magic]] |
+| @Uninterruptible | [[Code-Conventions]] | [[Boot-Sequence]], [[VM-Magic]] |
+| VmMagic | [[Code-Conventions]] | [[VM-Magic]] |
+| VmProcessor | [[Glossary]] | [[Architecture]] |
+| VmSystem | [[Boot-Sequence]] | [[Architecture]] |
+| VmThread | [[Glossary]] | [[Architecture]] |
+| VmType | [[Glossary]] | [[JIT-Compilers]] |
+| VMagic (unboxed types) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+
+## Source Path → Pages
+
+| Path Pattern | Relevant Pages |
+|-------------|---------------|
+| `all/build.xml` | [[Build-System]] |
+| `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
+| `builder/src/` | [[Build-System]] |
+| `cli/src/` | [[Shell-Commands]] |
+| `core/src/core/org/jnode/boot/` | [[Boot-Sequence]] |
+| `core/src/core/org/jnode/naming/` | [[Architecture]], [[Code-Conventions]] |
+| `core/src/core/org/jnode/plugin/` | [[Plugin-System]] |
+| `core/src/core/org/jnode/system/resource/` | [[Driver-Framework]], [[Architecture]] |
+| `core/src/core/org/jnode/vm/` | [[Architecture]] |
+| `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]] |
+| `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
+| `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
+| `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]] |
+| `core/src/core/org/jnode/vm/scheduler/` | [[Architecture]] |
+| `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]] |
+| `core/src/driver/` | [[Driver-Framework]] |
+| `core/src/mmtk-vm/` | [[Memory-Management]] |
+| `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]] |
+| `core/src/vmmagic/` | [[VM-Magic]], [[Code-Conventions]] |
+| `fs/src/` | [[Filesystem-Layer]] |
+| `gui/src/` | [[GUI-AWT]] |
+| `net/src/` | [[Network-Stack]] |
+| `shell/src/` | [[Shell-Commands]] |
+| `*/descriptors/*.xml` | [[Plugin-System]], [[Build-System]] |
+| `*/src/test/` | [[Testing]] |
+
+## Task Routing
+
+| If your task involves... | Read these pages |
+|--------------------------|-----------------|
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[VM-Magic]], [[Code-Conventions]] |
+| Adding a new shell command | [[Shell-Commands]], [[Plugin-System]], [[Build-System]] |
+| Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
+| Adding a filesystem driver | [[Filesystem-Layer]], [[Driver-Framework]], [[Plugin-System]] |
+| Adding a network protocol | [[Network-Stack]], [[Plugin-System]] |
+| Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Plugin-System]] |
+| Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Architecture]] |
+| Understanding the build | [[Build-System]], [[Plugin-System]] |
+| Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
+| Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |
+| Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
+| Writing or running tests | [[Testing]], [[Build-System]] |
+| Understanding the assembly layer | [[Assembly-Files]], [[Boot-Sequence]] |

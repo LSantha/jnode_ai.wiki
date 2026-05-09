@@ -1,0 +1,12 @@
+# Changelog
+
+> Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
+
+## 2026-05-09
+
+- **Initial wiki creation** — Created all Phase 2 pages:
+  - Home, Architecture, Boot-Sequence, Build-System, Plugin-System, Code-Conventions
+  - Glossary, Changelog, index
+  - _Sidebar navigation
+- **Schema** — Created `WIKI_SCHEMA.md` in main repo with page structure template and index maintenance rules
+- **Main repo changes** — Updated `AGENTS.md` and `.gitignore` for wiki integration
