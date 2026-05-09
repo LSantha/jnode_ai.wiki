@@ -48,6 +48,7 @@
 | L2 compiler | [[Glossary]] | [[JIT-Compilers]] |
 | @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
 | Multiboot | [[Boot-Sequence]] | [[Assembly-Files]] |
+| Object layout | [[Object-Layout]] | [[Memory-Management]], [[JIT-Compilers]] |
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Plugin | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
 | PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
