@@ -28,8 +28,8 @@
 | **Shell syntax** | A declarative system in `org.jnode.shell.syntax` for defining command-line argument patterns and auto-completion. |
 | **TIB (Type Information Block)** | A per-class array (linked at object header offset -1) containing the class's vtable, IMT, and other runtime type metadata. |
 | **Unsafe** | `org.jnode.vm.Unsafe` — provides raw memory access, debug output, and low-level VM operations. Requires `@MagicPermission`. |
-| **VmMagic** | `org.jnode.vm.VmMagic` — static methods for low-level VM operations (getting object addresses, type info, etc.). |
 | **VMagic / vmmagic** | `org.vmmagic` — unboxed types (`Address`, `Word`, `Offset`) and pragma annotations used by the VM and JIT compiler. |
+| **VmMagic** | `org.jnode.vm.VmMagic` — static methods for low-level VM operations (getting object addresses, type info, etc.). |
 | **VmProcessor** | Represents a CPU core. Manages the per-processor thread queue and scheduler state. |
 | **VmSystem** | `org.jnode.vm.VmSystem` — the VM's main initialization class. Sets up classloading, memory, scheduler, I/O. |
 | **VmThread** | JNode's thread implementation (`org.jnode.vm.scheduler.VmThread`). Wraps `java.lang.Thread` with scheduler-specific state. |
