@@ -23,6 +23,7 @@
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
+| [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
 
@@ -56,6 +57,7 @@
 | @Uninterruptible | [[Code-Conventions]] | [[Boot-Sequence]], [[VM-Magic]] |
 | VmMagic | [[Code-Conventions]] | [[VM-Magic]] |
 | VmProcessor | [[Glossary]] | [[Architecture]] |
+| Shell syntax | [[Syntax]] | [[Shell-Commands]], [[Plugin-System]] |
 | VmSystem | [[Boot-Sequence]] | [[Architecture]] |
 | VmThread | [[Glossary]] | [[Architecture]] |
 | VmType | [[Glossary]] | [[JIT-Compilers]] |
@@ -90,7 +92,7 @@
 | `fs/src/` | [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]] |
 | `net/src/` | [[Network-Stack]] |
-| `shell/src/` | [[Shell-Commands]] |
+| `shell/src/` | [[Shell-Commands]], [[Syntax]] |
 | `*/descriptors/*.xml` | [[Plugin-System]], [[Build-System]] |
 | `*/src/test/` | [[Testing]] |
 
@@ -99,7 +101,7 @@
 | If your task involves... | Read these pages |
 |--------------------------|-----------------|
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[VM-Magic]], [[Code-Conventions]] |
-| Adding a new shell command | [[Shell-Commands]], [[Plugin-System]], [[Build-System]] |
+| Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Stack]], [[Plugin-System]] |

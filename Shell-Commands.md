@@ -50,6 +50,8 @@ public class MyCommand extends AbstractCommand {
 ### Argument Parsing (`org.jnode.shell.syntax`)
 JNode commands do not typically parse `String[] args` manually. Instead, they register `Argument` objects (e.g., `FileArgument`, `StringArgument`, `FlagArgument`). The shell's syntax parser automatically validates input against these arguments before `execute()` is called. This also automatically provides `--help` text and tab-completion.
 
+For detailed information on how the syntax system works, see [[Syntax]].
+
 ## Command Registration
 
 Commands must be registered to be accessible from the shell. This is done via Plugin Extension Points.
