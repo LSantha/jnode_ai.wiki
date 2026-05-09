@@ -28,6 +28,7 @@
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
+| [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[MMTk-Bindings]] | MMTk VM interface, Plan/Space bindings, GC strategies | `core/src/mmtk-vm/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
@@ -79,7 +80,7 @@
 | IsolateThread | [[Isolate-Implementation]] | [[Architecture]], [[Boot-Sequence]] |
 | JNasm | [[Build-System]] | [[Assembly-Files]] |
 | L1 compiler | [[Glossary]] | [[JIT-Compilers]] |
-| L2 compiler | [[Glossary]] | [[JIT-Compilers]] |
+| L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
 | @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
 | MarkSweep | [[MMTk-Bindings]] | [[Memory-Management]], [[Architecture]] |
 | MMTk | [[MMTk-Bindings]] | [[Memory-Management]], [[Boot-Sequence]] |
@@ -128,8 +129,9 @@
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
-| `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
+| `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
+| `core/src/core/org/jnode/vm/x86/compiler/l2/` | [[L2-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]] |
@@ -166,7 +168,7 @@
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
 | Debugging isolate/static field issues | [[Isolate-Implementation]], [[Architecture]], [[Memory-Management]] |
 | Debugging threading / deadlock | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]] |
-| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]] |
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]] |
 | Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
 | Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |
