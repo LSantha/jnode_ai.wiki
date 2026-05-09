@@ -27,6 +27,7 @@
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
+| [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
@@ -65,6 +66,7 @@
 | Multiboot | [[Boot-Sequence]] | [[Assembly-Files]] |
 | Object layout | [[Object-Layout]] | [[Memory-Management]], [[JIT-Compilers]] |
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
+| Paging | [[Paging-Implementation]] | [[Memory-Management]], [[Boot-Sequence]] |
 | Plugin | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
 | PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
 | PluginManager | [[Plugin-System]] | [[Boot-Sequence]] |
@@ -103,6 +105,7 @@
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]] |
+| `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
@@ -128,7 +131,7 @@
 | Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
-| Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
+| Debugging memory issues | [[Memory-Management]], [[Paging-Implementation]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]] |
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |

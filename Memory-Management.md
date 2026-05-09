@@ -68,5 +68,6 @@ Drivers often need to interact with physical hardware via DMA (Direct Memory Acc
 ## Related Pages
 
 *   [[Boot-Sequence]] — How `kernel.asm` and `mm32.asm` initialize memory.
+*   [[Paging-Implementation]] — Deep dive into x86 page table setup, identity mapping, and guard pages.
 *   [[VM-Magic]] — Explanation of `Address` and other unboxed types used for memory access.
 *   [[Architecture]] — How Isolates provide separation in a single address space.
