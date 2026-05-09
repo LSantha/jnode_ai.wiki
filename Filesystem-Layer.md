@@ -60,7 +60,7 @@ JNode has varying levels of support for several filesystems, implemented in `fs/
 
 ## Virtual File System (VFS)
 
-Java applications rarely interact with `FSEntry` or `FSFile` directly. Instead, JNode integrates its filesystem layer with the standard Java `java.io.File` and `java.nio` APIs.
+See [[VFS-Layer]] for a detailed deep dive into JNode's in-memory VFS implementation, including the mount mechanism, `FileSystemType` interface, and path resolution flow.
 
 *   The `FileSystemService` manages the global namespace.
 *   Drives/partitions are mounted into this namespace (e.g., as `hd0a/` or `/`).

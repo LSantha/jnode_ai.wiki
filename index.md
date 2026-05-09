@@ -37,6 +37,7 @@
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
+| [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
 ## Concepts → Pages
@@ -57,7 +58,8 @@
 | Yieldpoint | [[Core-Thread-Scheduling]] | [[JIT-Compilers]], [[Assembly-Files]] |
 | Descriptor (plugin XML) | [[Plugin-System]] | [[Build-System]], [[Driver-Framework]] |
 | Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
-| Fragment | [[Plugin-System]] | [[Glossary]] |
+| FileSystemType | [[VFS-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]] |
+| FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
 | Isolate | [[Isolate-Implementation]] | [[Architecture]], [[Memory-Management]] |
@@ -125,7 +127,8 @@
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]] |
 | `core/src/openjdk/` | [[Class-Library]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Code-Conventions]] |
-| `fs/src/` | [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]] |
 | `net/src/` | [[Network-Stack]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]] |

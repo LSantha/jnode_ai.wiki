@@ -12,7 +12,8 @@
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
 | **Flags slot** | A slot in the JNode object header (typically at offset -2) used for GC marking, synchronization state, and hashcode storage. |
-| **Fragment** | A special type of plugin that attaches to a host plugin and shares its classloader. Used for classpath extensions. |
+| **FileSystemType** | The factory interface for filesystem drivers in JNode (`org.jnode.fs.FileSystemType`). Each plugin implements `create(Device, boolean)` to probe a block device and instantiate a `FileSystem` instance. Managed by `FileSystemTypeManager` via the plugin extension point. See [[VFS-Layer]]. |
+| **FSEntry** | A file or directory entry returned by `FSDirectory.getEntry()` (`org.jnode.fs.FSEntry`). Provides metadata (name, dates, permissions) and access to `FSFile` or `FSDirectory` views. Used throughout the VFS path resolution chain. See [[VFS-Layer]]. |
 | **Init-jar** | A nested archive inside the boot image containing all plugin JARs and descriptors. Extracted by `InitJarProcessor` at boot. |
 | **InitialNaming** | JNode's service registry (`org.jnode.naming.InitialNaming`). A simple name→object map used to register and look up OS services. |
 | **Isolate** | A lightweight process abstraction in JNode. Each isolate has its own `VmIsolatedStatics` table for per-isolate static fields. See [[Isolate-Implementation]]. |
