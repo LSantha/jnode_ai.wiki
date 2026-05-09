@@ -4,6 +4,7 @@
 
 ## 2026-05-09
 
+- **Added Core-Thread-Scheduling spoke page** — Created `Core-Thread-Scheduling.md` documenting JNode's hybrid scheduling model: cooperative yieldpoints (INT 0x30 injected by JIT compilers), preemptive timer interrupts, the TSI flags word, thread state machine, and the role of `@Uninterruptible`. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables). Added TSI, VmScheduler, and Yieldpoint entries to `Glossary.md`.
 - **Added Thread-Scheduling spoke page** — Created `Thread-Scheduling.md` documenting the JNode thread scheduler (VmThread, VmProcessor, VmScheduler), preemptive vs cooperative scheduling, @Uninterruptible mechanism, and Thread Switch Indicator (TSI). Added link from [[Architecture]] and updated `index.md` (Pages, Concepts, Source Path, Task Routing tables).
 - **Added Object-Layout spoke page** — Created `Object-Layout.md` documenting the internal memory representation of Java objects in JNode, including header structure (TIB, Flags), 32-bit vs 64-bit differences, TIB array contents, instance field layout, and 8-byte alignment. Added link from [[Architecture]] and updated `index.md` (Pages, Concepts, Source Path, Task Routing tables).
 - **Added Syntax spoke page** — Created `Syntax.md` explaining the shell argument parsing system (Argument, Syntax, MuParser, flags, built-in types, gotchas). Added link from [[Shell-Commands]] and updated `index.md` (Pages, Concepts, Source Path, Task Routing tables).

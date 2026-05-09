@@ -30,7 +30,10 @@
 | **Shell syntax** | A declarative system in `org.jnode.shell.syntax` for defining command-line argument patterns and auto-completion. |
 | **Stack frame** | The region of memory allocated on the stack for a single method invocation. Contains saved EBP, method ID, local variables, and the operand stack. Accessed via EBP-relative offsets. |
 | **TIB (Type Information Block)** | A per-class array (linked at object header offset -1) containing the class's vtable, IMT, and other runtime type metadata. |
+| **TSI (Thread Switch Indicator)** | A 4-bit flags word in `VmProcessor` (`TSI_SWITCH_NEEDED`, `TSI_SYSTEM_READY`, `TSI_SWITCH_ACTIVE`, `TSI_BLOCK_SWITCH`) that controls when and whether a context switch may occur. |
 | **Unsafe** | `org.jnode.vm.Unsafe` — provides raw memory access, debug output, and low-level VM operations. Requires `@MagicPermission`. |
+| **VmScheduler** | The scheduler per `VmProcessor`. Maintains the `readyQueue`, `sleepQueue`, and `allThreadsQueue`; implements the priority-based thread selection policy. See [[Core-Thread-Scheduling]]. |
+| **Yieldpoint** | A compiler-injected checkpoint in compiled code that triggers `INT 0x30`, invoking the context-switch handler. Yieldpoints enable cooperative scheduling. Methods marked `@Uninterruptible` have yieldpoints suppressed. See [[Core-Thread-Scheduling]]. |
 | **VMagic / vmmagic** | `org.vmmagic` — unboxed types (`Address`, `Word`, `Offset`) and pragma annotations used by the VM and JIT compiler. |
 | **VmMagic** | `org.jnode.vm.VmMagic` — static methods for low-level VM operations (getting object addresses, type info, etc.). |
 | **VmProcessor** | Represents a CPU core. Manages the per-processor thread queue and scheduler state. |

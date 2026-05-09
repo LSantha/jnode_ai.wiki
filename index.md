@@ -14,6 +14,7 @@
 | [[Changelog]] | Log of wiki updates | — |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
+| [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
@@ -23,7 +24,6 @@
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
-| [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
@@ -44,6 +44,8 @@
 | Exception handler table | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
 | CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
+| Core-Thread-Scheduling | [[Core-Thread-Scheduling]] | [[Architecture]], [[VM-Magic]] |
+| Yieldpoint | [[Core-Thread-Scheduling]] | [[JIT-Compilers]], [[Assembly-Files]] |
 | Descriptor (plugin XML) | [[Plugin-System]] | [[Build-System]], [[Driver-Framework]] |
 | Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
 | Fragment | [[Plugin-System]] | [[Glossary]] |
@@ -67,7 +69,6 @@
 | Shell syntax | [[Syntax]] | [[Shell-Commands]], [[Plugin-System]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | @SharedStatics | [[Code-Conventions]] | [[Architecture]] |
-| Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
 | Thread Scheduling | [[Thread-Scheduling]] | [[Architecture]], [[VM-Magic]], [[Memory-Management]] |
 | TSI | [[Thread-Scheduling]] | [[VM-Magic]], [[Architecture]] |
@@ -102,8 +103,7 @@
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
-| `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]] |
-| `core/src/core/org/jnode/vm/scheduler/` | [[Architecture]], [[Thread-Scheduling]] |
+| `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/driver/` | [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]] |
@@ -130,6 +130,7 @@
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
 | Debugging isolate/static field issues | [[Isolate-Implementation]], [[Architecture]], [[Memory-Management]] |
+| Debugging threading / deadlock | [[Core-Thread-Scheduling]], [[Architecture]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]] |
 | Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
