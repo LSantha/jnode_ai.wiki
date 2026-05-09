@@ -15,6 +15,7 @@
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
+| [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
@@ -46,6 +47,9 @@
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build-System]] | [[Boot-Sequence]], [[Plugin-System]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
+| DeviceAPI | [[Device-Manager]] | [[Driver-Framework]], [[Architecture]] |
+| Device-Manager | [[Device-Manager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
+| DeviceToDriverMapper | [[Device-Manager]] | [[Driver-Framework]], [[Plugin-System]] |
 | Exception handler table | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
 | CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
@@ -116,7 +120,7 @@
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
-| `core/src/driver/` | [[Driver-Framework]] |
+| `core/src/driver/` | [[Driver-Framework]], [[Device-Manager]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]] |
 | `core/src/openjdk/` | [[Class-Library]] |
@@ -133,7 +137,7 @@
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Stack]], [[Plugin-System]] |
 | Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
-| Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Plugin-System]] |
+| Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |

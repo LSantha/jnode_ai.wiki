@@ -4,6 +4,7 @@
 
 ## 2026-05-09
 
+- **Added Device-Manager spoke page** — Created `Device-Manager.md` documenting the DeviceManager, device tree hierarchy, driver binding via DeviceToDriverMapper, the DeviceAPI pattern, lifecycle management, plugin extension loading, and gotchas. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables) and linked from [[Driver-Framework]].
 - **Added Resource-Management spoke page** — Created `Resource-Management.md` documenting the resource management framework (ResourceManager, IOResource, IRQResource, DMAResource, MemoryResource), allocation lifecycle, x86 DMA specifics, and gotchas. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables) and linked from [[Driver-Framework]].
 - **Added Interrupt-Handling spoke page** — Created `Interrupt-Handling.md` documenting how JNode routes hardware interrupts through the IDT (ints.asm), PIC/APIC, IRQManager, and IRQThread dispatch to Java IRQHandler implementations. Covers CPU exception handling, hardware IRQ flow, EOI protocols, yieldpoint/timeslice interrupts (INT 0x30/0x33), and lazy FPU switching. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables) and linked from [[Architecture]].
 
