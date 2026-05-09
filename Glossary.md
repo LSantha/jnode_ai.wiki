@@ -21,6 +21,7 @@
 | **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses IR, performs register allocation and optimizations. Used for hot methods. |
 | **Multiboot** | The boot protocol used by GRUB. JNode's `kernel.asm` includes a Multiboot header so GRUB can load it. |
 | **MuParser** | JNode's custom backtracking parser that validates shell command tokens against a declarative syntax tree. |
+| **Object layout** | The internal memory structure of a Java object in the JNode heap, including the two-slot header (Flags and TIB) and the alignment rules. |
 | **Plugin** | A modular unit in JNode. Has an XML descriptor, its own classloader, declared dependencies, and a lifecycle (start/stop). |
 | **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
 | **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
