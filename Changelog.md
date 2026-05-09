@@ -14,3 +14,4 @@
   - GUI-AWT, Testing
 - **Schema** — Created `WIKI_SCHEMA.md` in main repo with page structure template and index maintenance rules
 - **Main repo changes** — Updated `AGENTS.md` and `.gitignore` for wiki integration
+- **Wiki refinements** — Added `Class-Library.md`, expanded task routing in `index.md`, and added meta-document links to `Home.md`.

@@ -1,6 +1,7 @@
 # JNode Wiki Index
 
 > Master index of all wiki entities. LLMs: read this file first to locate relevant pages for your task.
+> Also refer to [AGENTS.md](../AGENTS.md) and [WIKI_SCHEMA.md](../WIKI_SCHEMA.md) for overarching project rules.
 
 ## Pages
 
@@ -13,6 +14,7 @@
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[Changelog]] | Log of wiki updates | — |
+| [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
@@ -35,6 +37,7 @@
 | Descriptor (plugin XML) | [[Plugin-System]] | [[Build-System]], [[Driver-Framework]] |
 | Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
 | Fragment | [[Plugin-System]] | [[Glossary]] |
+| GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
 | InitialNaming | [[Architecture]] | [[Code-Conventions]] |
 | Isolate | [[Glossary]] | [[Architecture]], [[Code-Conventions]] |
@@ -43,6 +46,7 @@
 | L2 compiler | [[Glossary]] | [[JIT-Compilers]] |
 | @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
 | Multiboot | [[Boot-Sequence]] | [[Assembly-Files]] |
+| OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Plugin | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
 | PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
 | PluginManager | [[Plugin-System]] | [[Boot-Sequence]] |
@@ -65,6 +69,7 @@
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]] |
 | `cli/src/` | [[Shell-Commands]] |
+| `core/src/classpath/` | [[Class-Library]] |
 | `core/src/core/org/jnode/boot/` | [[Boot-Sequence]] |
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[Code-Conventions]] |
 | `core/src/core/org/jnode/plugin/` | [[Plugin-System]] |
@@ -80,6 +85,7 @@
 | `core/src/driver/` | [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]] |
+| `core/src/openjdk/` | [[Class-Library]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Code-Conventions]] |
 | `fs/src/` | [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]] |
@@ -105,3 +111,6 @@
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Writing or running tests | [[Testing]], [[Build-System]] |
 | Understanding the assembly layer | [[Assembly-Files]], [[Boot-Sequence]] |
+| Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |
+| Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
+| Writing automated scripts for JNode | [[Shell-Commands]] |

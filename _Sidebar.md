@@ -6,6 +6,7 @@
 * [[Memory-Management]]
 * [[JIT-Compilers]]
 * [[Plugin-System]]
+* [[Class-Library]]
 
 ### Subsystems
 * [[Driver-Framework]]

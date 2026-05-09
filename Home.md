@@ -16,6 +16,8 @@ The codebase contains ~3,300 Java files and 24 assembly files, organized into su
 | Build instructions | [[Build-System]] |
 | Architecture overview | [[Architecture]] |
 | For LLM agents | [[index]] — read this first to find relevant pages |
+| Agent instructions | [AGENTS.md](../AGENTS.md) — overarching rules for LLMs |
+| Wiki schema | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md) — structure and maintenance rules |
 
 ## Sub-Projects
 
