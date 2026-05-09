@@ -29,6 +29,7 @@
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
+| [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
@@ -68,8 +69,10 @@
 | @SharedStatics | [[Code-Conventions]] | [[Architecture]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
+| Thread Scheduling | [[Thread-Scheduling]] | [[Architecture]], [[VM-Magic]], [[Memory-Management]] |
+| TSI | [[Thread-Scheduling]] | [[VM-Magic]], [[Architecture]] |
 | Unsafe | [[Code-Conventions]] | [[VM-Magic]] |
-| @Uninterruptible | [[Code-Conventions]] | [[Boot-Sequence]], [[VM-Magic]] |
+| @Uninterruptible | [[Code-Conventions]] | [[Boot-Sequence]], [[VM-Magic]], [[Thread-Scheduling]] |
 | VMagic (unboxed types) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
 | VmMagic | [[Code-Conventions]] | [[VM-Magic]] |
 | VmProcessor | [[Glossary]] | [[Architecture]] |
@@ -100,7 +103,7 @@
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]] |
-| `core/src/core/org/jnode/vm/scheduler/` | [[Architecture]] |
+| `core/src/core/org/jnode/vm/scheduler/` | [[Architecture]], [[Thread-Scheduling]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/driver/` | [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]] |
@@ -124,6 +127,7 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]] |
+| Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
 | Debugging isolate/static field issues | [[Isolate-Implementation]], [[Architecture]], [[Memory-Management]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]] |
