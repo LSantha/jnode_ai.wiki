@@ -34,6 +34,7 @@
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Resource-Management]] | Hardware resource allocation (IRQ/IO/DMA/memory) | `core/src/core/org/jnode/system/resource/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
+| [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
@@ -85,6 +86,7 @@
 | PluginManager | [[Plugin-System]] | [[Boot-Sequence]] |
 | PluginRegistry | [[Plugin-System]] | [[Boot-Sequence]], [[Build-System]] |
 | Shell syntax | [[Syntax]] | [[Shell-Commands]], [[Plugin-System]] |
+| Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | @SharedStatics | [[Code-Conventions]] | [[Architecture]] |
 | TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
@@ -133,7 +135,7 @@
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]] |
-| `net/src/` | [[Network-Stack]] |
+| `net/src/` | [[Network-Stack]], [[Sockets-Implementation]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]] |
 
 ## Task Routing
@@ -142,7 +144,7 @@
 |--------------------------|-----------------|
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a block device driver | [[Block-Device-Layer]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
-| Adding a network protocol | [[Network-Stack]], [[Plugin-System]] |
+| Adding a network protocol | [[Network-Stack]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
