@@ -51,6 +51,7 @@ The compilers interact deeply with JNode's `VmMagic` framework. `MagicHelper` cl
 
 ## Related Pages
 
+- [[L1-Compiler-Deep-Dive]] — Detailed walkthrough of the VirtualStack, Item state machine, register allocation, and optimization limits
 - [[VM-Magic]] — How magic annotations interact with the JIT.
 - [[Code-Conventions]] — Explains compiler-related annotations like `@Inline` and `@NoOptCompilePragma`.
 - [[Build-System]] — How `BootImageBuilder` pre-compiles code.
