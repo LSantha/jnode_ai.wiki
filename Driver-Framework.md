@@ -82,9 +82,9 @@ The driver framework contains standard APIs for various hardware types:
 
 ## Hardware Resources
 
-Drivers must coordinate access to hardware resources to prevent conflicts.
+Drivers must coordinate access to hardware resources to prevent conflicts. See [[Resource-Management]] for detailed documentation.
 
-*   `org.jnode.system.resource.ResourceManager`
+*   `ResourceManager`
 *   `IOResource` (Ports)
 *   `MemoryResource` (Memory-Mapped I/O)
 *   `IRQResource` (Interrupts)

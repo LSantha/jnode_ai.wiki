@@ -4,6 +4,7 @@
 
 ## 2026-05-09
 
+- **Added Resource-Management spoke page** — Created `Resource-Management.md` documenting the resource management framework (ResourceManager, IOResource, IRQResource, DMAResource, MemoryResource), allocation lifecycle, x86 DMA specifics, and gotchas. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables) and linked from [[Driver-Framework]].
 - **Added Interrupt-Handling spoke page** — Created `Interrupt-Handling.md` documenting how JNode routes hardware interrupts through the IDT (ints.asm), PIC/APIC, IRQManager, and IRQThread dispatch to Java IRQHandler implementations. Covers CPU exception handling, hardware IRQ flow, EOI protocols, yieldpoint/timeslice interrupts (INT 0x30/0x33), and lazy FPU switching. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables) and linked from [[Architecture]].
 
 - **Added Core-Thread-Scheduling spoke page** — Created `Core-Thread-Scheduling.md` documenting JNode's hybrid scheduling model: cooperative yieldpoints (INT 0x30 injected by JIT compilers), preemptive timer interrupts, the TSI flags word, thread state machine, and the role of `@Uninterruptible`. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables). Added TSI, VmScheduler, and Yieldpoint entries to `Glossary.md`.
