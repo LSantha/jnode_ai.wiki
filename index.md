@@ -41,6 +41,7 @@
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
+| [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
 | [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
@@ -96,8 +97,8 @@
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | Surface | [[Video-Driver-Architecture]] | [[GUI-AWT]], [[Driver-Framework]] |
-| @SharedStatics | [[Code-Conventions]] | [[Architecture]] |
-| TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
+| **TIB** | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]], [[Type-System-Internals]] |
+| **Type-System-Internals** | [[Type-System-Internals]] | [[JIT-Compilers]], [[Object-Layout]], [[Architecture]] |
 | Thread Scheduling | [[Thread-Scheduling]] | [[Architecture]], [[VM-Magic]], [[Memory-Management]] |
 | TSI | [[Thread-Scheduling]] | [[VM-Magic]], [[Architecture]] |
 | Unsafe | [[Code-Conventions]] | [[VM-Magic]] |
@@ -107,8 +108,8 @@
 | VmProcessor | [[Glossary]] | [[Architecture]] |
 | VmSystem | [[Boot-Sequence]] | [[Architecture]] |
 | VmThread | [[Glossary]] | [[Architecture]] |
-| VmType | [[Glossary]] | [[JIT-Compilers]] |
-| vtable | [[Virtual-Methods]] | [[Object-Layout]], [[JIT-Compilers]] |
+| VmType | [[Type-System-Internals]] | [[JIT-Compilers]], [[Object-Layout]] |
+| **vtable** | [[Virtual-Methods]] | [[Object-Layout]], [[JIT-Compilers]] |
 
 ## Source Path → Pages
 
@@ -162,7 +163,8 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
-| Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]] |
+| Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
+| Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[Architecture]] |
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[Driver-Framework]], [[Interrupt-Handling]] |
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
