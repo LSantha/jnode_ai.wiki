@@ -5,7 +5,7 @@
 | Term | Definition |
 |------|-----------|
 | **Argument (Shell)** | Typed holder class (e.g., `FileArgument`) used by JNode's shell to declaratively parse and validate command-line tokens. |
-| **Boot image** | The binary artifact produced by `BootImageBuilder`. Contains pre-compiled classes, VM code, and native assembly, wrapped with GRUB into a bootable ISO. |
+| **Block-Device-Layer** | The subsystem under `fs/src/driver/org/jnode/driver/block/` that provides block I/O APIs, alignment wrappers, and partition mapping. Physical drivers implement `PartitionableBlockDeviceAPI`; their partition children implement `FSBlockDeviceAPI`. See [[Block-Device-Layer]]. |
 | **BootImageBuilder** | Build tool (`builder/src/builder/org/jnode/build/x86/BootImageBuilder.java`) that compiles Java classes and assembles them into the boot image at build time. |
 | **Classlib** | The GNU Classpath / OpenJDK standard library JAR (`all/lib/classlib.jar`), downloaded during the build. Provides `java.*` and `javax.*` classes. |
 | **Descriptor** | An XML file in `<subproject>/descriptors/` that defines a plugin's identity, dependencies, exports, and extensions. |

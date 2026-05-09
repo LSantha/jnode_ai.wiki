@@ -9,6 +9,7 @@
 |------|--------|-----------------|
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
+| [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Changelog]] | Log of wiki updates | — |
@@ -45,6 +46,7 @@
 | Concept | Defined In | Related |
 |---------|-----------|---------|
 | Address (unboxed) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+| **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build-System]] | [[Boot-Sequence]], [[Plugin-System]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
@@ -127,6 +129,7 @@
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]] |
 | `core/src/openjdk/` | [[Class-Library]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Code-Conventions]] |
+| `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]] |
@@ -137,7 +140,8 @@
 
 | If your task involves... | Read these pages |
 |--------------------------|-----------------|
-| Adding a filesystem driver | [[Filesystem-Layer]], [[Driver-Framework]], [[Plugin-System]] |
+| Adding a filesystem driver | [[Filesystem-Layer]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
+| Adding a block device driver | [[Block-Device-Layer]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Stack]], [[Plugin-System]] |
 | Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
