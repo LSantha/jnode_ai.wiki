@@ -45,6 +45,7 @@
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
 | [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
+| [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
 ## Concepts → Pages
@@ -52,6 +53,7 @@
 | Concept | Defined In | Related |
 |---------|-----------|---------|
 | Address (unboxed) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+| **Unboxed-Types-and-VM-Magic** | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
 | **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
@@ -141,7 +143,7 @@
 | `core/src/mmtk-vm/` | [[Memory-Management]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]] |
 | `core/src/openjdk/` | [[Class-Library]] |
-| `core/src/vmmagic/` | [[VM-Magic]], [[Code-Conventions]] |
+| `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
@@ -162,7 +164,7 @@
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
-| Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
+| Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[Architecture]] |
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |

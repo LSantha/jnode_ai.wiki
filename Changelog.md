@@ -4,6 +4,8 @@
 
 ## 2026-05-09
 
+- **Added Unboxed-Types-and-VM-Magic spoke page** — Created `Unboxed-Types-and-VM-Magic.md` documenting the four core unboxed types (`Address`, `Word`, `Offset`, `Extent`), their compiler treatment (no object allocation, inline machine instructions, register-based arithmetic), the UnboxedObject marker interface, ObjectReference, and MagicHelper integration. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables) and linked from [[VM-Magic]] and [[Code-Conventions]].
+
 - **Added L2-Compiler-Deep-Dive spoke page** — Created `L2-Compiler-Deep-Dive.md` documenting the SSA-based IR (quads, CFG, phi functions), SSA construction/destruction, optimization pipeline (constant folding, copy propagation, dead code elimination), linear-scan register allocator with spill strategy, and x86 code generation. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables), `Glossary.md` (L2 compiler entry), and `JIT-Compilers.md` (Related Pages). Updated the L2 compiler entry in Glossary to point to the new deep-dive page.
 
 - **Added L1-Compiler-Deep-Dive spoke page** — Created `L1-Compiler-Deep-Dive.md` documenting the VirtualStack delayed-emission strategy, Item state machine (CONSTANT→GPR→STACK transitions), register pools (GPRs32/64, XMMs32/64), long/double handling in 32/64-bit, optimization passes (register exploitation, constant folding, operand ordering, inlining), and gotchas (basic block barriers, aliasing restriction, ECX for shifts). Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables), `Glossary.md`, `JIT-Compilers.md` (Related Pages), and this Changelog. Updated the L1 compiler entry in Glossary to point to the new deep-dive page.
