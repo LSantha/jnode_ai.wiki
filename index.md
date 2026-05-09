@@ -9,6 +9,7 @@
 |------|--------|-----------------|
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
+| [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
@@ -48,6 +49,7 @@
 | Concept | Defined In | Related |
 |---------|-----------|---------|
 | Address (unboxed) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+| **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
 | **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build-System]] | [[Boot-Sequence]], [[Plugin-System]] |
@@ -55,6 +57,7 @@
 | DeviceAPI | [[Device-Manager]] | [[Driver-Framework]], [[Architecture]] |
 | Device-Manager | [[Device-Manager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | DeviceToDriverMapper | [[Device-Manager]] | [[Driver-Framework]], [[Plugin-System]] |
+| DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
 | Exception handler table | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
 | CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
@@ -137,6 +140,7 @@
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
+| `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]] |
 
@@ -151,6 +155,7 @@
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
+| Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]] |
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |

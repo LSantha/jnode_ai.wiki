@@ -32,7 +32,7 @@ Handles user interaction.
 ### 3. AWT Implementation (`org.jnode.awt`)
 *Location: `gui/src/awt/org/jnode/awt/`*
 
-To support standard Java GUI applications, JNode provides a custom implementation of `java.awt.Toolkit` and peer classes.
+To support standard Java GUI applications, JNode provides a custom implementation of `java.awt.Toolkit` and peer classes. See [[AWT-Peer-Implementation]] for details.
 *   **JNodeToolkit:** The entry point for AWT. When an application calls `Toolkit.getDefaultToolkit()`, JNode returns this instance.
 *   **Peers:** In standard Java, peers bridge AWT to the native OS windowing system (e.g., `WButtonPeer` on Windows). In JNode, peers (like `JNodeButtonPeer`) render themselves using JNode's own 2D graphics primitives directly to the video driver's framebuffer.
 *   **Font Rendering:** JNode includes a FreeType-based font rasterizer to render TrueType fonts onto the screen.
