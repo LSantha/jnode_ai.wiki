@@ -8,25 +8,25 @@
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
+| [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
-| [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
-| [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
-| [[Glossary]] | Project-specific terminology definitions | — |
 | [[Changelog]] | Log of wiki updates | — |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
+| [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
+| [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
+| [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
+| [[Glossary]] | Project-specific terminology definitions | — |
+| [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
-| [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
-| [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
-| [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
-| [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
+| [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
-| [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
+| [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
 ## Concepts → Pages
 
@@ -54,22 +54,24 @@
 | PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
 | PluginManager | [[Plugin-System]] | [[Boot-Sequence]] |
 | PluginRegistry | [[Plugin-System]] | [[Boot-Sequence]], [[Build-System]] |
+| Shell syntax | [[Syntax]] | [[Shell-Commands]], [[Plugin-System]] |
 | @SharedStatics | [[Code-Conventions]] | [[Architecture]] |
+| TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
 | Unsafe | [[Code-Conventions]] | [[VM-Magic]] |
 | @Uninterruptible | [[Code-Conventions]] | [[Boot-Sequence]], [[VM-Magic]] |
+| VMagic (unboxed types) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
 | VmMagic | [[Code-Conventions]] | [[VM-Magic]] |
 | VmProcessor | [[Glossary]] | [[Architecture]] |
-| Shell syntax | [[Syntax]] | [[Shell-Commands]], [[Plugin-System]] |
-| TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
 | VmSystem | [[Boot-Sequence]] | [[Architecture]] |
 | VmThread | [[Glossary]] | [[Architecture]] |
 | VmType | [[Glossary]] | [[JIT-Compilers]] |
-| VMagic (unboxed types) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
 
 ## Source Path → Pages
 
 | Path Pattern | Relevant Pages |
 |-------------|---------------|
+| `*/descriptors/*.xml` | [[Plugin-System]], [[Build-System]] |
+| `*/src/test/` | [[Testing]] |
 | `all/build.xml` | [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]] |
@@ -96,26 +98,24 @@
 | `gui/src/` | [[GUI-AWT]] |
 | `net/src/` | [[Network-Stack]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]] |
-| `*/descriptors/*.xml` | [[Plugin-System]], [[Build-System]] |
-| `*/src/test/` | [[Testing]] |
 
 ## Task Routing
 
 | If your task involves... | Read these pages |
 |--------------------------|-----------------|
-| Fixing a JIT compiler bug | [[JIT-Compilers]], [[VM-Magic]], [[Code-Conventions]] |
-| Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
-| Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Stack]], [[Plugin-System]] |
+| Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Plugin-System]] |
+| Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
+| Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
-| Understanding the build | [[Build-System]], [[Plugin-System]] |
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[VM-Magic]], [[Code-Conventions]] |
+| Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
 | Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |
-| Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
-| Writing or running tests | [[Testing]], [[Build-System]] |
 | Understanding the assembly layer | [[Assembly-Files]], [[Boot-Sequence]] |
+| Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |
-| Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
 | Writing automated scripts for JNode | [[Shell-Commands]] |
+| Writing or running tests | [[Testing]], [[Build-System]] |
