@@ -101,3 +101,4 @@ The `org.jnode.vm.facade` package provides interfaces (`Vm`, `VmArchitecture`, `
 - [[JIT-Compilers]] — How bytecode becomes native code
 - [[Memory-Management]] — GC, paging, address spaces
 - [[VM-Magic]] — Annotations that break normal Java rules
+- [[Object-Layout]] — Internal representation of Java objects in memory

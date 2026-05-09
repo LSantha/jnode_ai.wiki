@@ -22,6 +22,7 @@
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
+| [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
@@ -58,6 +59,7 @@
 | VmMagic | [[Code-Conventions]] | [[VM-Magic]] |
 | VmProcessor | [[Glossary]] | [[Architecture]] |
 | Shell syntax | [[Syntax]] | [[Shell-Commands]], [[Plugin-System]] |
+| TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
 | VmSystem | [[Boot-Sequence]] | [[Architecture]] |
 | VmThread | [[Glossary]] | [[Architecture]] |
 | VmType | [[Glossary]] | [[JIT-Compilers]] |
@@ -78,7 +80,7 @@
 | `core/src/core/org/jnode/system/resource/` | [[Driver-Framework]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]] |
@@ -106,7 +108,7 @@
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Stack]], [[Plugin-System]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Plugin-System]] |
-| Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Architecture]] |
+| Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
 | Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |

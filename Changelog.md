@@ -4,6 +4,7 @@
 
 ## 2026-05-09
 
+- **Added Object-Layout spoke page** — Created `Object-Layout.md` documenting the internal memory representation of Java objects in JNode, including header structure (TIB, Flags), 32-bit vs 64-bit differences, TIB array contents, instance field layout, and 8-byte alignment. Added link from [[Architecture]] and updated `index.md` (Pages, Concepts, Source Path, Task Routing tables).
 - **Added Syntax spoke page** — Created `Syntax.md` explaining the shell argument parsing system (Argument, Syntax, MuParser, flags, built-in types, gotchas). Added link from [[Shell-Commands]] and updated `index.md` (Pages, Concepts, Source Path, Task Routing tables).
 - **Initial wiki creation** — Created all Phase 2 pages:
   - Home, Architecture, Boot-Sequence, Build-System, Plugin-System, Code-Conventions
