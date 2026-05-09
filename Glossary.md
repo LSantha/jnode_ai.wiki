@@ -15,8 +15,9 @@
 | **Fragment** | A special type of plugin that attaches to a host plugin and shares its classloader. Used for classpath extensions. |
 | **Init-jar** | A nested archive inside the boot image containing all plugin JARs and descriptors. Extracted by `InitJarProcessor` at boot. |
 | **InitialNaming** | JNode's service registry (`org.jnode.naming.InitialNaming`). A simple name→object map used to register and look up OS services. |
-| **Isolate** | A lightweight process abstraction. Each isolate has its own set of static fields (unless `@SharedStatics` is used). |
+| **Isolate** | A lightweight process abstraction in JNode. Each isolate has its own `VmIsolatedStatics` table for per-isolate static fields. See [[Isolate-Implementation]]. |
 | **IMT** | Interface Method Table. A fixed 64-element hash table in the TIB used for interface method dispatch. Handles hash collisions via chained lists. |
+| **IsolateThread** | The main thread type used to start a new isolate (`core/src/core/org/jnode/vm/isolate/IsolateThread.java`). Extends `VmThread` with isolate-specific bindings and startup logic. |
 | **JNasm** | JNode's custom x86 assembler written in Java (`builder/src/builder/org/jnode/jnasm/`). Assembles `.asm` files into native code for the boot image. |
 | **L1 compiler** | The simple, stack-based JIT compiler (`org.jnode.vm.x86.compiler.l1`). Fast compilation, no optimization. Used for most methods. |
 | **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses IR, performs register allocation and optimizations. Used for hot methods. |

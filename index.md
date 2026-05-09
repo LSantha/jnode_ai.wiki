@@ -19,6 +19,7 @@
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
+| [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
@@ -47,9 +48,10 @@
 | Fragment | [[Plugin-System]] | [[Glossary]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
+| Isolate | [[Isolate-Implementation]] | [[Architecture]], [[Memory-Management]] |
 | IMT | [[Virtual-Methods]] | [[Object-Layout]], [[JIT-Compilers]] |
 | InitialNaming | [[Architecture]] | [[Code-Conventions]] |
-| Isolate | [[Glossary]] | [[Architecture]], [[Code-Conventions]] |
+| IsolateThread | [[Isolate-Implementation]] | [[Architecture]], [[Boot-Sequence]] |
 | JNasm | [[Build-System]] | [[Assembly-Files]] |
 | L1 compiler | [[Glossary]] | [[JIT-Compilers]] |
 | L2 compiler | [[Glossary]] | [[JIT-Compilers]] |
@@ -96,6 +98,7 @@
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
+| `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
@@ -122,6 +125,7 @@
 | Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]] |
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
+| Debugging isolate/static field issues | [[Isolate-Implementation]], [[Architecture]], [[Memory-Management]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]] |
 | Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
