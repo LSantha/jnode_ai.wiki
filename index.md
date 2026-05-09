@@ -40,6 +40,7 @@
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
+| [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
 ## Concepts → Pages
@@ -88,6 +89,7 @@
 | Shell syntax | [[Syntax]] | [[Shell-Commands]], [[Plugin-System]] |
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
+| Surface | [[Video-Driver-Architecture]] | [[GUI-AWT]], [[Driver-Framework]] |
 | @SharedStatics | [[Code-Conventions]] | [[Architecture]] |
 | TIB | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]] |
 | Thread Scheduling | [[Thread-Scheduling]] | [[Architecture]], [[VM-Magic]], [[Memory-Management]] |
@@ -134,7 +136,7 @@
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
-| `gui/src/` | [[GUI-AWT]] |
+| `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]] |
 
@@ -146,7 +148,7 @@
 | Adding a block device driver | [[Block-Device-Layer]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Stack]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
-| Adding a video/input driver | [[GUI-AWT]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
+| Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |

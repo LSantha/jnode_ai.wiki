@@ -15,10 +15,11 @@ The GUI stack is divided into hardware drivers and the AWT implementation.
 ### 1. Video Drivers (`org.jnode.driver.video`)
 *Location: `gui/src/driver/org/jnode/driver/video/`*
 
-Video drivers manage the physical graphics hardware.
+Video drivers manage the physical graphics hardware through the [[Video-Driver-Architecture]] subsystem.
+
 *   **VGA/VESA:** Standard fallback drivers that use BIOS calls (during boot) or VBE to set up a linear framebuffer.
 *   **Hardware-Specific Drivers:** JNode includes rudimentary support for specific chipsets (e.g., ATI, VMware, NVIDIA) to enable hardware acceleration or better resolution switching.
-*   **Framebuffer (`FrameBufferAPI`):** The driver exposes a raw chunk of memory representing the screen pixels.
+*   **Framebuffer (`FrameBufferAPI`):** The driver exposes a raw chunk of memory representing the screen pixels through the Surface abstraction.
 
 ### 2. Input Drivers (`org.jnode.driver.input`)
 *Location: `core/src/driver/org/jnode/driver/input/`*
