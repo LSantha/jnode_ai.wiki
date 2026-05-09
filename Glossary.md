@@ -4,12 +4,14 @@
 
 | Term | Definition |
 |------|-----------|
+| **Argument (Shell)** | Typed holder class (e.g., `FileArgument`) used by JNode's shell to declaratively parse and validate command-line tokens. |
 | **Boot image** | The binary artifact produced by `BootImageBuilder`. Contains pre-compiled classes, VM code, and native assembly, wrapped with GRUB into a bootable ISO. |
 | **BootImageBuilder** | Build tool (`builder/src/builder/org/jnode/build/x86/BootImageBuilder.java`) that compiles Java classes and assembles them into the boot image at build time. |
 | **Classlib** | The GNU Classpath / OpenJDK standard library JAR (`all/lib/classlib.jar`), downloaded during the build. Provides `java.*` and `javax.*` classes. |
 | **Descriptor** | An XML file in `<subproject>/descriptors/` that defines a plugin's identity, dependencies, exports, and extensions. |
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
+| **Flags slot** | A slot in the JNode object header (typically at offset -2) used for GC marking, synchronization state, and hashcode storage. |
 | **Fragment** | A special type of plugin that attaches to a host plugin and shares its classloader. Used for classpath extensions. |
 | **Init-jar** | A nested archive inside the boot image containing all plugin JARs and descriptors. Extracted by `InitJarProcessor` at boot. |
 | **InitialNaming** | JNode's service registry (`org.jnode.naming.InitialNaming`). A simple name→object map used to register and look up OS services. |
@@ -18,9 +20,12 @@
 | **L1 compiler** | The simple, stack-based JIT compiler (`org.jnode.vm.x86.compiler.l1`). Fast compilation, no optimization. Used for most methods. |
 | **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses IR, performs register allocation and optimizations. Used for hot methods. |
 | **Multiboot** | The boot protocol used by GRUB. JNode's `kernel.asm` includes a Multiboot header so GRUB can load it. |
+| **MuParser** | JNode's custom backtracking parser that validates shell command tokens against a declarative syntax tree. |
 | **Plugin** | A modular unit in JNode. Has an XML descriptor, its own classloader, declared dependencies, and a lifecycle (start/stop). |
 | **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
 | **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
+| **Shell syntax** | A declarative system in `org.jnode.shell.syntax` for defining command-line argument patterns and auto-completion. |
+| **TIB (Type Information Block)** | A per-class array (linked at object header offset -1) containing the class's vtable, IMT, and other runtime type metadata. |
 | **Unsafe** | `org.jnode.vm.Unsafe` — provides raw memory access, debug output, and low-level VM operations. Requires `@MagicPermission`. |
 | **VmMagic** | `org.jnode.vm.VmMagic` — static methods for low-level VM operations (getting object addresses, type info, etc.). |
 | **VMagic / vmmagic** | `org.vmmagic` — unboxed types (`Address`, `Word`, `Offset`) and pragma annotations used by the VM and JIT compiler. |
