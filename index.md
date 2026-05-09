@@ -15,6 +15,7 @@
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
+| [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
@@ -36,6 +37,8 @@
 | Address (unboxed) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build-System]] | [[Boot-Sequence]], [[Plugin-System]] |
+| Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
+| Exception handler table | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
 | CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
 | Descriptor (plugin XML) | [[Plugin-System]] | [[Build-System]], [[Driver-Framework]] |
@@ -87,7 +90,7 @@
 | `core/src/core/org/jnode/system/resource/` | [[Driver-Framework]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]] |
@@ -115,6 +118,7 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]] |
+| Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[VM-Magic]], [[Code-Conventions]] |
 | Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
