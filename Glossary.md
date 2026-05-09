@@ -16,6 +16,7 @@
 | **Init-jar** | A nested archive inside the boot image containing all plugin JARs and descriptors. Extracted by `InitJarProcessor` at boot. |
 | **InitialNaming** | JNode's service registry (`org.jnode.naming.InitialNaming`). A simple name→object map used to register and look up OS services. |
 | **Isolate** | A lightweight process abstraction. Each isolate has its own set of static fields (unless `@SharedStatics` is used). |
+| **IMT** | Interface Method Table. A fixed 64-element hash table in the TIB used for interface method dispatch. Handles hash collisions via chained lists. |
 | **JNasm** | JNode's custom x86 assembler written in Java (`builder/src/builder/org/jnode/jnasm/`). Assembles `.asm` files into native code for the boot image. |
 | **L1 compiler** | The simple, stack-based JIT compiler (`org.jnode.vm.x86.compiler.l1`). Fast compilation, no optimization. Used for most methods. |
 | **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses IR, performs register allocation and optimizations. Used for hot methods. |
@@ -34,3 +35,4 @@
 | **VmSystem** | `org.jnode.vm.VmSystem` — the VM's main initialization class. Sets up classloading, memory, scheduler, I/O. |
 | **VmThread** | JNode's thread implementation (`org.jnode.vm.scheduler.VmThread`). Wraps `java.lang.Thread` with scheduler-specific state. |
 | **VmType** | The VM's representation of a Java class (`org.jnode.vm.classmgr.VmType`). Contains method table, field layout, vtable. |
+| **vtable** | Virtual method table. An array of method pointers in the TIB starting at index 5, used for class inheritance method dispatch. Grows with each subclass. |

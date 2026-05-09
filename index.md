@@ -26,6 +26,7 @@
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
+| [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
 ## Concepts → Pages
@@ -36,11 +37,13 @@
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build-System]] | [[Boot-Sequence]], [[Plugin-System]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
+| CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
 | Descriptor (plugin XML) | [[Plugin-System]] | [[Build-System]], [[Driver-Framework]] |
 | Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
 | Fragment | [[Plugin-System]] | [[Glossary]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
+| IMT | [[Virtual-Methods]] | [[Object-Layout]], [[JIT-Compilers]] |
 | InitialNaming | [[Architecture]] | [[Code-Conventions]] |
 | Isolate | [[Glossary]] | [[Architecture]], [[Code-Conventions]] |
 | JNasm | [[Build-System]] | [[Assembly-Files]] |
@@ -65,6 +68,7 @@
 | VmSystem | [[Boot-Sequence]] | [[Architecture]] |
 | VmThread | [[Glossary]] | [[Architecture]] |
 | VmType | [[Glossary]] | [[JIT-Compilers]] |
+| vtable | [[Virtual-Methods]] | [[Object-Layout]], [[JIT-Compilers]] |
 
 ## Source Path → Pages
 
@@ -83,7 +87,7 @@
 | `core/src/core/org/jnode/system/resource/` | [[Driver-Framework]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]] |
@@ -110,6 +114,7 @@
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Assembly-Files]], [[Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
+| Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[VM-Magic]], [[Code-Conventions]] |
 | Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
