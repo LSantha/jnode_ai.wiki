@@ -99,6 +99,7 @@ The `org.jnode.vm.facade` package provides interfaces (`Vm`, `VmArchitecture`, `
 - [[Boot-Sequence]] — Detailed boot flow
 - [[Plugin-System]] — How plugins and extensions work
 - [[JIT-Compilers]] — How bytecode becomes native code
+- [[Interrupt-Handling]] — IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC
 - [[Memory-Management]] — GC, paging, address spaces
 - [[VM-Magic]] — Annotations that break normal Java rules
 - [[Object-Layout]] — Internal representation of Java objects in memory
