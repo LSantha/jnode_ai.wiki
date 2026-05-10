@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added Kernel-Entry-Point spoke page** — Created `Kernel-Entry-Point.md` documenting JNode's assembly-to-Java transition: GRUB Multiboot jump to `sys_start`, `real_start` initialization sequence (stack, memory, IDT, paging, FPU), userspace transition via `iret`, and `Main.vmMain()` entry point. Covers InitJarProcessor, BootImageBuilder integration, @LoadStatics/@Uninterruptible annotations, and gotchas (A20 check, Multiboot magic, init-jar empty). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), and linked from [[Boot-Sequence]] and [[Assembly-Files]].
+
 - **Added Yieldpoint spoke page** — Created `Yieldpoint.md` documenting JNode's cooperative scheduling mechanism: compiler-injected `INT 0x30` checkpoint, `X86CompilerHelper.writeYieldPoint()` code generation, `VmProcessor.reschedule()` handling, TSI flags (SWITCH_NEEDED, SYSTEM_READY, SWITCH_ACTIVE, BLOCK_SWITCH), `@Uninterruptible` suppression, and gotchas (yieldpoint storms, timeslice vs yieldpoint, 64-bit R12 register). Updated `index.md` (Pages, Concepts → Pages, Task Routing tables), `Glossary.md` (Yieldpoint entry), and linked from [[Core-Thread-Scheduling]] and [[JIT-Compilers]].
 
 - **Added IDEDisk-Driver spoke page** — Created `IDEDisk-Driver.md` documenting JNode's ATA/IDE disk driver: device startup with partition detection, LBA addressing (28-bit and 48-bit), PIO data transfer via `IDEBus` command queue, ATA register interface, and gotchas (double boot sector read, DMA disabled, no error recovery). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (LBA, PIO entries), and linked from [[Block-Device-Layer]].
