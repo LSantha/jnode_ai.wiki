@@ -5,6 +5,7 @@
 | Term | Definition |
 |------|-----------|
 | **DeviceManager** | Exception thrown by `Device.getAPI()` when the requested DeviceAPI is not registered on the device. See [[DeviceAPI]]. |
+| **Device-to-driver mapping** | The process of matching a discovered device to a suitable driver via the `DeviceToDriverMapper` strategy pattern. Mappers are registered via the `org.jnode.driver.mappers` extension point, sorted by match level, and the first mapper that returns a non-null driver wins. See [[DeviceToDriverMapper]]. |
 | **DMA channel** | One of 8 x86 DMA controller channels (0-3: 8-bit, 4: cascade, 5-7: 16-bit) managed by `DMAPlugin` for direct memory access transfers. Channel 4 is reserved for cascading. See [[Resource-Management]]. |
 | **DMAResource** | An allocated DMA channel (`org.jnode.system.resource.DMAResource`) supporting `setup()`, `enable()`, and `getLength()` for transferring data between memory and I/O devices. See [[Resource-Management]]. |
 | **Argument (Shell)** | Typed holder class (e.g., `FileArgument`) used by JNode's shell to declaratively parse and validate command-line tokens. |
