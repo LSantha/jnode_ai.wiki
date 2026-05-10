@@ -55,6 +55,7 @@ To make standard Java networking work seamlessly on top of this custom stack, JN
 
 *   [[Network-Layers]] — Detailed three-layer architecture (LinkLayer, NetworkLayer, TransportLayer) and SocketBuffer
 *   [[NetAPI-Implementation]] — Application network API for device enumeration, address resolution, and DNS
+*   [[Network Device Plugin]] — Plugin interface for network device drivers, NetPlugin lifecycle, device abstraction
 *   [[IPv4-Protocol]] — IPv4 packet processing, fragment reassembly, routing table, and checksum handling
 *   [[Driver-Framework]] — How network cards are probed and initialized.
 *   [[Plugin-System]] — How protocol layers are registered.

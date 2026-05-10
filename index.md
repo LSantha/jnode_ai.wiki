@@ -62,6 +62,7 @@
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[MarkSweep-GC]] | Mark-sweep garbage collector via MMTk, GC phases, object colors | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/`, `core/src/core/org/jnode/vm/memmgr/def/` |
 | [[MMTk-Bindings]] | MMTk VM interface, Plan/Space bindings, GC strategies | `core/src/mmtk-vm/` |
+| [[Network Device Plugin]] | Plugin interface for network device drivers, NetPlugin lifecycle, device abstraction | `net/src/net/org/jnode/net/service/` |
 | [[Network-Layers]] | Protocol layering: LinkLayer, NetworkLayer, TransportLayer, SocketBuffer | `net/src/net/org/jnode/net/` |
 | [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
@@ -204,6 +205,7 @@
 | Multiboot | [[Boot-Sequence]] | [[Assembly-Files]] |
 | **Kernel Entry Point** | [[Kernel-Entry-Point]] | [[Boot-Sequence]], [[Assembly-Files]], [[Build---BootImageBuilder-Internals]] |
 | NetworkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
+| **Network Device Plugin** | [[Network Device Plugin]] | [[Network-Stack]], [[Plugin-System]], [[Driver-Framework]] |
 | NetworkLayerManager | [[Network-Layers]] | [[Network-Stack]], [[Plugin-System]] |
 | Object layout | [[Object-Layout]] | [[Memory-Management]], [[JIT-Compilers]] |
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
@@ -320,7 +322,7 @@
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Stack]], [[ARP]] |
-| `net/src/net/org/jnode/net/service/` | [[NetAPI-Implementation]], [[Network-Layers]] |
+| `net/src/net/org/jnode/net/service/` | [[NetAPI-Implementation]], [[Network Device Plugin]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/tcp/` | [[TCP-Protocol]], [[TCP-Socket-Impl]], [[Sockets-Implementation]] |
 | `net/src/net/org/jnode/net/ipv4/udp/` | [[UDP-Protocol]], [[Network-Stack]], [[Network-Layers]] |
@@ -339,6 +341,8 @@
 | Boot issues related to partitions | [[Partition-Tables]], [[Boot-Sequence]], [[BlockDeviceLayer]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Network device enumeration | [[NetAPI-Implementation]], [[Network-Stack]], [[Network-Layers]], [[Driver-Framework]] |
+| Adding a network device driver | [[Network Device Plugin]], [[Network-Stack]], [[Driver-Framework]], [[DeviceManager]], [[Plugin-System]] |
+| Network plugin development | [[Network Device Plugin]], [[Plugin-System]], [[Network-Layers]], [[NetAPI-Implementation]] |
 | Application networking (java.net) | [[NetAPI-Implementation]], [[Sockets-Implementation]], [[Network-Stack]] |
 | Network debugging | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]], [[TCP-Protocol]], [[UDP-Protocol]], [[ARP]] |
 | Routing issues | [[IPv4-Protocol]], [[Network-Stack]], [[Network-Layers]] |

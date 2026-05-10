@@ -54,6 +54,7 @@
 | **Power Management capability** | A PCI capability (`PMCapability`, ID 0x01) that provides standardized power state control (D0-D3), status registers, and data registers. Implemented via configuration space registers at capability offsets. See [[PCI-Capability-Structure]]. |
 | **Plugin** | A modular unit in JNode. Has an XML descriptor, its own classloader, declared dependencies, and a lifecycle (start/stop). |
 | **PluginBuilder** | Ant task in `org.jnode.build.packager.PluginBuilder` that transforms third-party JARs/directories into JNode plugins with generated descriptors and shell scripts. |
+| **NetDeviceImpl** | Wrapper class extending `VMNetDevice` that bridges JNode's `Device` framework to the Java networking API. Instances are created by `NetAPIImpl` during device enumeration. See [[Network Device Plugin]]. |
 | **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
 | **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
 | **PIO (Programmed I/O)** | A disk transfer mode where the CPU directly reads/writes data via I/O port commands. In JNode's IDE driver, PIO transfers use the 16-bit data register at I/O port 0x1F0/0x170 with polling-based status checking. See [[IDEDisk-Driver]]. |

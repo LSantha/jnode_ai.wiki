@@ -138,3 +138,4 @@ The plugin list also declares the main class to launch:
 - [[Boot-Sequence]] — How plugins are loaded during boot
 - [[Build-System]] — How plugin descriptors are processed
 - [[Driver-Framework]] — Drivers are plugins with extension points
+- [[Network Device Plugin]] — Example plugin for network device drivers
