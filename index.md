@@ -32,6 +32,7 @@
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[Exception-Handler-Table]] | Bytecode exception table to native handlers, stack unwinding | `core/src/core/org/jnode/vm/classmgr/` |
 | [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
+| [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
@@ -134,12 +135,8 @@
 | FAT12 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT16 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT32 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
-| block group | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
-| **FileHandle-Implementation** | [[FileHandle-Implementation]] | [[VFS-Layer]], [[Filesystem-Layer]] |
-| **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]] |
-| FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
-| File handle | [[FileHandle-Implementation]] | [[VFS-Layer]] |
-| File position | [[FileHandle-Implementation]] | [[VFS-Layer]] |
+| **Field Offset Calculation** | [[Field-Offset-Calculation]] | [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
+| Field offset | [[Field-Offset-Calculation]] | [[Object-Layout]] |
 | block bitmap | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | inode | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | journaling | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
@@ -269,7 +266,7 @@
 | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/VmProcess.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]], [[Field-Offset-Calculation]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
@@ -361,15 +358,15 @@
 | Adding new thread state | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
-| Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[VM-Unsafe]], [[Object-Layout]], [[Architecture]] |
+| Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[VM-Unsafe]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Architecture]] |
 | GC development | [[MMTk-Bindings]], [[Memory-Management]], [[Boot-Sequence]] |
 | Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
 | Performance profiling (JIT) | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
 | Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]] |
-| Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
+| Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[Field-Offset-Calculation]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging exception handling issues | [[Exception-Handler-Table]], [[Exceptions-Implementation]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Yieldpoint]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
-| Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
+| Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
 | Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]] |
 | Understanding VM process isolation | [[VMProcessClassLoader]], [[Isolate-Implementation]], [[Architecture]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[Exception-Handler-Table]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |

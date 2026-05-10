@@ -23,6 +23,7 @@
 | **FAT12** | The 12-bit File Allocation Table variant, used on floppies and small media (up to 4KB clusters, ~16MB capacity). See [[FAT-Filesystem]]. |
 | **FAT16** | The 16-bit File Allocation Table variant, used on media up to 2GB with 32KB clusters. See [[FAT-Filesystem]]. |
 | **FAT32** | The 32-bit File Allocation Table variant, supporting media up to 8TB (with 32KB clusters) and root directory as a cluster chain. See [[FAT-Filesystem]]. |
+| **Field offset** | The memory offset (in slots) of an instance field relative to an object's base address. Calculated during class loading and stored in `VmInstanceField.offset` for runtime field access. See [[Field-Offset-Calculation]]. |
 | **File handle** | A lightweight wrapper around an open file that tracks the current read/write position and access mode. JNode's implementation is `FileHandleImpl` managed by `FileHandleManager`. See [[FileHandle-Implementation]]. |
 | **FileSystemType** | The factory interface for filesystem drivers in JNode (`org.jnode.fs.FileSystemType`). Each plugin implements `create(Device, boolean)` to probe a block device and instantiate a `FileSystem` instance. Managed by `FileSystemTypeManager` via the plugin extension point. See [[VFS-Layer]]. |
 | **FSEntry** | A file or directory entry returned by `FSDirectory.getEntry()` (`org.jnode.fs.FSEntry`). Provides metadata (name, dates, permissions) and access to `FSFile` or `FSDirectory` views. Used throughout the VFS path resolution chain. See [[VFS-Layer]]. |
