@@ -15,7 +15,7 @@
 | **FileSystemType** | The factory interface for filesystem drivers in JNode (`org.jnode.fs.FileSystemType`). Each plugin implements `create(Device, boolean)` to probe a block device and instantiate a `FileSystem` instance. Managed by `FileSystemTypeManager` via the plugin extension point. See [[VFS-Layer]]. |
 | **FSEntry** | A file or directory entry returned by `FSDirectory.getEntry()` (`org.jnode.fs.FSEntry`). Provides metadata (name, dates, permissions) and access to `FSFile` or `FSDirectory` views. Used throughout the VFS path resolution chain. See [[VFS-Layer]]. |
 | **Init-jar** | A nested archive inside the boot image containing all plugin JARs and descriptors. Extracted by `InitJarProcessor` at boot. |
-| **InitialNaming** | JNode's service registry (`org.jnode.naming.InitialNaming`). A simple name→object map used to register and look up OS services. |
+| **InitialNaming** | JNode's service registry (`org.jnode.naming.InitialNaming`). A simple name→object map used to register and look up OS singleton services. Uses `Class` keys (not strings) for type-safe, refactor-friendly lookups. See [[InitialNaming-Service-Registry]]. |
 | **Isolate** | A lightweight process abstraction in JNode. Each isolate has its own `VmIsolatedStatics` table for per-isolate static fields. See [[Isolate-Implementation]]. |
 | **IMT** | Interface Method Table. A fixed 64-element hash table in the TIB used for interface method dispatch. Handles hash collisions via chained lists. |
 | **IsolateThread** | The main thread type used to start a new isolate (`core/src/core/org/jnode/vm/isolate/IsolateThread.java`). Extends `VmThread` with isolate-specific bindings and startup logic. |

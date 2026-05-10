@@ -90,7 +90,7 @@ The `org.jnode.vm.facade` package provides interfaces (`Vm`, `VmArchitecture`, `
 - **No host OS** — JNode does not run on Linux/Windows. It IS the OS. There's no `System.exit()` that returns to a shell — `VmExit` halts the machine.
 - **Single address space** — All code runs in one address space. Process isolation is via `VmProcess` / isolates, not virtual memory separation.
 - **Boot image** — The `BootImageBuilder` (in `builder/`) pre-compiles core classes and bakes them into the ISO. This means some code runs differently at build time vs. boot time.
-- **InitialNaming** — Services are registered and looked up via `org.jnode.naming.InitialNaming`, which is a simple name→object map. It's JNode's equivalent of a service registry.
+- **InitialNaming** — Services are registered and looked up via `org.jnode.naming.InitialNaming`, which is a simple name→object map. It's JNode's equivalent of a service registry. See [[InitialNaming-Service-Registry]].
 - **VmMagic / Unsafe** — Many VM-level operations use `org.jnode.vm.Unsafe` or magic annotations. These bypass normal Java semantics. See [[VM-Magic]].
 - **Plugin classloader hierarchy** — Each plugin gets its own classloader. Cross-plugin class visibility is controlled by `<import>` and `<export>` in the descriptor XML.
 
