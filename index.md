@@ -35,7 +35,7 @@
 | [[InitialNaming-Service-Registry]] | Type-keyed singleton service registry, bind/lookup pattern, listener notifications | `core/src/core/org/jnode/naming/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
-| [[JNasm-Assembler-Design]] | JNode's custom x86 assembler, instruction encoding, macro preprocessing | `builder/src/builder/org/jnode/jnasm/` |
+| [[JNasm-Assembler]] | JNode's custom x86 assembler with macro preprocessing and instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
@@ -112,7 +112,10 @@
 | **Network-Layers** | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]], [[ARP]], [[Driver-Framework]] |
 | Resource-Management | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | IsolateThread | [[Isolate-Implementation]] | [[Architecture]], [[Boot-Sequence]] |
-| **JNasm** | [[JNasm-Assembler-Design]] | [[Build-System]], [[Assembly-Files]] |
+| **JNasm Assembler** | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
+| Assembler | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
+| Macro | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
+| Instruction encoding | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
 | L1 compiler | [[Glossary]] | [[JIT-Compilers]] |
 | L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
 | LFN | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
@@ -229,6 +232,9 @@
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
 | Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |
 | Understanding the assembly layer | [[Assembly-Files]], [[Boot-Sequence]] |
+| Writing or modifying kernel assembly | [[JNasm-Assembler]], [[Assembly-Files]], [[Boot-Sequence]] |
+| Creating JNasm macros | [[JNasm-Assembler]], [[Build-System]] |
+| Build integration work | [[Build-System]], [[JNasm-Assembler]], [[Boot---BootImageBuilder-Internals]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |
 | Writing automated scripts for JNode | [[Shell-Commands]] |

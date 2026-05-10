@@ -25,7 +25,9 @@
 | **Isolate** | A lightweight process abstraction in JNode. Each isolate has its own `VmIsolatedStatics` table for per-isolate static fields. See [[Isolate-Implementation]]. |
 | **IMT** | Interface Method Table. A fixed 64-element hash table in the TIB used for interface method dispatch. Lookup uses `selector % 64`; collisions are handled via chained lists. See [[IMT]]. |
 | **IsolateThread** | The main thread type used to start a new isolate (`core/src/core/org/jnode/vm/isolate/IsolateThread.java`). Extends `VmThread` with isolate-specific bindings and startup logic. |
-| **JNasm** | JNode's custom x86 assembler written in Java (`builder/src/builder/org/jnode/jnasm/`). Assembles `.asm` files into native code for the boot image. |
+| **JNasm** | JNode's custom x86 assembler written in Java (`builder/src/builder/org/jnode/jnasm/`). Assembles `.asm` files into native code for the boot image. See [[JNasm-Assembler]]. |
+| **Assembler** | A software tool that converts assembly language source code into machine code. JNode uses its custom JNasm assembler. See [[JNasm-Assembler]]. |
+| **Macro** | A text substitution mechanism in assembly language that enables code reuse. JNasm supports single-line (`#define`) and multi-line (`.macro`/`.endm`) macros. See [[JNasm-Assembler]]. |
 | **LBA (Logical Block Addressing)** | A disk addressing scheme that uses linear sector numbers instead of CHS (Cylinder-Head-Sector) geometry. JNode's IDE driver supports both 28-bit LBA (up to 128GB) and 48-bit LBA (up to 128PB). See [[IDEDisk-Driver]]. |
 | **L1 compiler** | The fast, non-optimizing JIT compiler (`org.jnode.vm.x86.compiler.l1a`). Uses a `VirtualStack` with delayed emission to keep values in registers within basic blocks. Applies lightweight optimizations (inlining, constant folding) via `OptimizingBytecodeVisitor`. See [[L1-Compiler-Deep-Dive]]. |
 | **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses an SSA-based IR, linear-scan register allocation, and multiple optimization passes. See [[L2-Compiler-Deep-Dive]]. |
