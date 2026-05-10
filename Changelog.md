@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added FAT-Filesystem spoke page** — Created `FAT-Filesystem.md` documenting JNode's FAT12/FAT16/FAT32 implementation: boot sector (BPB) parsing, FAT table management (cluster chains, allocation), directory structure (root vs subdirectory), Long File Name (LFN/VFAT) support via `FatLfnDirectory`, and gotchas (dirty tracking, FAT consistency checks). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (FAT12, FAT16, FAT32, LFN entries), and linked from [[Filesystem-Layer]].
+
 - **Added Ext2-Ext3-Filesystem spoke page** — Created `Ext2-Ext3-Filesystem.md` documenting JNode's ext2/ext3 implementation: superblock structure, block group layout with sparse_super, inode direct/indirect block addressing with extent support, block and inode bitmap allocation, directory record format, ext3 journaling via feature flags, and feature compatibility checks. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (block group, block bitmap entries), and linked from [[Filesystem-Layer]].
 
 - **Added Network-Layers spoke page** — Created `Network-Layers.md` documenting JNode's three-layer OSI protocol architecture: LinkLayer interface (frame type handling), NetworkLayer interface (TransportLayer registration and packet routing), TransportLayer interface (SocketImplFactory), SocketBuffer as the sk_buff-style packet container, LayerHeader chaining, and NetworkLayerManager as the central registry. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (SocketBuffer entry), and linked from [[Network-Stack]].

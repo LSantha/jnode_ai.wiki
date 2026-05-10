@@ -15,6 +15,9 @@
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
 | **Flags slot** | A slot in the JNode object header (typically at offset -2) used for GC marking, synchronization state, and hashcode storage. |
+| **FAT12** | The 12-bit File Allocation Table variant, used on floppies and small media (up to 4KB clusters, ~16MB capacity). See [[FAT-Filesystem]]. |
+| **FAT16** | The 16-bit File Allocation Table variant, used on media up to 2GB with 32KB clusters. See [[FAT-Filesystem]]. |
+| **FAT32** | The 32-bit File Allocation Table variant, supporting media up to 8TB (with 32KB clusters) and root directory as a cluster chain. See [[FAT-Filesystem]]. |
 | **FileSystemType** | The factory interface for filesystem drivers in JNode (`org.jnode.fs.FileSystemType`). Each plugin implements `create(Device, boolean)` to probe a block device and instantiate a `FileSystem` instance. Managed by `FileSystemTypeManager` via the plugin extension point. See [[VFS-Layer]]. |
 | **FSEntry** | A file or directory entry returned by `FSDirectory.getEntry()` (`org.jnode.fs.FSEntry`). Provides metadata (name, dates, permissions) and access to `FSFile` or `FSDirectory` views. Used throughout the VFS path resolution chain. See [[VFS-Layer]]. |
 | **Init-jar** | A nested archive inside the boot image containing all plugin JARs and descriptors. Extracted by `InitJarProcessor` at boot. |
@@ -25,6 +28,7 @@
 | **JNasm** | JNode's custom x86 assembler written in Java (`builder/src/builder/org/jnode/jnasm/`). Assembles `.asm` files into native code for the boot image. |
 | **L1 compiler** | The fast, non-optimizing JIT compiler (`org.jnode.vm.x86.compiler.l1a`). Uses a `VirtualStack` with delayed emission to keep values in registers within basic blocks. Applies lightweight optimizations (inlining, constant folding) via `OptimizingBytecodeVisitor`. See [[L1-Compiler-Deep-Dive]]. |
 | **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses an SSA-based IR, linear-scan register allocation, and multiple optimization passes. See [[L2-Compiler-Deep-Dive]]. |
+| **LFN** | Long File Name. A VFAT extension to the FAT filesystem that stores Unicode filenames in special directory entries preceding the 8.3 alias. Supports filenames up to 255 characters. See [[FAT-Filesystem]]. |
 | **MMTk** | Memory Management Toolkit. A GC framework integrated into JNode via a VM interface layer under `core/src/mmtk-vm/`, providing plan and space abstractions for various GC strategies (NoGC, MarkSweep, GenRC). See [[MMTk-Bindings]]. |
 | **Multiboot** | The boot protocol used by GRUB. JNode's `kernel.asm` includes a Multiboot header so GRUB can load it. |
 | **MuParser** | JNode's custom backtracking parser that validates shell command tokens against a declarative syntax tree. |
