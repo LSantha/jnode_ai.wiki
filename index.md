@@ -63,6 +63,7 @@
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
 | Resource-Management | Hardware resource allocation (IRQ/IO/DMA/memory), X86 DMA, IRQ threads | `core/src/core/org/jnode/system/resource/`, `core/src/core/org/jnode/system/x86/`, `core/src/core/org/jnode/vm/scheduler/` |
+| [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication | `core/src/driver/org/jnode/driver/serial/` |
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
@@ -198,6 +199,8 @@
 | PluginRegistry | [[Plugin-System]] | [[Boot-Sequence]], [[Build-System]] |
 | Shell Syntax | [[Shell-Syntax]] | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
+| **Serial Port Driver** | [[Serial-Port-Driver]] | [[Driver-Framework]], [[DeviceManager]], [[Resource-Management]] |
+| UART | [[Serial-Port-Driver]] | [[Driver-Framework]] |
 | **TCP Socket Impl** | [[TCP-Socket-Impl]] | [[Sockets-Implementation]], [[TCP-Protocol]], [[Network-Stack]] |
 | **TCP Protocol** | [[TCP-Protocol]] | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | TCPInputStream | [[TCP-Socket-Impl]] | [[Sockets-Implementation]], [[TCP-Protocol]] |
@@ -264,6 +267,7 @@
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/bus/pci/` | [[Bus-Drivers]], [[PCI-Capability-Structure]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/virtual/` | [[VirtualDevices]], [[Driver-Framework]] |
+| `core/src/driver/org/jnode/driver/serial/` | [[Serial-Port-Driver]], [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]], [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/mmtk/vm/` | [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/` | [[MMTk-Bindings]] |
@@ -314,6 +318,8 @@
 | Input device debugging | [[Input-Drivers]], [[GUI-AWT]], [[Driver-Framework]], [[Bus-Drivers]] |
 | Adding a keyboard layout | [[Input-Drivers]], [[Driver-Framework]], [[Plugin-System]] |
 | Device driver development | [[DeviceManager]], [[DeviceToDriverMapper]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
+| Serial port driver development | [[Serial-Port-Driver]], [[Driver-Framework]], [[DeviceManager]], [[Resource-Management]] |
+| Serial port console debugging | [[Serial-Port-Driver]], [[DeviceManager]], [[Driver-Framework]] |
 | Adding a virtual device | [[VirtualDevices]], [[DeviceManager]], [[Driver-Framework]], [[DeviceAPI]] |
 | Device discovery | [[DeviceManager]], [[DeviceToDriverMapper]], [[Driver-Framework]], [[Plugin-System]] |
 | Resource allocation | [[Resource-Management]], [[DeviceManager]], [[Interrupt-Handling]] |
