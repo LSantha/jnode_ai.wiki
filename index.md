@@ -52,6 +52,7 @@
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
+| [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
@@ -135,7 +136,10 @@
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | Surface | [[Video-Driver-Architecture]] | [[GUI-AWT]], [[Driver-Framework]] |
-| **TIB** | [[Object-Layout]] | [[JIT-Compilers]], [[Memory-Management]], [[Type-System-Internals]] |
+| Superclass chain | [[TIB]] | [[Type-System-Internals]], [[Memory-Management]] |
+| **TIB** | [[TIB]] | [[JIT-Compilers]], [[Memory-Management]], [[Type-System-Internals]], [[Object-Layout]], [[vtable]], [[IMT]] |
+| TIBBuilder | [[TIB]] | [[vtable]], [[Type-System-Internals]] |
+| TIBLayout | [[TIB]] | [[Object-Layout]] |
 | TransportLayer | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | **Type-System-Internals** | [[Type-System-Internals]] | [[JIT-Compilers]], [[Object-Layout]], [[Architecture]] |
 | Thread Scheduling | [[Thread-Scheduling]] | [[Architecture]], [[VM-Magic]], [[Memory-Management]] |
@@ -168,7 +172,7 @@
 | `core/src/core/org/jnode/system/resource/` | [[Resource-Management]], [[Driver-Framework]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]], [[vtable]], [[IMT]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]], [[vtable]], [[IMT]], [[TIB]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
@@ -209,8 +213,8 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
-| Debugging method dispatch | [[Virtual-Methods]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
-| Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]] |
+| Debugging method dispatch | [[Virtual-Methods]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
+| Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]] |
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[Driver-Framework]], [[Interrupt-Handling]] |
