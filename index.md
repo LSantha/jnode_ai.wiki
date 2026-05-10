@@ -54,6 +54,7 @@
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
+| [[TCP-Protocol]] | TCP state machine, connection lifecycle, reliable data transfer | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
@@ -148,6 +149,7 @@
 | PluginRegistry | [[Plugin-System]] | [[Boot-Sequence]], [[Build-System]] |
 | Shell Syntax | [[Shell-Syntax]] | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
+| **TCP Protocol** | [[TCP-Protocol]] | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | Surface | [[Video-Driver-Architecture]] | [[GUI-AWT]], [[Driver-Framework]] |
 | Superclass chain | [[TIB]] | [[Type-System-Internals]], [[Memory-Management]] |
@@ -217,6 +219,7 @@
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Stack]], [[ARP]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
+| `net/src/net/org/jnode/net/ipv4/tcp/` | [[TCP-Protocol]], [[Sockets-Implementation]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]], [[Shell-Syntax]] |
 
 ## Task Routing
@@ -226,6 +229,8 @@
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a block device driver | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
+| TCP connection debugging | [[TCP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
+| Network performance tuning | [[TCP-Protocol]], [[Network-Stack]] |
 | Adding a new shell command | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
 | Shell development | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
 | Command parsing | [[Shell-Syntax]], [[Syntax]], [[Shell-Commands]] |
