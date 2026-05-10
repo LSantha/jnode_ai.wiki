@@ -13,6 +13,7 @@
 | [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
+| [[BlockDeviceLayer]] | Block device abstraction: API hierarchy, alignment wrappers, partition mapping | `fs/src/driver/org/jnode/driver/block/` |
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Changelog]] | Log of wiki updates | — |
@@ -83,6 +84,7 @@
 | **Unboxed-Types-and-VM-Magic** | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
 | **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
+| **BlockDeviceLayer** | [[BlockDeviceLayer]] | [[Block-Device-Layer]], [[Filesystem-Layer]], [[VFS-Layer]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
@@ -214,7 +216,7 @@
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]] |
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
-| `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
+| `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[BlockDeviceLayer]], [[Filesystem-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
@@ -237,7 +239,8 @@
 | If your task involves... | Read these pages |
 |--------------------------|-----------------|
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
-| Adding a block device driver | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
+| Adding a block device driver | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
+| Understanding block alignment | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Network debugging | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]], [[TCP-Protocol]], [[UDP-Protocol]], [[ARP]] |
 | Routing issues | [[IPv4-Protocol]], [[Network-Stack]], [[Network-Layers]] |

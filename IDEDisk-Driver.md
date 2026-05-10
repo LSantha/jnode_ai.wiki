@@ -132,6 +132,7 @@ io.setLbaLowReg((int)((lbaStart >> 0) & 0xFF));
 ## Related Pages
 
 - [[Block-Device-Layer]] — Block I/O APIs and device hierarchy
+- [[BlockDeviceLayer]] — Block device abstraction layer internals
 - [[Driver-Framework]] — Device driver architecture
 - [[Filesystem-Layer]] — Partition tables and filesystem mounting
 - [[Resource-Management]] — Hardware resource allocation
