@@ -16,6 +16,7 @@ The build process operates in two modes (controlled by `enableJNasm`):
 |---|---|
 | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` | x86-specific builder - combines kernel + classes + bootstrap data |
 | `builder/src/builder/org/jnode/build/AbstractBootImageBuilder.java` | Base class - class loading, compilation, emission orchestration |
+| `builder/src/builder/org/jnode/build/BuildObjectResolver.java` | Object resolution during build - resolves object references to image offsets |
 | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` | Object header size constants (HEADER_SLOTS=2, OBJECT_ALIGN=8) |
 | `core/src/core/org/jnode/vm/classmgr/VmType.java` | Class representation with `initializeForBootImage()`, `loadFromBootClassArray()` |
 | `core/src/core/org/jnode/boot/Main.java` | Entry point `vmMain()` called by boot image |

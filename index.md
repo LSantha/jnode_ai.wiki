@@ -166,6 +166,7 @@
 | `all/build.xml` | [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
+| `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler-Design]] |
 | `cli/src/` | [[Shell-Commands]] |
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
