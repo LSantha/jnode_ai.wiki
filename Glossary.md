@@ -4,7 +4,9 @@
 
 | Term | Definition |
 |------|-----------|
-| **ApiNotFoundException** | Exception thrown by `Device.getAPI()` when the requested DeviceAPI is not registered on the device. See [[DeviceAPI]]. |
+| **DeviceManager** | Exception thrown by `Device.getAPI()` when the requested DeviceAPI is not registered on the device. See [[DeviceAPI]]. |
+| **DMA channel** | One of 8 x86 DMA controller channels (0-3: 8-bit, 4: cascade, 5-7: 16-bit) managed by `DMAPlugin` for direct memory access transfers. Channel 4 is reserved for cascading. See [[Resource-Management]]. |
+| **DMAResource** | An allocated DMA channel (`org.jnode.system.resource.DMAResource`) supporting `setup()`, `enable()`, and `getLength()` for transferring data between memory and I/O devices. See [[Resource-Management]]. |
 | **Argument (Shell)** | Typed holder class (e.g., `FileArgument`) used by JNode's shell to declaratively parse and validate command-line tokens. |
 | **ARP cache** | A time-limited (10-minute TTL) in-memory map maintained by the ARP layer that stores IPv4-to-MAC address mappings to avoid repeated broadcast requests. See [[ARP]]. |
 | **Block-Device-Layer** | The subsystem under `fs/src/driver/org/jnode/driver/block/` that provides block I/O APIs, alignment wrappers, and partition mapping. Physical drivers implement `PartitionableBlockDeviceAPI`; their partition children implement `FSBlockDeviceAPI`. See [[Block-Device-Layer]]. |

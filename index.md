@@ -56,7 +56,7 @@
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
-| [[Resource-Management]] | Hardware resource allocation (IRQ/IO/DMA/memory) | `core/src/core/org/jnode/system/resource/` |
+| Resource-Management | Hardware resource allocation (IRQ/IO/DMA/memory), X86 DMA, IRQ threads | `core/src/core/org/jnode/system/resource/`, `core/src/core/org/jnode/system/x86/`, `core/src/core/org/jnode/vm/scheduler/` |
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
@@ -103,6 +103,8 @@
 | DeviceInfoAPI | [[DeviceAPI]] | [[Driver-Framework]] |
 | DeviceToDriverMapper | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]] |
 | DeviceFinder | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]] |
+| DMA channel | [[Resource-Management]] | [[Resource-Management]], [[Driver-Framework]] |
+| DMAResource | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
 | Exception handler table | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
@@ -208,6 +210,8 @@
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[InitialNaming-Service-Registry]] |
 | `core/src/core/org/jnode/plugin/` | [[Plugin-System]] |
 | `core/src/core/org/jnode/system/resource/` | [[Resource-Management]], [[Driver-Framework]], [[Architecture]] |
+| `core/src/core/org/jnode/system/x86/` | [[Resource-Management]], [[Architecture]] |
+| `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Resource-Management]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]] |
@@ -272,6 +276,8 @@
 | Device driver development | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | Device discovery | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
 | Resource allocation | [[Resource-Management]], [[DeviceManager]], [[Interrupt-Handling]] |
+| IRQ handler development | [[Resource-Management]], [[Interrupt-Handling]], [[Driver-Framework]] |
+| DMA driver development | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
