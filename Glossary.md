@@ -18,6 +18,7 @@
 | **Descriptor** | An XML file in `<subproject>/descriptors/` that defines a plugin's identity, dependencies, exports, and extensions. |
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
+| **Exception handler table** | JNode's compiled representation of bytecode try-catch blocks. For interpreted code, handlers use bytecode PC offsets (`VmInterpretedExceptionHandler`); for compiled code, they use native addresses (`VmCompiledExceptionHandler`). The `VmCompiledCode.eTable` array drives stack unwinding via `VmSystem.findThrowableHandler()`. See [[Exception-Handler-Table]]. |
 | **Flags slot** | A slot in the JNode object header (typically at offset -2) used for GC marking, synchronization state, and hashcode storage. |
 | **FAT12** | The 12-bit File Allocation Table variant, used on floppies and small media (up to 4KB clusters, ~16MB capacity). See [[FAT-Filesystem]]. |
 | **FAT16** | The 16-bit File Allocation Table variant, used on media up to 2GB with 32KB clusters. See [[FAT-Filesystem]]. |

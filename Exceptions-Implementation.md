@@ -117,6 +117,7 @@ Attempting to throw from uninterruptible code results in undefined behavior or a
 
 ## Related Pages
 
+- [[Exception-Handler-Table]] — Detailed exception handler table transformation
 - [[JIT-Compilers]] — L1/L2 compiler pipeline
 - [[VM-Magic]] — Magic annotations
 - [[Code-Conventions]] — @Uninterruptible usage

@@ -30,6 +30,7 @@
 | [[DeviceToDriverMapper]] | Strategy pattern for mapping devices to drivers during discovery | `core/src/driver/org/jnode/driver/DeviceToDriverMapper.java`, `core/src/driver/org/jnode/driver/bus/pci/PCIDeviceToDriverMapper.java` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
+| [[Exception-Handler-Table]] | Bytecode exception table to native handlers, stack unwinding | `core/src/core/org/jnode/vm/classmgr/` |
 | [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
@@ -127,7 +128,7 @@
 | DMA channel | [[Resource-Management]] | [[Resource-Management]], [[Driver-Framework]] |
 | DMAResource | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
-| Exception handler table | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
+| Exception handler table | [[Exception-Handler-Table]] | [[JIT-Compilers]], [[Architecture]] |
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
 | **FAT-Filesystem** | [[FAT-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
 | FAT12 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
@@ -268,7 +269,7 @@
 | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/VmProcess.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
@@ -366,11 +367,12 @@
 | Performance profiling (JIT) | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
 | Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
+| Debugging exception handling issues | [[Exception-Handler-Table]], [[Exceptions-Implementation]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Yieldpoint]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
 | Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]] |
 | Understanding VM process isolation | [[VMProcessClassLoader]], [[Isolate-Implementation]], [[Architecture]] |
-| Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[Exception-Handler-Table]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
 | Debugging L1 compilation | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | Optimizing performance-critical code | [[Unboxed-Types]], [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[VM-Magic]], [[Memory-Management]] |
 | Patching standard Java classes | [[Class-Library]], [[Class-Library-Integration]], [[Code-Conventions]] |
