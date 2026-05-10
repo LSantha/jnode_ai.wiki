@@ -4,6 +4,8 @@
 
 ## 2026-05-09
 
+- **Added JNasm-Assembler-Design spoke page** — Created `JNasm-Assembler-Design.md` documenting JNode's custom x86 assembler: preprocessing (macros, includes, symbol substitution), two-pass assembly architecture, instruction encoding in X86Core (emitADD, emitMOV, etc.), addressing modes, and integration with BootImageBuilder during boot image build. Updated `index.md` (Pages, Concepts, Source Path tables) and linked from [[Build-System]] and [[Assembly-Files]].
+
 - **Added Unboxed-Types-and-VM-Magic spoke page** — Created `Unboxed-Types-and-VM-Magic.md` documenting the four core unboxed types (`Address`, `Word`, `Offset`, `Extent`), their compiler treatment (no object allocation, inline machine instructions, register-based arithmetic), the UnboxedObject marker interface, ObjectReference, and MagicHelper integration. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables) and linked from [[VM-Magic]] and [[Code-Conventions]].
 
 - **Added L2-Compiler-Deep-Dive spoke page** — Created `L2-Compiler-Deep-Dive.md` documenting the SSA-based IR (quads, CFG, phi functions), SSA construction/destruction, optimization pipeline (constant folding, copy propagation, dead code elimination), linear-scan register allocator with spill strategy, and x86 code generation. Updated `index.md` (Pages, Concepts, Source Path, Task Routing tables), `Glossary.md` (L2 compiler entry), and `JIT-Compilers.md` (Related Pages). Updated the L2 compiler entry in Glossary to point to the new deep-dive page.

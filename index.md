@@ -26,6 +26,7 @@
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
+| [[JNasm-Assembler-Design]] | JNode's custom x86 assembler, instruction encoding, macro preprocessing | `builder/src/builder/org/jnode/jnasm/` |
 | [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
@@ -81,7 +82,7 @@
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | Resource-Management | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | IsolateThread | [[Isolate-Implementation]] | [[Architecture]], [[Boot-Sequence]] |
-| JNasm | [[Build-System]] | [[Assembly-Files]] |
+| **JNasm** | [[JNasm-Assembler-Design]] | [[Build-System]], [[Assembly-Files]] |
 | L1 compiler | [[Glossary]] | [[JIT-Compilers]] |
 | L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
 | @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
@@ -122,6 +123,7 @@
 | `all/build.xml` | [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]] |
+| `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler-Design]] |
 | `cli/src/` | [[Shell-Commands]] |
 | `core/src/classpath/` | [[Class-Library]] |
 | `core/src/core/org/jnode/boot/` | [[Boot-Sequence]] |
