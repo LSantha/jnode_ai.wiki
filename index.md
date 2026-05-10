@@ -87,6 +87,7 @@
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
 | [[TSI]] | Per-processor atomic flags word, thread switch coordination, assembly TSI manipulation | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm`, `core/src/native/x86/unsafe.asm` |
 | [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
+| [[UDP-Datagram-Socket]] | Bridge between `java.net.DatagramSocket` and native UDP stack: socket options, port binding, datagram send/receive | `net/src/net/org/jnode/net/ipv4/udp/UDPDatagramSocketImpl.java`, `net/src/net/util/AbstractDatagramSocketImpl.java` |
 | [[UDP-Protocol]] | UDP datagram protocol, port bindings, checksum handling | `net/src/net/org/jnode/net/ipv4/udp/` |
 | [[Unboxed-Types]] | Address, Word, Offset, Extent for high-performance low-level code | `core/src/vmmagic/org/vmmagic/unboxed/` |
 | [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
@@ -230,6 +231,8 @@
 | TCPInputStream | [[TCP-Socket-Impl]] | [[Sockets-Implementation]], [[TCP-Protocol]] |
 | TCPOutputStream | [[TCP-Socket-Impl]] | [[Sockets-Implementation]], [[TCP-Protocol]] |
 | **UDP Protocol** | [[UDP-Protocol]] | [[Network-Stack]], [[Network-Layers]], [[Sockets-Implementation]] |
+| **UDP Datagram Socket** | [[UDP-Datagram-Socket]] | [[UDP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
+| datagram | [[UDP-Datagram-Socket]] | [[UDP-Protocol]], [[Network-Layers]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | Surface | [[Video-Driver-Architecture]] | [[GUI-AWT]], [[Driver-Framework]] |
 | Superclass chain | [[TIB]] | [[Type-System-Internals]], [[Memory-Management]] |
@@ -348,7 +351,7 @@
 | Routing issues | [[IPv4-Protocol]], [[Network-Stack]], [[Network-Layers]] |
 | Packet processing | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | TCP connection debugging | [[TCP-Protocol]], [[TCP-Socket-Impl]], [[Sockets-Implementation]], [[Network-Stack]] |
-| UDP socket debugging | [[UDP-Protocol]], [[Network-Stack]], [[Network-Layers]] |
+| UDP socket debugging | [[UDP-Datagram-Socket]], [[UDP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
 | Network performance tuning | [[TCP-Protocol]], [[UDP-Protocol]], [[Network-Stack]] |
 | Adding a new shell command | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
 | Shell development | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
