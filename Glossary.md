@@ -64,6 +64,7 @@
 | **VMagic / vmmagic** | `org.vmmagic` — unboxed types (`Address`, `Word`, `Offset`) and pragma annotations used by the VM and JIT compiler. |
 | **VmMagic** | `org.jnode.vm.VmMagic` — static methods for low-level VM operations (getting object addresses, type info, etc.). |
 | **VmProcessor** | Represents a CPU core. Manages the per-processor thread queue and scheduler state. |
+| **VmProcess** | JNode's `java.lang.Process` implementation (`org.jnode.vm.VmProcess`). Represents a user-level VM process created via `VmProcess.createProcess()`, which uses `VmProcessClassLoader` for process-level class isolation. Distinct from `Isolate` which provides stronger isolation via separate statics tables. See [[VMProcessClassLoader]], [[Isolate-Implementation]]. |
 | **VmSystem** | `org.jnode.vm.VmSystem` — the VM's main initialization class. Sets up classloading, memory, scheduler, I/O. |
 | **VmThread** | JNode's thread implementation (`org.jnode.vm.scheduler.VmThread`). Wraps `java.lang.Thread` with scheduler-specific state. |
 | **VmType** | The VM's representation of a Java class (`org.jnode.vm.classmgr.VmType`). Holds the method table, field layout, constant pool, and TIB reference. See [[Type-System-Internals]]. |
