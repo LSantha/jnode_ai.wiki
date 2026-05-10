@@ -213,6 +213,7 @@
 | `fs/src/fs/org/jnode/fs/fat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Stack]], [[ARP]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
@@ -230,6 +231,7 @@
 | Command parsing | [[Shell-Syntax]], [[Syntax]], [[Shell-Commands]] |
 | Expression evaluation | [[Shell-Syntax]], [[Syntax]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
+| GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
@@ -237,6 +239,7 @@
 | GC development | [[MMTk-Bindings]], [[Memory-Management]], [[Boot-Sequence]] |
 | Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
 | Performance profiling (JIT) | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
+| Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |

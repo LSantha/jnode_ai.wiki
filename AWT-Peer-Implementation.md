@@ -119,6 +119,36 @@ JNode includes a TrueType font subsystem:
 
 Font rendering flows through the graphics pipeline to the framebuffer.
 
+### SwingFramePeer and DesktopFrame
+
+The `SwingFramePeer` (lines 54-167 in `SwingFramePeer.java`) implements `FramePeer` and `ISwingContainerPeer`. It wraps a `SwingFrame` (an internal `JInternalFrame` subclass) and manages:
+
+- Window state (iconified, maximized, normal)
+- Menu bar integration via `setMenuBar()`
+- Addition to the desktop via `addToDesktop()`
+
+The `DesktopFrame` (lines 45-165 in `DesktopFrame.java`) extends `JFrame` and implements `JNodeAwtContext`. It serves as:
+
+- The root window containing all other AWT windows
+- A `JDesktopPane` that manages internal frames
+- Background color persistence via `Preferences`
+- Size adjustment through `adjustDesktopSize()`
+
+### Threading Model
+
+The peer implementation uses `SwingToolkit.invokeNowOrLater()` to ensure thread-safe operations:
+
+```java
+// From SwingFramePeer.java
+public void setMenuBar(final MenuBar mb) {
+    SwingToolkit.invokeNowOrLater(new Runnable() {
+        public void run() { /* ... */ }
+    });
+}
+```
+
+This ensures AWT operations execute on the Event Dispatch Thread (EDT) while handling cases where peers may be created from different AppContext instances.
+
 ## Gotchas
 
 - **No native windowing**: AWT windows are simulated internally; they don't correspond to OS-level windows

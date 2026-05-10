@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Enhanced AWT-Peer-Implementation documentation** — Added detailed coverage of `SwingFramePeer` (FramePeer implementation, window state management, menu bar integration) and `DesktopFrame` (JNodeAwtContext implementation, JDesktopPane management, background color persistence). Added `invokeNowOrLater()` threading model explanation. Updated `index.md` (Source Path → Pages table added `gui/src/awt/org/jnode/awt/swingpeers/` entry, Task Routing tables added "GUI development" and "Graphics performance" routes).
+
 - **Added Shell-Syntax spoke page** — Created `Shell-Syntax.md` documenting JNode's shell command parsing infrastructure: SyntaxManager command registration, MuParser backtracking engine (ChoicePoint, SharedStack, step limit), syntax compilation (MuSymbol, MuArgument, MuSequence, MuAlternation), Argument type hierarchy, and gotchas (backtracking state, step limit, EXISTING/NONEXISTENT, labels, SharedStack). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Syntax]].
 
 - **Added JIT-Compiler-IR spoke page** — Created `JIT-Compiler-IR.md` documenting JNode's Just-In-Time compiler intermediate representation: IRControlFlowGraph and IRBasicBlock structure, bytecode-to-IR translation via IRGenerator, SSA construction/optimization/de-SSA pipeline, LinearScanAllocator register allocation, CodeGenerator native code emission, and gotchas (L1 vs L2 differences, type inference, SSA memory overhead, exception handling). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[JIT-Compilers]].
