@@ -160,6 +160,7 @@ This ensures AWT operations execute on the Event Dispatch Thread (EDT) while han
 ## Related Pages
 
 - [[GUI-AWT]] — High-level GUI and AWT overview
+- [[Font-Rendering]] — TrueType and BDF font rendering system.
 - [[Video-Driver-Architecture]] — Framebuffer and Surface abstraction
 - [[Driver-Framework]] — How drivers are registered and loaded
 - [[Plugin-System]] — How the AWT plugin is loaded at boot

@@ -30,6 +30,7 @@
 | [[DeviceToDriverMapper]] | Strategy pattern for mapping devices to drivers during discovery | `core/src/driver/org/jnode/driver/DeviceToDriverMapper.java`, `core/src/driver/org/jnode/driver/bus/pci/PCIDeviceToDriverMapper.java` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
+| [[Font-Rendering]] | TrueType and BDF font rendering, FontManager, GlyphRenderer | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
 | [[Exception-Handler-Table]] | Bytecode exception table to native handlers, stack unwinding | `core/src/core/org/jnode/vm/classmgr/` |
 | [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
@@ -155,6 +156,10 @@
 | **Yieldpoint** | [[Yieldpoint]] | [[Core-Thread-Scheduling]], [[JIT-Compilers]], [[Assembly-Files]] |
 | Descriptor (plugin XML) | [[Plugin-Descriptor-Schema]] | [[Build-System]], [[Driver-Framework]] |
 | Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
+| **Font-Rendering** | [[Font-Rendering]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
+| Font provider | [[Font-Rendering]] | [[GUI-AWT]] |
+| BDF (Bitmap Distribution Format) | [[Font-Rendering]] | [[GUI-AWT]] |
+| TrueType | [[Font-Rendering]] | [[GUI-AWT]] |
 | **FileSystemType** | [[FileSystemType]] | [[VFS-Layer]], [[Filesystem-Layer]], [[Plugin-System]] |
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
@@ -327,6 +332,8 @@
 | `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
 | `fs/src/fs/org/jnode/fs/FileSystemType.java` | [[FileSystemType]], [[VFS-Layer]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
+| `gui/src/awt/org/jnode/awt/font/` | [[Font-Rendering]], [[GUI-AWT]] |
+| `gui/src/font/` | [[Font-Rendering]] |
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
 | `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
@@ -381,6 +388,7 @@
 | Debugging hardware resource conflicts | [[Resource-Management]], [[PCI-Capability-Structure]], [[Bus-Drivers]], [[Interrupt-Handling]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Plugin-Dependency-Checker]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
+| Adding or modifying a font renderer | [[Font-Rendering]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
 | Adding new bus type | [[Bus-Drivers]], [[Driver-Framework]], [[Device-Manager]] |
 | Resource allocation | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |

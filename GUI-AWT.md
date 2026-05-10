@@ -48,4 +48,5 @@ JNode supports multiple presentation layers:
 ## Related Pages
 
 *   [[Driver-Framework]] — How video and input drivers are registered.
+*   [[Font-Rendering]] — TrueType and BDF font rendering system.
 *   [[Architecture]] — Where the GUI layer sits in the overall OS structure.
