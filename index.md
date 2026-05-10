@@ -30,6 +30,7 @@
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[IDEDisk-Driver]] | ATA/IDE disk driver with PIO and DMA, LBA addressing, partition detection | `fs/src/driver/org/jnode/driver/block/ide/` |
+| [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
 | [[InitialNaming-Service-Registry]] | Type-keyed singleton service registry, bind/lookup pattern, listener notifications | `core/src/core/org/jnode/naming/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
@@ -102,7 +103,7 @@
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
 | Isolate | [[Isolate-Implementation]] | [[Architecture]], [[Memory-Management]] |
 | Interrupt-Handling | [[Interrupt-Handling]] | [[Architecture]], [[Core-Thread-Scheduling]], [[Driver-Framework]] |
-| IMT | [[Virtual-Methods]] | [[Object-Layout]], [[JIT-Compilers]] |
+| IMT | [[IMT]] | [[Object-Layout]], [[JIT-Compilers]], [[Virtual-Methods]] |
 | **IDEDisk-Driver** | [[IDEDisk-Driver]] | [[Block-Device-Layer]], [[Driver-Framework]], [[Filesystem-Layer]] |
 | InitialNaming | [[InitialNaming-Service-Registry]] | [[Architecture]], [[Plugin-System]], [[Boot-Sequence]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
@@ -167,7 +168,7 @@
 | `core/src/core/org/jnode/system/resource/` | [[Resource-Management]], [[Driver-Framework]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]], [[vtable]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]], [[vtable]], [[IMT]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
@@ -208,15 +209,15 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
-| Debugging method dispatch | [[Virtual-Methods]], [[vtable]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
-| Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[Architecture]] |
+| Debugging method dispatch | [[Virtual-Methods]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
+| Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]] |
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[Driver-Framework]], [[Interrupt-Handling]] |
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
 | Debugging isolate/static field issues | [[Isolate-Implementation]], [[InitialNaming-Service-Registry]], [[Architecture]], [[Memory-Management]] |
 | Debugging threading / deadlock | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[Yieldpoint]] |
-| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]] |
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
 | Patching standard Java classes | [[Class-Library]], [[Class-Library-Integration]], [[Code-Conventions]] |
 | Understanding Java compatibility | [[Class-Library-Integration]], [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
 | Extending the Java API | [[Class-Library-Integration]], [[Class-Library]], [[Plugin-System]] |
