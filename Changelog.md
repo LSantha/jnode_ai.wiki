@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added IDEDisk-Driver spoke page** — Created `IDEDisk-Driver.md` documenting JNode's ATA/IDE disk driver: device startup with partition detection, LBA addressing (28-bit and 48-bit), PIO data transfer via `IDEBus` command queue, ATA register interface, and gotchas (double boot sector read, DMA disabled, no error recovery). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (LBA, PIO entries), and linked from [[Block-Device-Layer]].
+
 - **Added FAT-Filesystem spoke page** — Created `FAT-Filesystem.md` documenting JNode's FAT12/FAT16/FAT32 implementation: boot sector (BPB) parsing, FAT table management (cluster chains, allocation), directory structure (root vs subdirectory), Long File Name (LFN/VFAT) support via `FatLfnDirectory`, and gotchas (dirty tracking, FAT consistency checks). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (FAT12, FAT16, FAT32, LFN entries), and linked from [[Filesystem-Layer]].
 
 - **Added Ext2-Ext3-Filesystem spoke page** — Created `Ext2-Ext3-Filesystem.md` documenting JNode's ext2/ext3 implementation: superblock structure, block group layout with sparse_super, inode direct/indirect block addressing with extent support, block and inode bitmap allocation, directory record format, ext3 journaling via feature flags, and feature compatibility checks. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (block group, block bitmap entries), and linked from [[Filesystem-Layer]].

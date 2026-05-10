@@ -146,5 +146,6 @@ Concrete `BlockDeviceAPI` implementations:
 - [[Driver-Framework]] — device and driver management
 - [[Device-Manager]] — device tree and API binding
 - [[Filesystem-Layer]] — VFS, partition tables, and fs driver integration
+- [[IDEDisk-Driver]] — primary IDE disk driver implementation
 - [[VFS-Layer]] — filesystem type probing, mount mechanism
 - [[Resource-Management]] — IRQ/IO/DMA resource allocation for block devices

@@ -26,6 +26,7 @@
 | **IMT** | Interface Method Table. A fixed 64-element hash table in the TIB used for interface method dispatch. Handles hash collisions via chained lists. |
 | **IsolateThread** | The main thread type used to start a new isolate (`core/src/core/org/jnode/vm/isolate/IsolateThread.java`). Extends `VmThread` with isolate-specific bindings and startup logic. |
 | **JNasm** | JNode's custom x86 assembler written in Java (`builder/src/builder/org/jnode/jnasm/`). Assembles `.asm` files into native code for the boot image. |
+| **LBA (Logical Block Addressing)** | A disk addressing scheme that uses linear sector numbers instead of CHS (Cylinder-Head-Sector) geometry. JNode's IDE driver supports both 28-bit LBA (up to 128GB) and 48-bit LBA (up to 128PB). See [[IDEDisk-Driver]]. |
 | **L1 compiler** | The fast, non-optimizing JIT compiler (`org.jnode.vm.x86.compiler.l1a`). Uses a `VirtualStack` with delayed emission to keep values in registers within basic blocks. Applies lightweight optimizations (inlining, constant folding) via `OptimizingBytecodeVisitor`. See [[L1-Compiler-Deep-Dive]]. |
 | **L2 compiler** | The optimizing JIT compiler (`org.jnode.vm.x86.compiler.l2`). Uses an SSA-based IR, linear-scan register allocation, and multiple optimization passes. See [[L2-Compiler-Deep-Dive]]. |
 | **LFN** | Long File Name. A VFAT extension to the FAT filesystem that stores Unicode filenames in special directory entries preceding the 8.3 alias. Supports filenames up to 255 characters. See [[FAT-Filesystem]]. |
@@ -37,6 +38,7 @@
 | **Plugin** | A modular unit in JNode. Has an XML descriptor, its own classloader, declared dependencies, and a lifecycle (start/stop). |
 | **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
 | **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
+| **PIO (Programmed I/O)** | A disk transfer mode where the CPU directly reads/writes data via I/O port commands. In JNode's IDE driver, PIO transfers use the 16-bit data register at I/O port 0x1F0/0x170 with polling-based status checking. See [[IDEDisk-Driver]]. |
 | **Shell syntax** | A declarative system in `org.jnode.shell.syntax` for defining command-line argument patterns and auto-completion. |
 | SocketBuffer | The packet container class in JNode's network stack (`org.jnode.net.SocketBuffer`). Inspired by Linux's `sk_buff`, it chains header objects (`LinkLayerHeader`, `NetworkLayerHeader`, `TransportLayerHeader`) and supports in-place header prepend/strip without copying payload data. See [[Network-Layers]]. |
 | **Stack frame** | The region of memory allocated on the stack for a single method invocation. Contains saved EBP, method ID, local variables, and the operand stack. Accessed via EBP-relative offsets. |
