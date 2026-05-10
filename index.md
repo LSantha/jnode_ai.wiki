@@ -38,6 +38,7 @@
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
+| [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
 | [[Resource-Management]] | Hardware resource allocation (IRQ/IO/DMA/memory) | `core/src/core/org/jnode/system/resource/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
@@ -71,7 +72,7 @@
 | CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
 | Core-Thread-Scheduling | [[Core-Thread-Scheduling]] | [[Architecture]], [[VM-Magic]] |
 | Yieldpoint | [[Core-Thread-Scheduling]] | [[JIT-Compilers]], [[Assembly-Files]] |
-| Descriptor (plugin XML) | [[Plugin-System]] | [[Build-System]], [[Driver-Framework]] |
+| Descriptor (plugin XML) | [[Plugin-Descriptor-Schema]] | [[Build-System]], [[Driver-Framework]] |
 | Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
 | FileSystemType | [[VFS-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]] |
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
@@ -120,7 +121,7 @@
 
 | Path Pattern | Relevant Pages |
 |-------------|---------------|
-| `*/descriptors/*.xml` | [[Plugin-System]], [[Build-System]] |
+| `*/descriptors/*.xml` | [[Plugin-System]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
 | `*/src/test/` | [[Testing]] |
 | `all/build.xml` | [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |

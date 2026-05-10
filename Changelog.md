@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added Plugin-Descriptor-Schema spoke page** — Created `Plugin-Descriptor-Schema.md` documenting the XML schema for plugin descriptors: `<plugin>`, `<requires>`, `<runtime>`, `<extension-point>`, and `<extension>` tags, their attributes and child elements, runtime processing by PluginManager/PluginRegistry, ConfigurationElement access, and security permissions. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages tables) and linked from [[Plugin-System]].
+
 - **Added InitialNaming-Service-Registry spoke page** — Created `InitialNaming-Service-Registry.md` documenting JNode's type-keyed singleton service registry: bind/lookup/unbind pattern, listener notifications via `NameSpaceListener`, the Class-key design rationale, and the boot initialization order. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (expanded InitialNaming entry), and `Architecture.md` (added link to new page). (Multiboot header, kernel, bootstrap code, boot heap with exact offset formulas), detailed class pre-resolution pipeline (VmType.initializeForBootImage, multi-pass compileClasses loop, prepareAfterBootstrap, loadFromBootClassArray), native kernel entry-pointing sequence (GRUB→kernel.asm→_$$introCode→initVm→initMain→initVmThread→Main.vmMain with STATICS register setup), jump table initialization (32/64-bit index differences), and new gotchas (emit phase twice, Multiboot 8KB constraint, INITIAL_OBJREFS_CAPACITY).
 
 ## 2026-05-09
