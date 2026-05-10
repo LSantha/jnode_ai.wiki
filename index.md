@@ -65,6 +65,7 @@
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[TSI]] | Thread Switch Indicator, atomic state flags for thread switching | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
+| [[TSI]] | Per-processor atomic flags word, thread switch coordination, assembly TSI manipulation | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm`, `core/src/native/x86/unsafe.asm` |
 | [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
 | [[UDP-Protocol]] | UDP datagram protocol, port bindings, checksum handling | `net/src/net/org/jnode/net/ipv4/udp/` |
 | [[Unboxed-Types]] | Address, Word, Offset, Extent for high-performance low-level code | `core/src/vmmagic/org/vmmagic/unboxed/` |
@@ -178,7 +179,7 @@
 | TransportLayer | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | **Type-System-Internals** | [[Type-System-Internals]] | [[JIT-Compilers]], [[Object-Layout]], [[Architecture]] |
 | Thread Scheduling | [[Thread-Scheduling]] | [[Architecture]], [[VM-Magic]], [[Memory-Management]] |
-| **TSI** | [[TSI]] | [[Core-Thread-Scheduling]], [[Yieldpoint]], [[VM-Magic]], [[Architecture]] |
+| TSI | [[TSI]] | [[Core-Thread-Scheduling]], [[Yieldpoint]], [[VM-Magic]], [[Architecture]] |
 | **Virtual Methods Dispatch** | [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[vtable]], [[IMT]], [[Type-System-Internals]], [[Object-Layout]] |
 | Unsafe | [[Code-Conventions]] | [[VM-Magic]] |
 | VMagic (unboxed types) | [[Unboxed-Types]] | [[VM-Magic]], [[JIT-Compilers]] |
@@ -217,7 +218,7 @@
 | `core/src/core/org/jnode/vm/x86/compiler/l2/` | [[L2-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
-| `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[TSI]], [[Architecture]] |
+| `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
 | `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
@@ -276,6 +277,9 @@
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
 | Adding new bus type | [[Bus-Drivers]], [[Driver-Framework]], [[Device-Manager]] |
 | Resource allocation | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
+| Debugging thread issues | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]], [[VM-Magic]] |
+| Understanding thread scheduling | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]] |
+| Adding new thread state | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |

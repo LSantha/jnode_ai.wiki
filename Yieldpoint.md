@@ -95,6 +95,7 @@ Methods annotated with `@Uninterruptible` have yieldpoints suppressed entirely. 
 ## Related Pages
 
 - [[Core-Thread-Scheduling]] — Parent concept covering the hybrid preemptive/cooperative model
+- [[TSI]] — Thread Switch Indicator: atomic flags that gate yieldpoint triggers, assembly-level flag manipulation
 - [[JIT-Compilers]] — Where yieldpoints are inserted into compiled code
 - [[Assembly-Files]] — Where `vm-ints.asm` and `kernel.asm` are defined
 - [[Thread-Scheduling]] — Overview of thread scheduling mechanisms

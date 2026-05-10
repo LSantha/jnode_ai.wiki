@@ -146,6 +146,7 @@ The `int_dev_na` handler in `vm-ints.asm` handles the "Device Not Available" exc
 ## Related Pages
 
 - [[Core-Thread-Scheduling]] — How timer interrupts and yieldpoints drive scheduling
+- [[TSI]] — Thread Switch Indicator atomic flags that are set/modified by interrupt handlers
 - [[Assembly-Files]] — The role of `ints.asm` and `vm-ints.asm` in the assembly layer
 - [[Architecture]] — System layers and where interrupt handling fits
 - [[Driver-Framework]] — How drivers register IRQ handlers via the device manager

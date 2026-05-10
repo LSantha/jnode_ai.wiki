@@ -117,6 +117,7 @@ The `@Uninterruptible` interface (from `org.vmmagic.pragma`) is the primary mech
 ## Related Pages
 
 - [[Architecture]] — High-level subsystem overview
+- [[TSI]] — Thread Switch Indicator: atomic flags, assembly manipulation, state transitions
 - [[VM-Magic]] — Unboxed types, @Uninterruptible pragma, Unsafe
 - [[Boot-Sequence]] — Where the scheduler is initialized at boot
 - [[Memory-Management]] — Stack allocation for new threads
