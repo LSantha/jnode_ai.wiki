@@ -4,7 +4,7 @@
 
 ## 2026-05-10
 
-- **Added Build - BootImageBuilder-Internals spoke page** — Created `Build---BootImageBuilder-Internals.md` documenting the BootImageBuilder (JNode linker): binary layout (Multiboot header, native kernel, bootstrap code, boot heap), class pre-resolution (VmType.initializeForBootImage, link, resolveCpRefs, compileBootstrap), and native kernel entry-pointing (GRUB → intro code → initVm → initMain → initVmThread → Main.vmMain). Updated `index.md` (Pages table inserted alphabetically after Boot-Sequence, Concepts table updated BootImageBuilder to point to new page, Source Path table added new page to builder/src/).
+- **Updated Build - BootImageBuilder-Internals** — Expanded with complete binary layout (Multiboot header, kernel, bootstrap code, boot heap with exact offset formulas), detailed class pre-resolution pipeline (VmType.initializeForBootImage, multi-pass compileClasses loop, prepareAfterBootstrap, loadFromBootClassArray), native kernel entry-pointing sequence (GRUB→kernel.asm→_$$introCode→initVm→initMain→initVmThread→Main.vmMain with STATICS register setup), jump table initialization (32/64-bit index differences), and new gotchas (emit phase twice, Multiboot 8KB constraint, INITIAL_OBJREFS_CAPACITY).
 
 ## 2026-05-09
 
