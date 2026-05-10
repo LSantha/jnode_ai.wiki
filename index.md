@@ -21,6 +21,7 @@
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
+| [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceManager]] | Central registry for devices, drivers, and their bindings | `core/src/driver/org/jnode/driver/DeviceManager.java`, `core/src/driver/org/jnode/driver/AbstractDeviceManager.java`, `core/src/driver/org/jnode/driver/DefaultDeviceManager.java` |
@@ -162,6 +163,7 @@
 | **L1 Compiler** | [[L1-Compiler]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
+| **Compiler IR** | [[Compiler-IR]] | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[JIT-Compiler-IR]] |
 | IR | [[JIT-Compiler-IR]] | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]] |
 | Register allocation | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[L1-Compiler]] | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
 | LFN | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
@@ -234,7 +236,7 @@
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
-| `core/src/core/org/jnode/vm/compiler/ir/` | [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
+| `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l2/` | [[L2-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
@@ -313,13 +315,13 @@
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | GC development | [[MMTk-Bindings]], [[Memory-Management]], [[Boot-Sequence]] |
 | Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
-| Performance profiling (JIT) | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
+| Performance profiling (JIT) | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
 | Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
 | Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]] |
-| Fixing a JIT compiler bug | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
 | Debugging L1 compilation | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | Optimizing performance-critical code | [[Unboxed-Types]], [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[VM-Magic]], [[Memory-Management]] |
 | Patching standard Java classes | [[Class-Library]], [[Class-Library-Integration]], [[Code-Conventions]] |
