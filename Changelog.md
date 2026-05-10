@@ -2,6 +2,10 @@
 
 > Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
 
+## 2026-05-10
+
+- **Added Build - BootImageBuilder-Internals spoke page** — Created `Build---BootImageBuilder-Internals.md` documenting the BootImageBuilder (JNode linker): binary layout (Multiboot header, native kernel, bootstrap code, boot heap), class pre-resolution (VmType.initializeForBootImage, link, resolveCpRefs, compileBootstrap), and native kernel entry-pointing (GRUB → intro code → initVm → initMain → initVmThread → Main.vmMain). Updated `index.md` (Pages table inserted alphabetically after Boot-Sequence, Concepts table updated BootImageBuilder to point to new page, Source Path table added new page to builder/src/).
+
 ## 2026-05-09
 
 - **Added JNasm-Assembler-Design spoke page** — Created `JNasm-Assembler-Design.md` documenting JNode's custom x86 assembler: preprocessing (macros, includes, symbol substitution), two-pass assembly architecture, instruction encoding in X86Core (emitADD, emitMOV, etc.), addressing modes, and integration with BootImageBuilder during boot image build. Updated `index.md` (Pages, Concepts, Source Path tables) and linked from [[Build-System]] and [[Assembly-Files]].

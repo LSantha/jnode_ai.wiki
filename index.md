@@ -12,6 +12,7 @@
 | [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
+| [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Changelog]] | Log of wiki updates | — |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
@@ -58,7 +59,7 @@
 | **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
 | **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
-| BootImageBuilder | [[Build-System]] | [[Boot-Sequence]], [[Plugin-System]] |
+| BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | DeviceAPI | [[Device-Manager]] | [[Driver-Framework]], [[Architecture]] |
 | Device-Manager | [[Device-Manager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
@@ -122,7 +123,7 @@
 | `*/src/test/` | [[Testing]] |
 | `all/build.xml` | [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
-| `builder/src/` | [[Build-System]] |
+| `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler-Design]] |
 | `cli/src/` | [[Shell-Commands]] |
 | `core/src/classpath/` | [[Class-Library]] |
