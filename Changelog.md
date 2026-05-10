@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added UDP-Protocol spoke page** — Created `UDP-Protocol.md` documenting JNode's UDP implementation: `UDPProtocol` as the central coordinator (port binding map, receive/send, checksum validation, ICMP error handling), `UDPHeader` with 8-byte header and pseudo-header checksum, `UDPDatagramSocketImpl` bridging `java.net.DatagramSocket` to the native stack, ephemeral port allocation (1024–65535), `UDPStatistics` counters, and gotchas (no delivery guarantee, optional checksums, broadcast handling, no flow control). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (UDP entry), and linked from [[Network-Stack]], [[Network-Layers]], and [[TCP-Protocol]].
+
 - **Enhanced AWT-Peer-Implementation documentation** — Added detailed coverage of `SwingFramePeer` (FramePeer implementation, window state management, menu bar integration) and `DesktopFrame` (JNodeAwtContext implementation, JDesktopPane management, background color persistence). Added `invokeNowOrLater()` threading model explanation. Updated `index.md` (Source Path → Pages table added `gui/src/awt/org/jnode/awt/swingpeers/` entry, Task Routing tables added "GUI development" and "Graphics performance" routes).
 
 - **Added Shell-Syntax spoke page** — Created `Shell-Syntax.md` documenting JNode's shell command parsing infrastructure: SyntaxManager command registration, MuParser backtracking engine (ChoicePoint, SharedStack, step limit), syntax compilation (MuSymbol, MuArgument, MuSequence, MuAlternation), Argument type hierarchy, and gotchas (backtracking state, step limit, EXISTING/NONEXISTENT, labels, SharedStack). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Syntax]].

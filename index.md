@@ -59,6 +59,7 @@
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
+| [[UDP-Protocol]] | UDP datagram protocol, port bindings, checksum handling | `net/src/net/org/jnode/net/ipv4/udp/` |
 | [[Unboxed-Types]] | Address, Word, Offset, Extent for high-performance low-level code | `core/src/vmmagic/org/vmmagic/unboxed/` |
 | [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
@@ -150,6 +151,7 @@
 | Shell Syntax | [[Shell-Syntax]] | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
 | **TCP Protocol** | [[TCP-Protocol]] | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
+| **UDP Protocol** | [[UDP-Protocol]] | [[Network-Stack]], [[Network-Layers]], [[Sockets-Implementation]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
 | Surface | [[Video-Driver-Architecture]] | [[GUI-AWT]], [[Driver-Framework]] |
 | Superclass chain | [[TIB]] | [[Type-System-Internals]], [[Memory-Management]] |
@@ -220,6 +222,7 @@
 | `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Stack]], [[ARP]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/tcp/` | [[TCP-Protocol]], [[Sockets-Implementation]] |
+| `net/src/net/org/jnode/net/ipv4/udp/` | [[UDP-Protocol]], [[Network-Stack]], [[Network-Layers]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]], [[Shell-Syntax]] |
 
 ## Task Routing
@@ -230,7 +233,8 @@
 | Adding a block device driver | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
 | TCP connection debugging | [[TCP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
-| Network performance tuning | [[TCP-Protocol]], [[Network-Stack]] |
+| UDP socket debugging | [[UDP-Protocol]], [[Network-Stack]], [[Network-Layers]] |
+| Network performance tuning | [[TCP-Protocol]], [[UDP-Protocol]], [[Network-Stack]] |
 | Adding a new shell command | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
 | Shell development | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
 | Command parsing | [[Shell-Syntax]], [[Syntax]], [[Shell-Commands]] |
