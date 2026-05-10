@@ -32,6 +32,7 @@
 | **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
 | **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
 | **Shell syntax** | A declarative system in `org.jnode.shell.syntax` for defining command-line argument patterns and auto-completion. |
+| SocketBuffer | The packet container class in JNode's network stack (`org.jnode.net.SocketBuffer`). Inspired by Linux's `sk_buff`, it chains header objects (`LinkLayerHeader`, `NetworkLayerHeader`, `TransportLayerHeader`) and supports in-place header prepend/strip without copying payload data. See [[Network-Layers]]. |
 | **Stack frame** | The region of memory allocated on the stack for a single method invocation. Contains saved EBP, method ID, local variables, and the operand stack. Accessed via EBP-relative offsets. |
 | **Surface** | A paintable 2D region interface (`org.jnode.driver.video.Surface`) that exposes drawing, filling, and image blitting operations on either a video device framebuffer or an in-memory image buffer. The core abstraction for all GUI rendering in JNode. See [[Video-Driver-Architecture]]. |
 | **TIB (Type Information Block)** | A per-class array (linked at object header offset -1) containing the class's vtable, IMT, and other runtime type metadata. |

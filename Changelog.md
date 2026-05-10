@@ -4,7 +4,7 @@
 
 ## 2026-05-10
 
-- **Added ARP spoke page** — Created `ARP.md` documenting JNode's ARP implementation: ARP cache (ARPCache, ARPCacheEntry), packet processing (ARPHeader, ARPOperation), the getHardwareAddress() lookup loop with ARP_REQUEST_DELAY throttling, and the broken getType() bug. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (ARP cache entry), and linked from [[Network-Stack]].
+- **Added Network-Layers spoke page** — Created `Network-Layers.md` documenting JNode's three-layer OSI protocol architecture: LinkLayer interface (frame type handling), NetworkLayer interface (TransportLayer registration and packet routing), TransportLayer interface (SocketImplFactory), SocketBuffer as the sk_buff-style packet container, LayerHeader chaining, and NetworkLayerManager as the central registry. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (SocketBuffer entry), and linked from [[Network-Stack]].
 
 - **Added Plugin-Descriptor-Schema spoke page** — Created `Plugin-Descriptor-Schema.md` documenting the XML schema for plugin descriptors: `<plugin>`, `<requires>`, `<runtime>`, `<extension-point>`, and `<extension>` tags, their attributes and child elements, runtime processing by PluginManager/PluginRegistry, ConfigurationElement access, and security permissions. Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages tables) and linked from [[Plugin-System]].
 
