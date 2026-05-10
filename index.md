@@ -59,6 +59,7 @@
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
+| [[MarkSweep-GC]] | Mark-sweep garbage collector via MMTk, GC phases, object colors | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/`, `core/src/core/org/jnode/vm/memmgr/def/` |
 | [[MMTk-Bindings]] | MMTk VM interface, Plan/Space bindings, GC strategies | `core/src/mmtk-vm/` |
 | [[Network-Layers]] | Protocol layering: LinkLayer, NetworkLayer, TransportLayer, SocketBuffer | `net/src/net/org/jnode/net/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
@@ -188,7 +189,8 @@
 | LFN | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | LBA | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
 | @LoadStatics | [[LoadStatics-Annotation]] | [[VM-Magic]], [[Isolate-Implementation]], [[L1-Compiler]] |
-| MarkSweep | [[MMTk-Bindings]] | [[Memory-Management]], [[Architecture]] |
+| **MarkSweep GC** | [[MarkSweep-GC]] | [[Memory-Management]], [[Architecture]] |
+| MarkSweep | [[MarkSweep-GC]] | [[Memory-Management]], [[MMTk-Bindings]] |
 | MMTk | [[MMTk-Bindings]] | [[Memory-Management]], [[Boot-Sequence]] |
 | Plan (GC) | [[MMTk-Bindings]] | [[Memory-Management]] |
 | GenRC | [[MMTk-Bindings]] | [[Memory-Management]] |
@@ -267,7 +269,7 @@
 | `core/src/core/org/jnode/vm/VmProcess.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]], [[Field-Offset-Calculation]] |
-| `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
+| `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]], [[MarkSweep-GC]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
@@ -287,7 +289,8 @@
 | `core/src/driver/org/jnode/driver/serial/` | [[Serial-Port-Driver]], [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]], [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/mmtk/vm/` | [[MMTk-Bindings]] |
-| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/` | [[MMTk-Bindings]] |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/` | [[MMTk-Bindings]], [[MarkSweep-GC]] |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/` | [[MarkSweep-GC]], [[MMTk-Bindings]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]], [[TSI]], [[Yieldpoint]] |
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
@@ -359,7 +362,7 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[VM-Unsafe]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Architecture]] |
-| GC development | [[MMTk-Bindings]], [[Memory-Management]], [[Boot-Sequence]] |
+| GC development | [[MMTk-Bindings]], [[MarkSweep-GC]], [[Memory-Management]], [[Boot-Sequence]] |
 | Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
 | Performance profiling (JIT) | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
 | Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]] |
