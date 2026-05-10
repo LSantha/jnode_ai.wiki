@@ -8,6 +8,7 @@
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
+| [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
 | [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
@@ -57,6 +58,9 @@
 | Concept | Defined In | Related |
 |---------|-----------|---------|
 | Address (unboxed) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+| **ARP** | [[ARP]] | [[Network-Stack]], [[Sockets-Implementation]] |
+| ARP cache | [[ARP]] | [[Network-Stack]] |
+| MAC resolution | [[ARP]] | [[Network-Stack]] |
 | **Unboxed-Types-and-VM-Magic** | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
 | **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
@@ -155,6 +159,7 @@
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]] |
+| `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]] |
 
 ## Task Routing
@@ -163,7 +168,7 @@
 |--------------------------|-----------------|
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a block device driver | [[Block-Device-Layer]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
-| Adding a network protocol | [[Network-Stack]], [[Sockets-Implementation]], [[Plugin-System]] |
+| Adding a network protocol | [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |

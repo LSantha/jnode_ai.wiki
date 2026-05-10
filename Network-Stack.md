@@ -55,3 +55,4 @@ To make standard Java networking work seamlessly on top of this custom stack, JN
 *   [[Driver-Framework]] — How network cards are probed and initialized.
 *   [[Plugin-System]] — How protocol layers are registered.
 *   [[Code-Conventions]] — Important rules regarding resource handling (`MemoryResource` and IRQs) in network drivers.
+*   [[ARP]] — IPv4-to-MAC address resolution with cache management.
