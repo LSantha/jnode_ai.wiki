@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added Yieldpoint spoke page** — Created `Yieldpoint.md` documenting JNode's cooperative scheduling mechanism: compiler-injected `INT 0x30` checkpoint, `X86CompilerHelper.writeYieldPoint()` code generation, `VmProcessor.reschedule()` handling, TSI flags (SWITCH_NEEDED, SYSTEM_READY, SWITCH_ACTIVE, BLOCK_SWITCH), `@Uninterruptible` suppression, and gotchas (yieldpoint storms, timeslice vs yieldpoint, 64-bit R12 register). Updated `index.md` (Pages, Concepts → Pages, Task Routing tables), `Glossary.md` (Yieldpoint entry), and linked from [[Core-Thread-Scheduling]] and [[JIT-Compilers]].
+
 - **Added IDEDisk-Driver spoke page** — Created `IDEDisk-Driver.md` documenting JNode's ATA/IDE disk driver: device startup with partition detection, LBA addressing (28-bit and 48-bit), PIO data transfer via `IDEBus` command queue, ATA register interface, and gotchas (double boot sector read, DMA disabled, no error recovery). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (LBA, PIO entries), and linked from [[Block-Device-Layer]].
 
 - **Added FAT-Filesystem spoke page** — Created `FAT-Filesystem.md` documenting JNode's FAT12/FAT16/FAT32 implementation: boot sector (BPB) parsing, FAT table management (cluster chains, allocation), directory structure (root vs subdirectory), Long File Name (LFN/VFAT) support via `FatLfnDirectory`, and gotchas (dirty tracking, FAT consistency checks). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (FAT12, FAT16, FAT32, LFN entries), and linked from [[Filesystem-Layer]].
