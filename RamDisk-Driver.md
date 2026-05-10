@@ -1,91 +1,104 @@
 # RamDisk Driver
 
-> Block device driver that uses RAM as backing store, creating a virtual disk for testing and initialization.
+> Virtual block device using RAM as backing store for testing and initrd.
 
 ## Overview
 
-The RamDisk Driver provides a software-only block device backed by heap memory. It implements the `FSBlockDeviceAPI` interface, allowing filesystems to be mounted and tested without requiring physical disk hardware. RamDisks are primarily used for:
-
-- Filesystem development and testing
-- Initial RAM disk (initrd) for boot sequence
-- Temporary workspace for disk operations
+The RamDisk Driver provides a software-only block device that uses system RAM as its backing store. It implements the `FSBlockDeviceAPI` interface, making it appear as a regular block device to the filesystem layer. This enables filesystem testing without physical disk hardware and can serve as a RAM disk for boot-time initialization.
 
 ## Key Components
 
 | File | Purpose |
 |------|---------|
-| `RamDiskDriver.java` | Main driver class implementing `FSBlockDeviceAPI` |
-| `RamDiskDevice.java` | Device class holding size configuration |
-| `RamDiskCommand.java` | Shell command for creating ramdisks at runtime |
-
-**Package**: `org.jnode.driver.block.ramdisk`
-
-**Source Path**: `fs/src/driver/org/jnode/driver/block/ramdisk/`
+| `RamDiskDriver.java` | Main driver implementation, extends `Driver` and implements `FSBlockDeviceAPI` |
+| `RamDiskDevice.java` | Device class extending `Device` with size parameter |
+| `RamDiskCommand.java` | Shell command for creating/managing RAM disks at runtime |
 
 ## How It Works
 
-### Driver Implementation
+### Driver Architecture
 
-The `RamDiskDriver` extends `Driver` and implements `FSBlockDeviceAPI`:
+```
+RamDiskDriver extends Driver
+    └── implements FSBlockDeviceAPI
+            ├── read(long devOffset, ByteBuffer dest)
+            ├── write(long devOffset, ByteBuffer src)
+            ├── getLength()
+            ├── getSectorSize() -> 512
+            ├── flush()
+            └── getPartitionTableEntry() -> null
+```
+
+### Device Initialization
 
 ```java
-public class RamDiskDriver extends Driver implements FSBlockDeviceAPI {
-    private byte[] data;
-    
-    public void read(long devOffset, ByteBuffer dest) {
-        dest.put(this.data, (int) devOffset, dest.remaining());
-    }
-    
-    public void write(long devOffset, ByteBuffer src) {
-        src.get(this.data, (int) devOffset, src.remaining());
+public RamDiskDriver(String deviceName) {
+    this.devName = deviceName;
+}
+
+protected void startDevice() throws DriverException {
+    this.device = (RamDiskDevice) getDevice();
+    // Register with DeviceManager
+    if (this.data == null) {
+        this.data = new byte[device.getSize()];
+        this.device.registerAPI(BlockDeviceAPI.class, this);
+    } else {
+        this.device.registerAPI(FSBlockDeviceAPI.class, this);
     }
 }
 ```
 
-The driver allocates a `byte[]` array to store data. Read and write operations are simple array copies, making ramdisk I/O extremely fast compared to physical disks.
+### Data Storage
 
-### Device Registration
+The driver uses a simple `byte[]` array to store all data:
 
-On startup, the driver:
-1. Creates or reuses the `byte[]` data buffer
-2. Registers either `BlockDeviceAPI` or `FSBlockDeviceAPI` depending on whether data was pre-populated
-3. Renames the device via the DeviceManager
+```java
+private byte[] data;
 
-### Shell Command
+public void read(long devOffset, ByteBuffer dest) {
+    dest.put(this.data, (int) devOffset, dest.remaining());
+}
 
-Users can create ramdisks via the shell:
-
-```bash
-ramdisk --create [--size <bytes>]
+public void write(long devOffset, ByteBuffer src) {
+    src.get(this.data, (int) devOffset, src.remaining());
+}
 ```
 
-Default size is `4 * 4096` (16KB). The command creates a `RamDiskDevice` with the specified size and registers it with the DeviceManager.
+This provides fast read/write performance since all operations are in-memory.
 
-### Usage in Tests
+## Usage Patterns
 
-RamDisk is extensively used in JNode's test infrastructure:
+### Testing Filesystems
 
-- `RamDiskDriverContext` provides test fixtures for block device API tests
-- `TestUtils.createRamDisk()` creates ramdisks for filesystem testing
-- `InitRamdisk` uses ramdisks during boot initialization
+The RamDisk Driver is extensively used in the test framework (`fs/src/test/`) to test filesystem implementations without requiring real disk hardware:
+
+```java
+RamDiskDevice device = new RamDiskDevice(bus, name, size);
+RamDiskDriver driver = new RamDiskDriver(name);
+init(null, driver, device);
+```
+
+### Runtime Creation
+
+The `RamDiskCommand` allows shell-based RAM disk creation:
+
+```java
+RamDiskDevice dev = new RamDiskDevice(null, "dummy", size);
+dev.setDriver(new RamDiskDriver(null));
+```
 
 ## Gotchas
 
-1. **Volatile Storage**: Data is lost on system shutdown or crash. RamDisk is unsuitable for persistent storage.
-
-2. **Memory Consumption**: Large ramdisks consume heap memory. Size should be balanced against available memory.
-
-3. **Sector Size**: Hardcoded to 512 bytes. This cannot be configured.
-
-4. **No Partition Support**: Returns `null` for `getPartitionTableEntry()`. Cannot contain partitions.
-
-5. **No Flush Implementation**: The `flush()` method is a no-op since RAM requires no synchronization.
+- **No Persistence**: Data is lost on system reboot or power cycle
+- **Memory Consumption**: RAM disks consume heap memory proportional to their size
+- **No Partition Support**: `getPartitionTableEntry()` returns `null`
+- **Fixed Sector Size**: Always returns 512 bytes regardless of actual device size
+- **No Flush Implementation**: `flush()` is a no-op since RAM requires no syncing
 
 ## Related Pages
 
-- [[Block-Device-Layer]] — Parent block device architecture
-- [[VirtualDevices]] — Virtual device framework
-- [[Driver-Framework]] — Driver model and lifecycle
-- [[IDEDisk-Driver]] — Real disk driver for comparison
-- [[Filesystem-Layer]] — Filesystem integration
-- [[Testing]] — Test infrastructure using RamDisk
+- [[Block-Device-Layer]] - Parent block device abstraction
+- [[VirtualDevices]] - Virtual device framework
+- [[Driver-Framework]] - Device driver infrastructure
+- [[Testing]] - Test framework using RamDisk
+- [[Boot-Sequence]] - Can use RamDisk for initrd
