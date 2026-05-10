@@ -31,6 +31,7 @@
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[IDEDisk-Driver]] | ATA/IDE disk driver with PIO and DMA, LBA addressing, partition detection | `fs/src/driver/org/jnode/driver/block/ide/` |
 | [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
+| [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly | `net/src/net/org/jnode/net/ipv4/` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
 | [[InitialNaming-Service-Registry]] | Type-keyed singleton service registry, bind/lookup pattern, listener notifications | `core/src/core/org/jnode/naming/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
@@ -113,6 +114,11 @@
 | Isolate | [[Isolate-Implementation]] | [[Architecture]], [[Memory-Management]] |
 | Interrupt-Handling | [[Interrupt-Handling]] | [[Architecture]], [[Core-Thread-Scheduling]], [[Driver-Framework]] |
 | IMT | [[IMT]], [[Virtual-Methods-Dispatch]] | [[Object-Layout]], [[JIT-Compilers]], [[Virtual-Methods]] |
+| **IPv4 Protocol** | [[IPv4-Protocol]] | [[Network-Stack]], [[Network-Layers]], [[TCP-Protocol]], [[UDP-Protocol]], [[ARP]] |
+| IP | [[IPv4-Protocol]] | [[Network-Stack]], [[Network-Layers]] |
+| Fragmentation | [[IPv4-Protocol]] | [[Network-Stack]] |
+| Reassembly | [[IPv4-Protocol]] | [[Network-Stack]] |
+| Routing | [[IPv4-Protocol]] | [[Network-Stack]], [[Network-Layers]] |
 | **IDEDisk-Driver** | [[IDEDisk-Driver]] | [[Block-Device-Layer]], [[Driver-Framework]], [[Filesystem-Layer]] |
 | InitialNaming | [[InitialNaming-Service-Registry]] | [[Architecture]], [[Plugin-System]], [[Boot-Sequence]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
@@ -219,6 +225,7 @@
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
 | `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
+| `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Stack]], [[ARP]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/tcp/` | [[TCP-Protocol]], [[Sockets-Implementation]] |
@@ -232,6 +239,9 @@
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a block device driver | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
+| Network debugging | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]], [[TCP-Protocol]], [[UDP-Protocol]], [[ARP]] |
+| Routing issues | [[IPv4-Protocol]], [[Network-Stack]], [[Network-Layers]] |
+| Packet processing | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | TCP connection debugging | [[TCP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
 | UDP socket debugging | [[UDP-Protocol]], [[Network-Stack]], [[Network-Layers]] |
 | Network performance tuning | [[TCP-Protocol]], [[UDP-Protocol]], [[Network-Stack]] |

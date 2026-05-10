@@ -53,6 +53,7 @@ To make standard Java networking work seamlessly on top of this custom stack, JN
 ## Related Pages
 
 *   [[Network-Layers]] — Detailed three-layer architecture (LinkLayer, NetworkLayer, TransportLayer) and SocketBuffer
+*   [[IPv4-Protocol]] — IPv4 packet processing, fragment reassembly, routing table, and checksum handling
 *   [[Driver-Framework]] — How network cards are probed and initialized.
 *   [[Plugin-System]] — How protocol layers are registered.
 *   [[Code-Conventions]] — Important rules regarding resource handling (`MemoryResource` and IRQs) in network drivers.
