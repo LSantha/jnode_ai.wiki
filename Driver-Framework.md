@@ -74,7 +74,7 @@ The driver framework contains standard APIs for various hardware types:
 | `org.jnode.driver.bus` | Bus definitions (PCI, USB, PCMCIA, SMBus) — see [[Bus-Drivers]] |
 | `org.jnode.driver.character` | Character devices |
 | `org.jnode.driver.console` | Text and graphical console abstraction |
-| `org.jnode.driver.input` | Keyboards, mice, pointer devices |
+| `org.jnode.driver.input` | Keyboards, mice, pointer devices — see [[Input-Drivers]] |
 | `org.jnode.driver.serial` | Serial ports (COM1, etc.) |
 | `org.jnode.driver.video` | Video cards and framebuffers |
 | `org.jnode.driver.block` | *Found in `fs/src/driver/`* - Block devices (HDDs) |

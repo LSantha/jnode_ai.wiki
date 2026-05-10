@@ -140,7 +140,12 @@
 | Reassembly | [[IPv4-Protocol]] | [[Network-Stack]] |
 | Routing | [[IPv4-Protocol]] | [[Network-Stack]], [[Network-Layers]] |
 | **IDEDisk-Driver** | [[IDEDisk-Driver]] | [[Block-Device-Layer]], [[Driver-Framework]], [[Filesystem-Layer]] |
-| InitialNaming | [[InitialNaming-Service-Registry]] | [[Architecture]], [[Plugin-System]], [[Boot-Sequence]] |
+| | **Input Drivers** | [[Input-Drivers]] | [[Driver-Framework]], [[GUI-AWT]], [[Bus-Drivers]] |
+| | Keyboard | [[Input-Drivers]] | [[GUI-AWT]] |
+| | Keyboard layout | [[Input-Drivers]] | [[Driver-Framework]] |
+| | Mouse | [[Input-Drivers]] | [[GUI-AWT]] |
+| | Mouse protocol | [[Input-Drivers]] | [[Driver-Framework]] |
+| | InitialNaming | [[InitialNaming-Service-Registry]] | [[Architecture]], [[Plugin-System]], [[Boot-Sequence]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | LinkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
 | **Network-Layers** | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]], [[ARP]], [[Driver-Framework]] |
@@ -285,6 +290,8 @@
 | Command parsing | [[Shell-Syntax]], [[Syntax]], [[Shell-Commands]] |
 | Expression evaluation | [[Shell-Syntax]], [[Syntax]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Input-Drivers]], [[Driver-Framework]], [[DeviceManager]], [[Plugin-System]] |
+| Input device debugging | [[Input-Drivers]], [[GUI-AWT]], [[Driver-Framework]], [[Bus-Drivers]] |
+| Adding a keyboard layout | [[Input-Drivers]], [[Driver-Framework]], [[Plugin-System]] |
 | Device driver development | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | Adding a virtual device | [[VirtualDevices]], [[DeviceManager]], [[Driver-Framework]], [[DeviceAPI]] |
 | Device discovery | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |

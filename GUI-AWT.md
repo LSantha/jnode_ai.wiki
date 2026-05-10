@@ -24,7 +24,7 @@ Video drivers manage the physical graphics hardware through the [[Video-Driver-A
 ### 2. Input Drivers (`org.jnode.driver.input`)
 *Location: `core/src/driver/org/jnode/driver/input/`*
 
-Handles user interaction.
+Handles user interaction. See [[Input-Drivers]] for details.
 *   **Keyboard:** Translates raw PS/2 or USB scancodes into Java `KeyEvent`s.
 *   **Mouse:** Translates hardware motion and clicks into `MouseEvent`s.
 *   Input events are queued and dispatched to the active AWT window.
