@@ -69,6 +69,7 @@
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
+| [[RamDisk-Driver]] | Virtual block device using RAM as backing store, testing, initrd | `fs/src/driver/org/jnode/driver/block/ramdisk/` |
 | [[Plugin-Dependency-Checker]] | Ant task validating plugin dependencies against bytecode | `builder/src/builder/org/jnode/build/dependencies/` |
 | [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
@@ -212,6 +213,8 @@
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Paging | [[Paging-Implementation]] | [[Memory-Management]], [[Boot-Sequence]] |
 | **PCI Capability Structure** | [[PCI-Capability-Structure]] | [[Bus-Drivers]], [[Interrupt-Handling]], [[Resource-Management]] |
+| **RamDisk-Driver** | [[RamDisk-Driver]] | [[Block-Device-Layer]], [[VirtualDevices]], [[Driver-Framework]], [[Testing]] |
+| RAM disk | [[RamDisk-Driver]] | [[VirtualDevices]], [[Block-Device-Layer]], [[Filesystem-Layer]], [[Boot-Sequence]] |
 | Capability chain | [[PCI-Capability-Structure]] | [[Bus-Drivers]] |
 | MSI (Message Signaled Interrupts) | [[PCI-Capability-Structure]] | [[Interrupt-Handling]], [[Bus-Drivers]] |
 | Power Management capability | [[PCI-Capability-Structure]] | [[Bus-Drivers]] |
@@ -309,6 +312,7 @@
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[BlockDeviceLayer]], [[Filesystem-Layer]] |
+| `fs/src/driver/org/jnode/driver/block/ramdisk/` | [[RamDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/partitions/org/jnode/partitions/` | [[Partition-Tables]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
@@ -364,6 +368,9 @@
 | Serial port driver development | [[Serial-Port-Driver]], [[Driver-Framework]], [[DeviceManager]], [[Resource-Management]] |
 | Serial port console debugging | [[Serial-Port-Driver]], [[DeviceManager]], [[Driver-Framework]] |
 | Adding a virtual device | [[VirtualDevices]], [[DeviceManager]], [[Driver-Framework]], [[DeviceAPI]] |
+| Adding a RAM disk driver | [[RamDisk-Driver]], [[VirtualDevices]], [[Block-Device-Layer]], [[Driver-Framework]] |
+| Testing filesystems without disk hardware | [[RamDisk-Driver]], [[Block-Device-Layer]], [[Filesystem-Layer]], [[Testing]] |
+| Creating initrd for boot | [[RamDisk-Driver]], [[Boot-Sequence]], [[Filesystem-Layer]], [[VFS-Layer]] |
 | Device discovery | [[DeviceManager]], [[DeviceToDriverMapper]], [[Driver-Framework]], [[Plugin-System]] |
 | Resource allocation | [[Resource-Management]], [[DeviceManager]], [[Interrupt-Handling]] |
 | IRQ handler development | [[Resource-Management]], [[Interrupt-Handling]], [[Driver-Framework]] |
