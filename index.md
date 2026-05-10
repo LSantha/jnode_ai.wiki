@@ -126,6 +126,8 @@
 | @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
 | MarkSweep | [[MMTk-Bindings]] | [[Memory-Management]], [[Architecture]] |
 | MMTk | [[MMTk-Bindings]] | [[Memory-Management]], [[Boot-Sequence]] |
+| Plan (GC) | [[MMTk-Bindings]] | [[Memory-Management]] |
+| GenRC | [[MMTk-Bindings]] | [[Memory-Management]] |
 | Multiboot | [[Boot-Sequence]] | [[Assembly-Files]] |
 | **Kernel Entry Point** | [[Kernel-Entry-Point]] | [[Boot-Sequence]], [[Assembly-Files]], [[Build---BootImageBuilder-Internals]] |
 | NetworkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
@@ -189,7 +191,9 @@
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
 | `core/src/driver/` | [[Driver-Framework]], [[Device-Manager]] |
-| `core/src/mmtk-vm/` | [[Memory-Management]] |
+| `core/src/mmtk-vm/` | [[Memory-Management]], [[MMTk-Bindings]] |
+| `core/src/mmtk-vm/org/mmtk/vm/` | [[MMTk-Bindings]] |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/` | [[MMTk-Bindings]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]] |
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
@@ -220,6 +224,8 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
+| GC development | [[MMTk-Bindings]], [[Memory-Management]], [[Boot-Sequence]] |
+| Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |

@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added MMTk-Bindings spoke page** — Created `MMTk-Bindings.md` documenting JNode's integration with the Memory Management Toolkit: the build-time Plan stub replacement, VM interface classes (Memory, Collection), Plan implementations (MarkSweep, GenRC, NoGC), BaseMmtkHeapManager integration, and gotchas (boot image space ordering, per-processor plan instances, object header dependency). Updated `index.md` (Pages table, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Memory-Management]].
+
 - **Added Virtual-Methods-Dispatch spoke page** — Created `Virtual-Methods-Dispatch.md` documenting JNode's layered method dispatch system: vtable for class-inheritance virtual calls, IMT for interface calls with 64-element hash table, CompiledIMT for architecture-specific fast dispatch, static method constant-pool resolution, JIT compilation of virtual/interface calls, and inlining implications. Updated `index.md` (Pages table, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (added Virtual Methods Dispatch entry), and linked from [[vtable]], [[IMT]], [[TIB]], [[JIT-Compilers]].
 
 - **Enhanced BootImageBuilder-Internals page** — Added `BuildObjectResolver` to Key Components table documenting object resolution during build. Added `builder/src/builder/org/jnode/build/` to Source Path → Pages table in `index.md`.

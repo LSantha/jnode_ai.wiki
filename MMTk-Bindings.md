@@ -1,131 +1,96 @@
 # MMTk Bindings
 
-> JNode provides a VM-specific interface to the MMTk memory management toolkit, bridging JNode's heap manager with MMTk's plan and space abstractions.
+> Memory Management Toolkit VM interface for GC implementation.
 
 ## Overview
 
-MMTk (Memory Management Toolkit) is a generational garbage collection framework that JNode integrates as its primary memory manager. JNode does not embed MMTk as a library — instead, it provides a thin **VM interface layer** under `core/src/mmtk-vm/` that satisfies MMTk's required classes (`Plan`, `Space`, `Memory`, `Collection`, `Scanning`, etc.). At build time, these stub classes are replaced with concrete JNode implementations.
+MMTk (Memory Management Toolkit) is a flexible garbage collection framework that provides a clean separation between GC algorithm design and VM implementation. JNode integrates MMTk through a VM-specific binding layer under `core/src/mmtk-vm/`, allowing the use of sophisticated GC strategies while remaining tightly coupled to JNode's VM implementation.
 
-The binding has two layers:
-
-| Layer | Location | Role |
-|-------|----------|------|
-| Stub interfaces | `org/mmtk/vm/` | Match MMTk's expected API (adopted from Jikes RVM) |
-| JNode implementations | `org/jnode/vm/memmgr/mmtk/**/` | Concrete VM-specific code |
+The MMTk bindings provide three primary interfaces: the VM interface (core MMTk classes adapted for JNode), Plan implementations (GC algorithms like MarkSweep, GenRC, NoGC), and Space management (heap region allocation and layout). This integration allows JNode to leverage MMTk's mature GC algorithms while maintaining the low-level control required for an OS-level Java VM.
 
 ## Key Components
 
-### Stub Interfaces (org.mmtk.vm)
-
-| File | MMTk Role |
-|------|-----------|
-| `Plan.java` | Entry point. Stub extended by `org.jnode.vm.memmgr.mmtk.*.Plan`. Provides `getInstance()` returning the processor-local GC plan. |
-| `Memory.java` | Heap address range queries (`HEAP_START/END`, `AVAILABLE_START/END`), `mmap`/`munprotect`, and zeroing helpers. |
-| `Collection.java` | GC trigger constants (`EXTERNAL_GC_TRIGGER`, `RESOURCE_GC_TRIGGER`, etc.) and collection phase management. |
-| `Scanning.java` | Root set enumeration and thread pre-copying. Delegates to `org.mmtk.utility.scan.Scan`. |
-| `ObjectModel.java` | Object copy, size queries, GC header offset, TIB access via `VmMagic`. |
-| `Lock.java` | Spinlock primitives for concurrent GC. |
-| `SynchronizedCounter.java` | Global counters for atomic increments. |
-| `Barriers.java` | Write barrier interface (JNode uses `null` — no barrier). |
-| `ReferenceGlue.java` | Weak/soft reference handling. |
-| `Options.java` | MMTk option parsing (not used in JNode). |
-| `Statistics.java` | GC statistics aggregation. |
-| `VMConstants.java` | VM constants (alignment, header sizes). |
-| `Strings.java` | String utility helpers. |
-| `Assert.java` | Assertion helpers. |
-
-### GC Strategy Implementations
-
-Each subdirectory under `org/jnode/vm/memmgr/mmtk/` provides a complete MMTk plan:
-
-| Package | GC Strategy |
-|---------|-------------|
-| `nogc/` | NoGC — no collection |
-| `ms/` | MarkSweep — mark-and-sweep |
-| `genrc/` | GenRC — generational with ref counting |
-
-Each strategy provides:
-- `Plan.java` — extends MMTk's base plan class (e.g., `MarkSweep`) and implements `getInstance()` / `getHeapHelper()`
-- `HeapManager.java` — extends `BaseMmtkHeapManager`, wires allocation through the plan
-- `PlanConstants.java` — allocator constants for the strategy
-- `*Statistics.java` — statistics reporter for the strategy
+| Class / File | Role |
+|---|---|
+| `core/src/mmtk-vm/org/mmtk/vm/Plan.java` | Stub replaced at build time with actual GC plan |
+| `core/src/mmtk-vm/org/mmtk/vm/Memory.java` | VM interface for heap region queries (HEAP_START, HEAP_END, AVAILABLE_START, AVAILABLE_END) |
+| `core/src/mmtk-vm/org/mmtk/vm/Collection.java` | VM interface for triggering GC collection cycles |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/Plan.java` | MarkSweep GC plan implementation, extends `MarkSweep` base class |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/genrc/Plan.java` | Generational RC (Reference Counting) plan implementation |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/nogc/Plan.java` | NoGC plan for debugging/tracing |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/BaseMmtkHeapManager.java` | Heap manager base class bridging JNode's VM to MMTk |
+| `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/BaseMmtkGCStatistics.java` | GC statistics collection |
 
 ## How It Works
 
-### Boot Sequence
+### Build-Time Plan Selection
 
-```
-BaseMmtkHeapManager.initialize()
-  ├── LazyMmapper.boot(bootImgStart, bootImgSize)
-  ├── HeapGrowthManager.boot(heapSize, heapSize)
-  ├── bootPlan()    -->  Plan.boot()
-  └── SynchronizedCounter.boot()
-```
+JNode's build process replaces the stub `org.mmtk.vm.Plan` with the actual GC plan implementation (e.g., `org.jnode.vm.memmgr.mmtk.ms.Plan` for MarkSweep). This allows the same MMTk API to be used with different GC strategies without source code changes.
 
-`bootPlan()` is abstract — each strategy (`ms.HeapManager`, `nogc.HeapManager`, etc.) implements it via `Plan.boot()`.
+### Heap Memory Interface
 
-### Plan Instantiation (Per-Processor)
-
-`BaseMmtkHeapManager.createProcessorHeapData()` uses reflection to instantiate the GC plan bound to each `VmProcessor`:
+The `org.mmtk.vm.Memory` class provides the bridge between MMTk and JNode's virtual memory layout:
 
 ```java
-Class cls = Class.forName("org.mmtk.vm.Plan");
-Constructor cons = cls.getConstructor(HeapHelper.class);
-return cons.newInstance(helper);
+// Query heap boundaries from VM architecture
+public static Address HEAP_START() {
+    return VmUtils.getVm().getArch().getStart(VirtualMemoryRegion.HEAP);
+}
+
+public static Address AVAILABLE_START() {
+    return VmUtils.getVm().getArch().getStart(VirtualMemoryRegion.AVAILABLE);
+}
+
+// Get VM space (boot image space)
+public static ImmortalSpace getVMSpace() {
+    // Reserved for boot image, must be initialized first
+}
 ```
 
-At runtime, `Plan.getInstance()` returns the processor-local plan:
+### Plan Instance Management
+
+Each processor has its own plan instance accessed via `Plan.getInstance()`:
+
 ```java
 public static Plan getInstance() {
     return (Plan) VmProcessor.current().getHeapData();
 }
 ```
 
-### Allocation Path
+The plan provides `getHeapHelper()` to access JNode's heap management facilities.
 
-```
-allocObject(vmClass, size)
-  ├── checkAllocator()   --> Plan.checkAllocator()
-  ├── alloc()            --> Plan.getInstance().alloc()   [raw bytes]
-  ├── Initialize header  (TIB pointer, flags)
-  └── postAlloc()        --> Plan.getInstance().postAlloc()
-```
+### Heap Manager Integration
 
-### Space Management
+`BaseMmtkHeapManager` extends `VmHeapManager` and implements the core GC integration points:
 
-`Space` from MMTk (`org.mmtk.policy.Space`) tracks virtual memory regions. `Memory.java` provides:
-- `HEAP_START()` / `HEAP_END()` — range where objects may reside
-- `AVAILABLE_START()` / `AVAILABLE_END()` — range available to MMTk for allocation
-- `getVMSpace()` — `ImmortalSpace` for the boot image
-- `mmap()` / `zero()` — memory mapping and zeroing backed by `HeapHelper`
+- Object header management (flags offset, TIB offset, header size)
+- Memory resource allocation for heap regions
+- GC trigger points and collection coordination
+- Object layout integration (uses `ObjectLayout` for header calculations)
 
-`Space.isMappedAddress()` is used by `isObject()` to validate object pointers.
+### GC Plan Implementations
 
-### Object Model
+**MarkSweep (`ms/Plan.java`)**: A simple mark-sweep collector that traces all reachable objects and frees unreachable ones. Extends MMTk's `MarkSweep` base class.
 
-`ObjectModel.java` bridges JNode's object header to MMTk:
-- `GC_HEADER_OFFSET()` — always returns `Offset.zero()` (JNode header is handled by `ObjectLayout`)
-- `getObjectType()` — wraps `VmMagic.getObjectType()` in an `MMType`
-- `refToAddress()` — uses `ObjectReference.toAddress()`
+**GenRC (`genrc/Plan.java`)**: A generational collector with reference counting, designed for better throughput on workloads with many short-lived objects.
 
-### Scanning
+**NoGC (`nogc/Plan.java`)**: A no-op collector used for debugging and tracing, useful for understanding allocation patterns without GC overhead.
 
-`Scanning.java` uses MMTk's `Scan` utility class. Root scanning is delegated — `computeAllRoots()` is currently a no-op stub.
+## Gotchas & Non-Obvious Behavior
 
-## Gotchas
+- **Build-time stub replacement**: The `org.mmtk.vm.Plan` stub is replaced during build. The actual plan class is selected based on build configuration, not source code imports.
 
-- **`Plan.java` stubs return `null`**: The stub implementation in `org/mmtk/vm/` is replaced at build time. Do not use the stubs directly in production code.
-- **No write barrier**: JNode sets `setWriteBarrier(null)` — it does not use MMTk's write barrier infrastructure.
-- **`Space` is MMTk-internal**: `org.mmtk.policy.Space` manages virtual memory regions on behalf of the GC plan. Do not confuse it with OS address spaces.
-- **Build-time plan binding**: The concrete plan (NoGC, MarkSweep, GenRC) is selected at build time by the `BootImageBuilder`, not at runtime.
-- **HeapHelper lifecycle**: Each `Plan` instance holds a reference to its `HeapHelper`. The helper is created once per processor and passed into the plan constructor.
-- **`notifyClassResolved()`**: Called when a class is resolved. Creates an `MMType` for GC scanning and attaches it to the `VmType`.
+- **Boot image space reservation**: `Memory.getVMSpace()` must be called first during heap initialization, as it reserves the lowest virtual addresses for the boot image. Other space allocations fail if called before this.
+
+- **Per-processor plan instances**: Each `VmProcessor` has its own plan instance. GC operations are coordinated across processors but the plan is processor-local.
+
+- **Object header dependency**: The heap manager requires exact knowledge of object header layout (flags offset, TIB offset) which must match JNode's `ObjectLayout` implementation.
+
+- **GCSpy disabled**: All plan implementations have `WITH_GCSPY = false`, meaning GC visualization/debugging features are compiled out in JNode.
 
 ## Related Pages
 
-| Page | Relationship |
-|------|-------------|
-| [[Memory-Management]] | Parent hub — covers GC, paging, heap management |
-| [[Object-Layout]] | Object header fields used by MMTk's object model |
-| [[Boot-Sequence]] | Heap initialization during boot |
-| [[Architecture]] | VM subsystem overview |
+- [[Memory-Management]] — Higher-level memory management overview
+- [[Boot-Sequence]] — Boot image space initialization
+- [[Paging-Implementation]] — Virtual memory regions used for heap
+- [[Object-Layout]] — Object header structure that GC depends on
