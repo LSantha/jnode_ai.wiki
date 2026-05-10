@@ -32,6 +32,7 @@
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
+| [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
 | [[Input-Drivers]] | Keyboard and mouse input: scancode interpretation, keyboard layouts, mouse protocol handlers | `core/src/driver/org/jnode/driver/input/` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
@@ -132,6 +133,8 @@
 | FAT32 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | block group | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | **FileHandle-Implementation** | [[FileHandle-Implementation]] | [[VFS-Layer]], [[Filesystem-Layer]] |
+| **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]] |
+| FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | File handle | [[FileHandle-Implementation]] | [[VFS-Layer]] |
 | File position | [[FileHandle-Implementation]] | [[VFS-Layer]] |
 | block bitmap | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
@@ -289,7 +292,7 @@
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/partitions/org/jnode/partitions/` | [[Partition-Tables]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
-| `fs/src/fs/org/jnode/fs/service/def/` | [[FileHandle-Implementation]], [[VFS-Layer]] |
+| `fs/src/fs/org/jnode/fs/service/def/` | [[FileHandle-Implementation]], [[FSEntry-Cache]], [[VFS-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
@@ -313,6 +316,7 @@
 |--------------------------|-----------------|
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]], [[FileSystemType]] |
 | Working with file handles | [[FileHandle-Implementation]], [[VFS-Layer]], [[Filesystem-Layer]] |
+| Optimizing filesystem performance | [[FSEntry-Cache]], [[VFS-Layer]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | Adding a block device driver | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Understanding block alignment | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
 | Disk management and partitioning | [[Partition-Tables]], [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |

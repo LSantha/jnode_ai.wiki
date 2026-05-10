@@ -115,3 +115,4 @@ public class FatFileSystemType extends FileSystemType<FSDirectory> {
 - [[Driver-Framework]] — How block devices are registered with the DeviceManager
 - [[Plugin-System]] — How `FileSystemType` plugins are declared and loaded
 - [[FileHandle-Implementation]] — File handle tracking and position management
+- [[FSEntry-Cache]] — Caching layer for FSEntry objects to reduce filesystem lookups
