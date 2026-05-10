@@ -24,6 +24,7 @@
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceManager]] | Central registry for devices, drivers, and their bindings | `core/src/driver/org/jnode/driver/DeviceManager.java`, `core/src/driver/org/jnode/driver/AbstractDeviceManager.java`, `core/src/driver/org/jnode/driver/DefaultDeviceManager.java` |
+| [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
@@ -97,7 +98,8 @@
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | **DeviceManager** | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | Device-Manager | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
-| DeviceAPI | [[Device-Manager]] | [[Driver-Framework]], [[Architecture]] |
+| **DeviceAPI** | [[DeviceAPI]] | [[Driver-Framework]], [[Architecture]], [[DeviceManager]] |
+| DeviceInfoAPI | [[DeviceAPI]] | [[Driver-Framework]] |
 | DeviceToDriverMapper | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]] |
 | DeviceFinder | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]] |
 | DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
@@ -220,7 +222,7 @@
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
-| `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]] |
+| `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]], [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/mmtk/vm/` | [[MMTk-Bindings]] |

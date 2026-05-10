@@ -4,6 +4,7 @@
 
 | Term | Definition |
 |------|-----------|
+| **ApiNotFoundException** | Exception thrown by `Device.getAPI()` when the requested DeviceAPI is not registered on the device. See [[DeviceAPI]]. |
 | **Argument (Shell)** | Typed holder class (e.g., `FileArgument`) used by JNode's shell to declaratively parse and validate command-line tokens. |
 | **ARP cache** | A time-limited (10-minute TTL) in-memory map maintained by the ARP layer that stores IPv4-to-MAC address mappings to avoid repeated broadcast requests. See [[ARP]]. |
 | **Block-Device-Layer** | The subsystem under `fs/src/driver/org/jnode/driver/block/` that provides block I/O APIs, alignment wrappers, and partition mapping. Physical drivers implement `PartitionableBlockDeviceAPI`; their partition children implement `FSBlockDeviceAPI`. See [[Block-Device-Layer]]. |
