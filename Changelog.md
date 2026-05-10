@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added Shell-Syntax spoke page** — Created `Shell-Syntax.md` documenting JNode's shell command parsing infrastructure: SyntaxManager command registration, MuParser backtracking engine (ChoicePoint, SharedStack, step limit), syntax compilation (MuSymbol, MuArgument, MuSequence, MuAlternation), Argument type hierarchy, and gotchas (backtracking state, step limit, EXISTING/NONEXISTENT, labels, SharedStack). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Syntax]].
+
 - **Added JIT-Compiler-IR spoke page** — Created `JIT-Compiler-IR.md` documenting JNode's Just-In-Time compiler intermediate representation: IRControlFlowGraph and IRBasicBlock structure, bytecode-to-IR translation via IRGenerator, SSA construction/optimization/de-SSA pipeline, LinearScanAllocator register allocation, CodeGenerator native code emission, and gotchas (L1 vs L2 differences, type inference, SSA memory overhead, exception handling). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[JIT-Compilers]].
 
 - **Enhanced L1-Compiler documentation** — Added "Register allocation" concept mapping to [[L1-Compiler-Deep-Dive]] in Concepts → Pages table of `index.md`. Added "Performance profiling (JIT)" task route to Task Routing table, pointing to JIT-Compilers, L1-Compiler, L1-Compiler-Deep-Dive, and L2-Compiler-Deep-Dive.

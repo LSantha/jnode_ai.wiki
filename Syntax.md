@@ -124,6 +124,7 @@ Syntaxes can be declared declaratively in plugin descriptors for non-native comm
 
 ## Related Pages
 
+- [[Shell-Syntax]] — Shell syntax parsing infrastructure, MuParser, SyntaxManager, and registration
 - [[Shell-Commands]] — Parent hub page for the command framework
 - [[Plugin-System]] — How commands and syntaxes are registered via extensions
 - [[Code-Conventions]] — Best practices for writing JNode commands
