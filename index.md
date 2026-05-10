@@ -36,7 +36,8 @@
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
 | [[JNasm-Assembler]] | JNode's custom x86 assembler with macro preprocessing and instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
-| [[JIT-Compilers]] | L1/L2 compiler pipeline, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
+| [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
+| [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
@@ -119,7 +120,8 @@
 | Assembler | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
 | Macro | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
 | Instruction encoding | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
-| L1 compiler | [[Glossary]] | [[JIT-Compilers]] |
+| **L1 Compiler** | [[L1-Compiler]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
+| **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
 | LFN | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | LBA | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
@@ -184,7 +186,7 @@
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[vtable]], [[IMT]], [[TIB]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]] |
-| `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
+| `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l2/` | [[L2-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
@@ -229,7 +231,8 @@
 | Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
-| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
+| Debugging L1 compilation | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | Optimizing performance-critical code | [[Unboxed-Types]], [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[VM-Magic]], [[Memory-Management]] |
 | Patching standard Java classes | [[Class-Library]], [[Class-Library-Integration]], [[Code-Conventions]] |
 | Understanding Java compatibility | [[Class-Library-Integration]], [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
