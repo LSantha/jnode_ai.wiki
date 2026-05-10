@@ -77,6 +77,7 @@
 | [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VmType-Hierarchy]] | VmType class hierarchy (VmClassType, VmArrayClass, VmPrimitiveClass), type state machine, TIB construction | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
+| [[VirtualDevices]] | Software-only devices not backed by hardware, virtual block devices, testing devices | `core/src/driver/org/jnode/driver/virtual/` |
 | [[vtable]] | Virtual method table, TIB slot assignment, override vs. append rules | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Yieldpoint]] | Compiler-injected checkpoint triggering `INT 0x30`, cooperative scheduling mechanism | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/vm-ints.asm` |
 | [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
@@ -191,6 +192,9 @@
 | TIBBuilder | [[TIB]] | [[vtable]], [[Type-System-Internals]] |
 | TIBLayout | [[TIB]] | [[Object-Layout]] |
 | TransportLayer | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]] |
+| **VirtualDevices** | [[VirtualDevices]] | [[Driver-Framework]], [[DeviceManager]], [[BlockDeviceLayer]] |
+| Virtual device | [[VirtualDevices]] | [[Driver-Framework]] |
+| RAM disk | [[VirtualDevices]] | [[BlockDeviceLayer]], [[Filesystem-Layer]] |
 | **Type-System-Internals** | [[Type-System-Internals]] | [[JIT-Compilers]], [[Object-Layout]], [[Architecture]] |
 | **VmArray** | [[VmType-Hierarchy]] | [[Object-Layout]] |
 | **VmArrayClass** | [[VmType-Hierarchy]] | [[Type-System-Internals]], [[Object-Layout]] |
@@ -233,6 +237,7 @@
 | `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]] |
 | `core/src/driver/org/jnode/driver/input/` | [[Input-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
+| `core/src/driver/org/jnode/driver/virtual/` | [[VirtualDevices]], [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]], [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/mmtk/vm/` | [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/` | [[MMTk-Bindings]] |
@@ -281,6 +286,7 @@
 | Expression evaluation | [[Shell-Syntax]], [[Syntax]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Input-Drivers]], [[Driver-Framework]], [[DeviceManager]], [[Plugin-System]] |
 | Device driver development | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
+| Adding a virtual device | [[VirtualDevices]], [[DeviceManager]], [[Driver-Framework]], [[DeviceAPI]] |
 | Device discovery | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
 | Resource allocation | [[Resource-Management]], [[DeviceManager]], [[Interrupt-Handling]] |
 | IRQ handler development | [[Resource-Management]], [[Interrupt-Handling]], [[Driver-Framework]] |
