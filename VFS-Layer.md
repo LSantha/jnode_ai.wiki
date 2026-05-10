@@ -114,3 +114,4 @@ public class FatFileSystemType extends FileSystemType<FSDirectory> {
 - [[Filesystem-Layer]] — Overview of the entire FS stack (block drivers → partitions → filesystems → VFS)
 - [[Driver-Framework]] — How block devices are registered with the DeviceManager
 - [[Plugin-System]] — How `FileSystemType` plugins are declared and loaded
+- [[FileHandle-Implementation]] — File handle tracking and position management
