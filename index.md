@@ -55,6 +55,7 @@
 | [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
+| [[vtable]] | Virtual method table, TIB slot assignment, override vs. append rules | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Yieldpoint]] | Compiler-injected checkpoint triggering `INT 0x30`, cooperative scheduling mechanism | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/vm-ints.asm` |
 | [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
 | [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
@@ -146,7 +147,7 @@
 | VmSystem | [[Boot-Sequence]] | [[Architecture]] |
 | VmThread | [[Glossary]] | [[Architecture]] |
 | VmType | [[Type-System-Internals]] | [[JIT-Compilers]], [[Object-Layout]] |
-| **vtable** | [[Virtual-Methods]] | [[Object-Layout]], [[JIT-Compilers]] |
+| **vtable** | [[vtable]] | [[Object-Layout]], [[JIT-Compilers]] |
 
 ## Source Path → Pages
 
@@ -166,7 +167,7 @@
 | `core/src/core/org/jnode/system/resource/` | [[Resource-Management]], [[Driver-Framework]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Exceptions-Implementation]], [[vtable]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
@@ -207,8 +208,9 @@
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
-| Debugging method dispatch | [[Virtual-Methods]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
-| Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[Architecture]] |
+| Debugging method dispatch | [[Virtual-Methods]], [[vtable]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
+| Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[Architecture]] |
+| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]] |
 | Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[Driver-Framework]], [[Interrupt-Handling]] |
 | Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |

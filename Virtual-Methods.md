@@ -206,6 +206,7 @@ The `CompiledIMT` provides:
 ## Related Pages
 
 - [[Object-Layout]] — Object header, TIB structure, and field layout
+- [[vtable]] — Dedicated deep-dive on vtable construction, slot assignment, and override rules
 - [[JIT-Compilers]] — How compilers use vtable and IMT for method dispatch
 - [[Memory-Management]] — GC interaction with TIB and method tables
 - [[Architecture]] — VM layer overview
