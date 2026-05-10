@@ -59,6 +59,7 @@
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
+| [[Plugin-Dependency-Checker]] | Ant task validating plugin dependencies against bytecode | `builder/src/builder/org/jnode/build/dependencies/` |
 | [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
@@ -193,7 +194,8 @@
 | Power Management capability | [[PCI-Capability-Structure]] | [[Bus-Drivers]] |
 | **Partition Tables** | [[Partition-Tables]] | [[Filesystem-Layer]], [[BlockDeviceLayer]], [[Boot-Sequence]] |
 | **PIO** | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
-| Plugin | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
+| **Plugin** | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
+| **Plugin Dependency Checker** | [[Plugin-Dependency-Checker]] | [[Build-System]], [[Plugin-System]] |
 | PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
 | PluginManager | [[Plugin-System]] | [[Boot-Sequence]] |
 | PluginRegistry | [[Plugin-System]] | [[Boot-Sequence]], [[Build-System]] |
@@ -236,7 +238,7 @@
 | `all/build.xml` | [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
-| `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]] |
+| `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
 | `builder/src/test/org/jnode/jnasm/jnode32.asm` | [[JNasm-Assembler]], [[TSI]] |
 | `cli/src/` | [[Shell-Commands]] |
@@ -327,7 +329,7 @@
 | DMA driver development | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[PCI-Capability-Structure]], [[Bus-Drivers]], [[Interrupt-Handling]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
-| Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
+| Adding or modifying a plugin | [[Plugin-System]], [[Plugin-Dependency-Checker]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
 | Adding new bus type | [[Bus-Drivers]], [[Driver-Framework]], [[Device-Manager]] |
 | Resource allocation | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
