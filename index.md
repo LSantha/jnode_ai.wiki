@@ -48,6 +48,7 @@
 | [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
+| [[LoadStatics-Annotation]] | @LoadStatics annotation for statics register reload on method entry | `core/src/classlib/org/jnode/annotation/LoadStatics.java` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
@@ -156,6 +157,7 @@
 | **Network-Layers** | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]], [[ARP]], [[Driver-Framework]] |
 | Resource-Management | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | IsolateThread | [[Isolate-Implementation]] | [[Architecture]], [[Boot-Sequence]] |
+| **LoadStatics Annotation** | [[LoadStatics-Annotation]] | [[VM-Magic]], [[Isolate-Implementation]], [[L1-Compiler]], [[Kernel-Entry-Point]] |
 | **JNasm Assembler** | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
 | Assembler | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
 | Macro | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
@@ -168,7 +170,7 @@
 | Register allocation | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[L1-Compiler]] | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
 | LFN | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | LBA | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
-| @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
+| @LoadStatics | [[LoadStatics-Annotation]] | [[VM-Magic]], [[Isolate-Implementation]], [[L1-Compiler]] |
 | MarkSweep | [[MMTk-Bindings]] | [[Memory-Management]], [[Architecture]] |
 | MMTk | [[MMTk-Bindings]] | [[Memory-Management]], [[Boot-Sequence]] |
 | Plan (GC) | [[MMTk-Bindings]] | [[Memory-Management]] |
@@ -241,6 +243,7 @@
 | `core/src/core/org/jnode/vm/x86/compiler/l2/` | [[L2-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[Architecture]] |
+| `core/src/classlib/org/jnode/annotation/LoadStatics.java` | [[LoadStatics-Annotation]], [[VM-Magic]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
 | `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]], [[DeviceToDriverMapper]] |
@@ -307,7 +310,7 @@
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
 | Adding new bus type | [[Bus-Drivers]], [[Driver-Framework]], [[Device-Manager]] |
 | Resource allocation | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
-| Debugging thread issues | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]], [[VM-Magic]] |
+| Debugging thread issues | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]], [[VM-Magic]], [[LoadStatics-Annotation]] |
 | Understanding thread scheduling | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Adding new thread state | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
