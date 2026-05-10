@@ -99,5 +99,6 @@ TCPInputStream.read(buf, off, len)
 ## Related Pages
 
 - [[Network-Stack]] — Hub page for the complete network stack architecture
+- [[NetAPI-Implementation]] — Application network API for device enumeration, address resolution, DNS
 - [[TCP-Socket-Impl]] — Core bridge class, lazy streams, socket options
 - [[Driver-Framework]] — How network device drivers integrate with the stack

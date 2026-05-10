@@ -49,10 +49,12 @@ To make standard Java networking work seamlessly on top of this custom stack, JN
 
 *   **SocketImplFactory:** JNode registers a custom `SocketImplFactory` that creates JNode-specific socket implementations (e.g., `JNodeSocketImpl`).
 *   These implementations bridge the standard `java.net` calls (`connect()`, `read()`, `write()`) into the internal `TransportLayer` APIs (TCP/UDP state machines).
+*   **NetAPI:** The `NetAPIImpl` class provides the application-facing network API for device enumeration, address resolution, and DNS lookup. See [[NetAPI-Implementation]] for details.
 
 ## Related Pages
 
 *   [[Network-Layers]] — Detailed three-layer architecture (LinkLayer, NetworkLayer, TransportLayer) and SocketBuffer
+*   [[NetAPI-Implementation]] — Application network API for device enumeration, address resolution, and DNS
 *   [[IPv4-Protocol]] — IPv4 packet processing, fragment reassembly, routing table, and checksum handling
 *   [[Driver-Framework]] — How network cards are probed and initialized.
 *   [[Plugin-System]] — How protocol layers are registered.
