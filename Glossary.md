@@ -61,5 +61,6 @@
 | **VmSystem** | `org.jnode.vm.VmSystem` — the VM's main initialization class. Sets up classloading, memory, scheduler, I/O. |
 | **VmThread** | JNode's thread implementation (`org.jnode.vm.scheduler.VmThread`). Wraps `java.lang.Thread` with scheduler-specific state. |
 | **VmType** | The VM's representation of a Java class (`org.jnode.vm.classmgr.VmType`). Holds the method table, field layout, constant pool, and TIB reference. See [[Type-System-Internals]]. |
+| **VmArray** | The base runtime object header for array instances (`org.jnode.vm.classmgr.VmArray`). Extends `VmSystemObject` and defines `LENGTH_OFFSET` and `DATA_OFFSET` for the array length word and data area. Not to be confused with `VmArrayClass`. See [[VmType-Hierarchy]]. |
 | **vtable** | Virtual method table. A per-class array of method pointers in the TIB starting at index 5, used for class inheritance method dispatch. Grows with each subclass. See [[vtable]]. |
 | **Virtual Methods Dispatch** | The layered method dispatch system in JNode: vtable for virtual calls, IMT for interface calls, CompiledIMT for optimized dispatch, and constant-pool resolution for static calls. See [[Virtual-Methods-Dispatch]]. |
