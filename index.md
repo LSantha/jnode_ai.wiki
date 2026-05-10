@@ -14,6 +14,7 @@
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
 | [[BlockDeviceLayer]] | Block device abstraction: API hierarchy, alignment wrappers, partition mapping | `fs/src/driver/org/jnode/driver/block/` |
+| [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Changelog]] | Log of wiki updates | — |
@@ -87,6 +88,7 @@
 | **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
 | **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
 | **BlockDeviceLayer** | [[BlockDeviceLayer]] | [[Block-Device-Layer]], [[Filesystem-Layer]], [[VFS-Layer]] |
+| **Bus Drivers** | [[Bus-Drivers]] | [[Device-Manager]], [[Driver-Framework]], [[Resource-Management]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
@@ -213,6 +215,7 @@
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
 | `core/src/driver/` | [[Driver-Framework]], [[Device-Manager]] |
+| `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]], [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/mmtk/vm/` | [[MMTk-Bindings]] |
 | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/` | [[MMTk-Bindings]] |
@@ -262,6 +265,9 @@
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Build-System]] |
+| Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
+| Adding new bus type | [[Bus-Drivers]], [[Driver-Framework]], [[Device-Manager]] |
+| Resource allocation | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |

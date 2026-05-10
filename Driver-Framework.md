@@ -71,7 +71,7 @@ The driver framework contains standard APIs for various hardware types:
 
 | Package | Purpose |
 |---------|---------|
-| `org.jnode.driver.bus` | Bus definitions (PCI, USB, IDE, ISA) |
+| `org.jnode.driver.bus` | Bus definitions (PCI, USB, PCMCIA, SMBus) — see [[Bus-Drivers]] |
 | `org.jnode.driver.character` | Character devices |
 | `org.jnode.driver.console` | Text and graphical console abstraction |
 | `org.jnode.driver.input` | Keyboards, mice, pointer devices |
