@@ -76,6 +76,7 @@
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
 | Resource-Management | Hardware resource allocation (IRQ/IO/DMA/memory), X86 DMA, IRQ threads | `core/src/core/org/jnode/system/resource/`, `core/src/core/org/jnode/system/x86/`, `core/src/core/org/jnode/vm/scheduler/` |
 | [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication | `core/src/driver/org/jnode/driver/serial/` |
+| [[SCSI-Driver]] | SCSI disk and CDROM driver with CDB, sense data, and block device integration | `fs/src/driver/org/jnode/driver/block/scsi/`, `fs/src/driver/org/jnode/driver/bus/scsi/` |
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
@@ -228,7 +229,7 @@
 | Shell Syntax | [[Shell-Syntax]] | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
 | **Serial Port Driver** | [[Serial-Port-Driver]] | [[Driver-Framework]], [[DeviceManager]], [[Resource-Management]] |
-| UART | [[Serial-Port-Driver]] | [[Driver-Framework]] |
+| **SCSI Command** | [[SCSI-Driver]] | [[Block-Device-Layer]], [[Driver-Framework]] |
 | **TCP Socket Impl** | [[TCP-Socket-Impl]] | [[Sockets-Implementation]], [[TCP-Protocol]], [[Network-Stack]] |
 | **TCP Protocol** | [[TCP-Protocol]] | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | TCPInputStream | [[TCP-Socket-Impl]] | [[Sockets-Implementation]], [[TCP-Protocol]] |
@@ -314,6 +315,8 @@
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[BlockDeviceLayer]], [[Filesystem-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ramdisk/` | [[RamDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
+| `fs/src/driver/org/jnode/driver/block/scsi/` | [[SCSI-Driver]], [[Block-Device-Layer]] |
+| `fs/src/driver/org/jnode/driver/bus/scsi/` | [[SCSI-Driver]], [[Driver-Framework]] |
 | `fs/src/partitions/org/jnode/partitions/` | [[Partition-Tables]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/def/` | [[FileHandle-Implementation]], [[FSEntry-Cache]], [[VFS-Layer]] |
@@ -342,8 +345,8 @@
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]], [[FileSystemType]] |
 | Working with file handles | [[FileHandle-Implementation]], [[VFS-Layer]], [[Filesystem-Layer]] |
 | Optimizing filesystem performance | [[FSEntry-Cache]], [[VFS-Layer]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
-| Adding a block device driver | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
-| Understanding block alignment | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
+| Adding a block device driver | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
+| Understanding block alignment | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]] |
 | Disk management and partitioning | [[Partition-Tables]], [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
 | Boot issues related to partitions | [[Partition-Tables]], [[Boot-Sequence]], [[BlockDeviceLayer]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
