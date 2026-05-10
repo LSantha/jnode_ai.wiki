@@ -51,6 +51,7 @@
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
+| [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[Resource-Management]] | Hardware resource allocation (IRQ/IO/DMA/memory) | `core/src/core/org/jnode/system/resource/` |
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
@@ -151,6 +152,7 @@
 | Object layout | [[Object-Layout]] | [[Memory-Management]], [[JIT-Compilers]] |
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Paging | [[Paging-Implementation]] | [[Memory-Management]], [[Boot-Sequence]] |
+| **Partition Tables** | [[Partition-Tables]] | [[Filesystem-Layer]], [[BlockDeviceLayer]], [[Boot-Sequence]] |
 | **PIO** | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
 | Plugin | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
 | PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
@@ -218,6 +220,7 @@
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[BlockDeviceLayer]], [[Filesystem-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
+| `fs/src/partitions/org/jnode/partitions/` | [[Partition-Tables]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
@@ -241,6 +244,8 @@
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a block device driver | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Understanding block alignment | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
+| Disk management and partitioning | [[Partition-Tables]], [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
+| Boot issues related to partitions | [[Partition-Tables]], [[Boot-Sequence]], [[BlockDeviceLayer]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Network debugging | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]], [[TCP-Protocol]], [[UDP-Protocol]], [[ARP]] |
 | Routing issues | [[IPv4-Protocol]], [[Network-Stack]], [[Network-Layers]] |

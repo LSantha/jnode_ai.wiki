@@ -48,6 +48,8 @@
 
 - **Added Class-Library-Integration spoke page** — Created `Class-Library-Integration.md` documenting JNode's integration mechanisms connecting GNU Classpath and OpenJDK with the VM: the three bridge areas (JVM, classloader, Java API), VM override resolution via classpath/vm and openjdk/vm directories, native method binding without JNI using @MagicPermission, and boot image integration. Updated `index.md` (Pages table, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Class-Library]] and [[Type-System-Internals]].
 
+- **Added Partition-Tables spoke page** — Created `Partition-Tables.md` documenting JNode's partition table support: IBM MBR detection with multiple signatures, GPT (GUID Partition Table) parsing with protective MBR and 16KB read requirement, Apple Partition Map (APM) support, the plugin-based PartitionTableType architecture, recursive partition traversal via PartitionTableEntry interface, and gotchas (GPT larger read, protective MBR, extended partition chains, partition type vs filesystem). Updated `index.md` (Pages, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Filesystem-Layer]], [[BlockDeviceLayer]], and [[Boot-Sequence]].
+
 ## 2026-05-09
 
 - **Added JNasm-Assembler-Design spoke page** — Created `JNasm-Assembler-Design.md` documenting JNode's custom x86 assembler: preprocessing (macros, includes, symbol substitution), two-pass assembly architecture, instruction encoding in X86Core (emitADD, emitMOV, etc.), addressing modes, and integration with BootImageBuilder during boot image build. Updated `index.md` (Pages, Concepts, Source Path tables) and linked from [[Build-System]] and [[Assembly-Files]].
