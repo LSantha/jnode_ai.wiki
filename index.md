@@ -55,22 +55,24 @@
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
+| [[Unboxed-Types]] | Address, Word, Offset, Extent for high-performance low-level code | `core/src/vmmagic/org/vmmagic/unboxed/` |
+| [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
 | [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
 | [[vtable]] | Virtual method table, TIB slot assignment, override vs. append rules | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Yieldpoint]] | Compiler-injected checkpoint triggering `INT 0x30`, cooperative scheduling mechanism | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/vm-ints.asm` |
 | [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
-| [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 
 ## Concepts → Pages
 
 | Concept | Defined In | Related |
 |---------|-----------|---------|
-| Address (unboxed) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+| Address (unboxed) | [[Unboxed-Types]] | [[VM-Magic]], [[JIT-Compilers]] |
 | **ARP** | [[ARP]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | ARP cache | [[ARP]] | [[Network-Stack]] |
 | MAC resolution | [[ARP]] | [[Network-Stack]] |
+| **Unboxed-Types** | [[Unboxed-Types]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **Unboxed-Types-and-VM-Magic** | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
 | **Block-Device-Layer** | [[Block-Device-Layer]] | [[Filesystem-Layer]], [[Driver-Framework]], [[VFS-Layer]] |
@@ -148,8 +150,7 @@
 | Thread Scheduling | [[Thread-Scheduling]] | [[Architecture]], [[VM-Magic]], [[Memory-Management]] |
 | TSI | [[Thread-Scheduling]] | [[VM-Magic]], [[Architecture]] |
 | Unsafe | [[Code-Conventions]] | [[VM-Magic]] |
-| @Uninterruptible | [[Code-Conventions]] | [[Boot-Sequence]], [[VM-Magic]], [[Thread-Scheduling]] |
-| VMagic (unboxed types) | [[Code-Conventions]] | [[VM-Magic]], [[JIT-Compilers]] |
+| VMagic (unboxed types) | [[Unboxed-Types]] | [[VM-Magic]], [[JIT-Compilers]] |
 | VmMagic | [[Code-Conventions]] | [[VM-Magic]] |
 | VmProcessor | [[Glossary]] | [[Architecture]] |
 | VmSystem | [[Boot-Sequence]] | [[Architecture]] |
@@ -189,7 +190,7 @@
 | `core/src/mmtk-vm/` | [[Memory-Management]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]] |
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
-| `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
+| `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
@@ -219,13 +220,8 @@
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
-| Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]] |
-| Debugging thread issues | [[Thread-Scheduling]], [[VM-Magic]], [[Architecture]] |
-| Debugging hardware resource conflicts | [[Resource-Management]], [[Driver-Framework]], [[Interrupt-Handling]] |
-| Debugging exception handling | [[Exceptions-Implementation]], [[JIT-Compilers]], [[Code-Conventions]] |
-| Debugging isolate/static field issues | [[Isolate-Implementation]], [[InitialNaming-Service-Registry]], [[Architecture]], [[Memory-Management]] |
-| Debugging threading / deadlock | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[Yieldpoint]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
+| Optimizing performance-critical code | [[Unboxed-Types]], [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[VM-Magic]], [[Memory-Management]] |
 | Patching standard Java classes | [[Class-Library]], [[Class-Library-Integration]], [[Code-Conventions]] |
 | Understanding Java compatibility | [[Class-Library-Integration]], [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
 | Extending the Java API | [[Class-Library-Integration]], [[Class-Library]], [[Plugin-System]] |

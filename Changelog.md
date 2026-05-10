@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Added Unboxed-Types spoke page** — Created `Unboxed-Types.md` documenting the four core unboxed types (`Address`, `Word`, `Offset`, `Extent`): their common `final long v` structure, JIT compiler treatment via `MagicHelper`, @Uninterruptible semantics, array types, and gotchas (stub method bodies, signed/unsigned confusion, no object header). Updated `index.md` (Pages table, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (added Unboxed types entry), and linked from [[VM-Magic]] and [[Code-Conventions]]. Also updated existing `Unboxed-Types-and-VM-Magic.md` concept entries in Concepts → Pages table to reference the new spoke page. Updated `VMagic (unboxed types)` entry to point to [[Unboxed-Types]].
+
 - **Enhanced BootImageBuilder-Internals page** — Added `BuildObjectResolver` to Key Components table documenting object resolution during build. Added `builder/src/builder/org/jnode/build/` to Source Path → Pages table in `index.md`.
 
 - **Added JNasm-Assembler spoke page** — Created `JNasm-Assembler.md` documenting JNode's custom x86 assembler with macro preprocessing and instruction encoding: preprocessing phase (single-line macros, multi-line macros, includes), two-pass assembly architecture, instruction encoding in X86Core with modR/M and SIB handling, addressing modes, build system integration with BootImageBuilder, and gotchas (generated ANTLR parsers, syntax differences from NASM, macro scoping, pass-dependent label resolution). Updated `index.md` (Pages table, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Build-System]] and [[Assembly-Files]].
