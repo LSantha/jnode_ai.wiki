@@ -106,6 +106,7 @@ SMBus uses a simple address-based protocol:
 
 ## Related Pages
 
+- [[PCI-Capability-Structure]] — PCI capability chain for MSI, power management, and hot-swap
 - [[DeviceManager]] - Device registration and driver binding
 - [[Driver-Framework]] - Driver framework overview
 - [[Resource-Management]] - Hardware resource allocation (IRQ, I/O, memory)

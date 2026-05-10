@@ -41,7 +41,9 @@
 | **Multiboot** | The boot protocol used by GRUB. JNode's `kernel.asm` includes a Multiboot header so GRUB can load it. |
 | **MuParser** | JNode's custom backtracking parser that validates shell command tokens against a declarative syntax tree. |
 | **Object layout** | The internal memory structure of a Java object in the JNode heap, including the two-slot header (Flags and TIB) and the alignment rules. |
-| **Paging** | x86 hardware page table setup in `mm32.asm`/`mm64.asm`. Creates an identity-mapped 4GB address space with guard pages at virtual 0 and the high end of memory. See [[Paging-Implementation]]. |
+| **Capability chain** | A linked list of optional feature structures in PCI configuration space. Each capability (MSI, Power Management, etc.) has an ID, a next pointer, and capability-specific registers at its offset. See [[PCI-Capability-Structure]]. |
+| **MSI (Message Signaled Interrupts)** | A PCI capability (`MSICapability`, ID 0x05) that allows devices to trigger interrupts via memory writes instead of wire-based IRQ lines. Supports multiple message vectors and works across APIC topologies. See [[PCI-Capability-Structure]]. |
+| **Power Management capability** | A PCI capability (`PMCapability`, ID 0x01) that provides standardized power state control (D0-D3), status registers, and data registers. Implemented via configuration space registers at capability offsets. See [[PCI-Capability-Structure]]. |
 | **Plugin** | A modular unit in JNode. Has an XML descriptor, its own classloader, declared dependencies, and a lifecycle (start/stop). |
 | **PluginManager** | The service that manages plugin lifecycle — loading, starting, stopping (`DefaultPluginManager`). |
 | **PluginRegistry** | The registry of all known plugin descriptors. Pre-populated at build time by `BootImageBuilder`. |
