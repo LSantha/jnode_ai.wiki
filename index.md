@@ -17,6 +17,7 @@
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Changelog]] | Log of wiki updates | — |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
+| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
@@ -88,6 +89,7 @@
 | inode | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | journaling | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
+| **Class Library Integration** | [[Class-Library-Integration]] | [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
 | CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
 | Core-Thread-Scheduling | [[Core-Thread-Scheduling]] | [[Architecture]], [[VM-Magic]] |
 | **Yieldpoint** | [[Yieldpoint]] | [[Core-Thread-Scheduling]], [[JIT-Compilers]], [[Assembly-Files]] |
@@ -157,7 +159,7 @@
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler-Design]] |
 | `cli/src/` | [[Shell-Commands]] |
-| `core/src/classpath/` | [[Class-Library]] |
+| `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/core/org/jnode/boot/` | [[Boot-Sequence]], [[Kernel-Entry-Point]] |
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[InitialNaming-Service-Registry]] |
 | `core/src/core/org/jnode/plugin/` | [[Plugin-System]] |
@@ -176,7 +178,7 @@
 | `core/src/driver/` | [[Driver-Framework]], [[Device-Manager]] |
 | `core/src/mmtk-vm/` | [[Memory-Management]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]] |
-| `core/src/openjdk/` | [[Class-Library]] |
+| `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
@@ -213,7 +215,10 @@
 | Debugging isolate/static field issues | [[Isolate-Implementation]], [[InitialNaming-Service-Registry]], [[Architecture]], [[Memory-Management]] |
 | Debugging threading / deadlock | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[Yieldpoint]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[VM-Magic]], [[Code-Conventions]] |
-| Patching standard Java classes | [[Class-Library]], [[Code-Conventions]] |
+| Patching standard Java classes | [[Class-Library]], [[Class-Library-Integration]], [[Code-Conventions]] |
+| Understanding Java compatibility | [[Class-Library-Integration]], [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
+| Extending the Java API | [[Class-Library-Integration]], [[Class-Library]], [[Plugin-System]] |
+| Fixing class library issues | [[Class-Library-Integration]], [[Class-Library]], [[Build-System]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
 | Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |
 | Understanding the assembly layer | [[Assembly-Files]], [[Boot-Sequence]] |
