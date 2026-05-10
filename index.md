@@ -123,6 +123,7 @@
 | **L1 Compiler** | [[L1-Compiler]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
+| Register allocation | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[L1-Compiler]] | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
 | LFN | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | LBA | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
 | @LoadStatics | [[Code-Conventions]] | [[Boot-Sequence]], [[Build-System]] |
@@ -228,6 +229,7 @@
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[Object-Layout]], [[Architecture]] |
 | GC development | [[MMTk-Bindings]], [[Memory-Management]], [[Boot-Sequence]] |
 | Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
+| Performance profiling (JIT) | [[JIT-Compilers]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[Object-Layout]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |

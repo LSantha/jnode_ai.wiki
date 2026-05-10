@@ -4,6 +4,8 @@
 
 ## 2026-05-10
 
+- **Enhanced L1-Compiler documentation** — Added "Register allocation" concept mapping to [[L1-Compiler-Deep-Dive]] in Concepts → Pages table of `index.md`. Added "Performance profiling (JIT)" task route to Task Routing table, pointing to JIT-Compilers, L1-Compiler, L1-Compiler-Deep-Dive, and L2-Compiler-Deep-Dive.
+
 - **Added L1-Compiler spoke page** — Created `L1-Compiler.md` documenting L1 compiler register allocation: `X86RegisterPool` architecture with GPR/XMM pools and priority allocation, `VirtualStack` delayed-emission strategy, item state machine (CONSTANT→GPR→STACK), type-safe stack operations, long/double handling, and gotchas (basic block barriers, aliasing restriction, ECX for shifts, register priority). Updated `index.md` (Pages table, Concepts → Pages, Source Path → Pages, Task Routing tables), `Glossary.md` (added L1 Compiler Registers entry), and linked from [[JIT-Compilers]].
 
 - **Added MMTk-Bindings spoke page** — Created `MMTk-Bindings.md` documenting JNode's integration with the Memory Management Toolkit: the build-time Plan stub replacement, VM interface classes (Memory, Collection), Plan implementations (MarkSweep, GenRC, NoGC), BaseMmtkHeapManager integration, and gotchas (boot image space ordering, per-processor plan instances, object header dependency). Updated `index.md` (Pages table, Concepts → Pages, Source Path → Pages, Task Routing tables) and linked from [[Memory-Management]].
