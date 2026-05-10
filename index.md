@@ -21,6 +21,7 @@
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
+| [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
@@ -73,6 +74,11 @@
 | DeviceToDriverMapper | [[Device-Manager]] | [[Driver-Framework]], [[Plugin-System]] |
 | DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
 | Exception handler table | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
+| **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
+| block group | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| block bitmap | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| inode | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| journaling | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
 | CompiledIMT | [[Virtual-Methods]] | [[JIT-Compilers]], [[Object-Layout]] |
 | Core-Thread-Scheduling | [[Core-Thread-Scheduling]] | [[Architecture]], [[VM-Magic]] |
@@ -162,6 +168,8 @@
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
@@ -173,7 +181,7 @@
 
 | If your task involves... | Read these pages |
 |--------------------------|-----------------|
-| Adding a filesystem driver | [[Filesystem-Layer]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
+| Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]] |
 | Adding a block device driver | [[Block-Device-Layer]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Adding a new shell command | [[Shell-Commands]], [[Syntax]], [[Plugin-System]] |

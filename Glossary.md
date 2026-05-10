@@ -9,6 +9,8 @@
 | **Block-Device-Layer** | The subsystem under `fs/src/driver/org/jnode/driver/block/` that provides block I/O APIs, alignment wrappers, and partition mapping. Physical drivers implement `PartitionableBlockDeviceAPI`; their partition children implement `FSBlockDeviceAPI`. See [[Block-Device-Layer]]. |
 | **BootImageBuilder** | Build tool (`builder/src/builder/org/jnode/build/x86/BootImageBuilder.java`) that compiles Java classes and assembles them into the boot image at build time. |
 | **Classlib** | The GNU Classpath / OpenJDK standard library JAR (`all/lib/classlib.jar`), downloaded during the build. Provides `java.*` and `javax.*` classes. |
+| **block bitmap** | A per-block-group bitmap stored in a single block, where each bit marks whether the corresponding data block is allocated or free. JNode's implementation is in `BlockBitmap.java`. See [[Ext2-Ext3-Filesystem]]. |
+| **block group** | A partition of the ext2 filesystem containing a superblock copy, group descriptor table, block bitmap, inode bitmap, inode table, and free data blocks. JNode's implementation is in `GroupDescriptor.java`. See [[Ext2-Ext3-Filesystem]]. |
 | **Descriptor** | An XML file in `<subproject>/descriptors/` that defines a plugin's identity, dependencies, exports, and extensions. |
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
