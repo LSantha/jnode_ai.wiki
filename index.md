@@ -16,6 +16,7 @@
 | [[BlockDeviceLayer]] | Block device abstraction: API hierarchy, alignment wrappers, partition mapping | `fs/src/driver/org/jnode/driver/block/` |
 | [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
+| [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration | `all/build-x86.xml`, `builder/lib/` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Changelog]] | Log of wiki updates | — |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
@@ -42,6 +43,7 @@
 | [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly | `net/src/net/org/jnode/net/ipv4/` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
 | [[InitialNaming-Service-Registry]] | Type-keyed singleton service registry, bind/lookup pattern, listener notifications | `core/src/core/org/jnode/naming/` |
+| [[ISO9660]] | CD-ROM filesystem standard, volume descriptors, directory structure | `fs/src/fs/org/jnode/fs/iso9660/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
@@ -108,6 +110,7 @@
 | **Bus Drivers** | [[Bus-Drivers]] | [[Device-Manager]], [[Driver-Framework]], [[Resource-Management]] |
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
+| **Boot-CD-ROM-Builder** | [[Boot-CD-ROM-Builder]] | [[Build-System]], [[Boot-Sequence]], [[ISO9660]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | **DeviceManager** | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | Device-Manager | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
@@ -141,6 +144,7 @@
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
+| **ISO9660** | [[ISO9660]] | [[Boot-CD-ROM-Builder]], [[Filesystem-Layer]] |
 | **Input Drivers** | [[Input-Drivers]] | [[Driver-Framework]], [[GUI-AWT]], [[Bus-Drivers]] |
 | Isolate | [[Isolate-Implementation]] | [[Architecture]], [[Memory-Management]] |
 | **IsolateThread** | [[IsolateThread]] | [[Isolate-Implementation]], [[Core-Thread-Scheduling]], [[Memory-Management]] |
@@ -236,6 +240,7 @@
 | `*/descriptors/*.xml` | [[Plugin-System]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
 | `*/src/test/` | [[Testing]] |
 | `all/build.xml` | [[Build-System]] |
+| `all/build-x86.xml` | [[Boot-CD-ROM-Builder]], [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
 | `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]] |
@@ -284,6 +289,7 @@
 | `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/fat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
 | `fs/src/fs/org/jnode/fs/FileSystemType.java` | [[FileSystemType]], [[VFS-Layer]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
@@ -362,6 +368,7 @@
 | Writing or modifying kernel assembly | [[JNasm-Assembler]], [[Assembly-Files]], [[Boot-Sequence]] |
 | Creating JNasm macros | [[JNasm-Assembler]], [[Build-System]] |
 | Build integration work | [[Build-System]], [[JNasm-Assembler]], [[Boot---BootImageBuilder-Internals]] |
+| Creating bootable ISO images | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |
 | Writing automated scripts for JNode | [[Shell-Commands]] |

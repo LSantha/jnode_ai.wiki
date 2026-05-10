@@ -146,5 +146,6 @@ Build-time configuration file. Key settings include:
 
 - [[Architecture]] — System overview
 - [[Boot-Sequence]] — What happens after the ISO boots
+- [[Boot-CD-ROM-Builder]] — CD-ROM ISO assembly
 - [[Plugin-System]] — How plugin descriptors work at runtime
 - [[Testing]] — Detailed testing guide
