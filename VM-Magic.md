@@ -53,6 +53,7 @@ The compiler's handling of magic is primarily driven by the `MagicHelper` classe
 
 ## Related Pages
 
+*   [[VM-Unsafe]] — Direct memory access, port I/O, CPU operations
 *   [[JIT-Compilers]] — How the JIT handles magic calls.
 *   [[Code-Conventions]] — Guidelines on when and how to use these annotations.
 *   [[Memory-Management]] — How the GC uses `ObjectReference` and `Address`.
