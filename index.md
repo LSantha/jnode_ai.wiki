@@ -18,7 +18,7 @@
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration | `all/build-x86.xml`, `builder/lib/` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
-| [[Changelog]] | Log of wiki updates | — |
+| [[Builder-Packager]] | Plugin packaging from JARs/resources, descriptor/script generation | `builder/src/builder/org/jnode/build/packager/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
@@ -119,6 +119,7 @@
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
 | **Boot-CD-ROM-Builder** | [[Boot-CD-ROM-Builder]] | [[Build-System]], [[Boot-Sequence]], [[ISO9660]] |
+| **Builder-Packager** | [[Builder-Packager]] | [[Build-System]], [[Plugin-System]], [[Boot-CD-ROM-Builder]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | **DeviceManager** | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | Device-Manager | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
@@ -257,6 +258,7 @@
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
 | `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]] |
+| `builder/src/builder/org/jnode/build/packager/` | [[Builder-Packager]], [[Plugin-System]] |
 | `builder/src/builder/org/jnode/jnasm/assembler/` | [[JNasm-Instruction-Encoding]], [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
 | `builder/src/test/org/jnode/jnasm/jnode32.asm` | [[JNasm-Assembler]], [[TSI]] |
@@ -391,6 +393,7 @@
 | Creating JNasm macros | [[JNasm-Assembler]], [[Build-System]] |
 | Build integration work | [[Build-System]], [[JNasm-Assembler]], [[Boot---BootImageBuilder-Internals]] |
 | Creating bootable ISO images | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |
+| Packaging third-party JARs as plugins | [[Builder-Packager]], [[Plugin-System]], [[Build-System]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |
 | Writing automated scripts for JNode | [[Shell-Commands]] |
