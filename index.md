@@ -18,6 +18,8 @@
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[BJorne-Arithmetic-Evaluator]] | Arithmetic expression evaluator for shell $((expr)) syntax | `shell/src/shell/org/jnode/shell/bjorne/` |
 | [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration | `all/build-x86.xml`, `builder/lib/` |
+| [[Boot-Log]] | Logging subsystem for boot messages before full logging | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/vm/BootLogImpl.java` |
+| [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Builder-Packager]] | Plugin packaging from JARs/resources, descriptor/script generation | `builder/src/builder/org/jnode/build/packager/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
@@ -138,6 +140,7 @@
 | Boot image | [[Build-System]] | [[Boot-Sequence]] |
 | BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
 | **Boot-CD-ROM-Builder** | [[Boot-CD-ROM-Builder]] | [[Build-System]], [[Boot-Sequence]], [[ISO9660]] |
+| Boot log | [[Boot-Log]] | [[Boot-Sequence]], [[InitialNaming-Service-Registry]], [[Architecture]] |
 | **Builder-Packager** | [[Builder-Packager]] | [[Build-System]], [[Plugin-System]], [[Boot-CD-ROM-Builder]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | **DeviceManager** | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
@@ -310,6 +313,7 @@
 | `cli/src/` | [[Shell-Commands]] |
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/core/org/jnode/boot/` | [[Boot-Sequence]], [[Kernel-Entry-Point]] |
+| `core/src/core/org/jnode/bootlog/` | [[Boot-Log]], [[Boot-Sequence]] |
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[InitialNaming-Service-Registry]] |
 | `core/src/core/org/jnode/debugger/` | [[GDB-Debugging-Support]], [[Architecture]] |
 | `core/src/core/org/jnode/plugin/` | [[Plugin-System]] |
@@ -434,7 +438,7 @@
 | Understanding thread scheduling | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Understanding isolate internals | [[Isolate-Implementation]], [[IsolateThread]], [[LoadStatics-Annotation]], [[Memory-Management]] |
 | Adding new thread state | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Thread-Scheduling]] |
-| Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
+| Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]], [[Boot-Log]] |
 | Using in-kernel debugger | [[GDB-Debugging-Support]], [[Architecture]], [[Core-Thread-Scheduling]], [[Testing]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[VM-Unsafe]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Architecture]] |
