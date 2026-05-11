@@ -154,12 +154,12 @@
 | **Builder-Packager** | [[Builder-Packager]] | [[Build-System]], [[Plugin-System]], [[Boot-CD-ROM-Builder]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | **DeviceAlreadyConnectedException** | [[DeviceAlreadyConnectedException]] | [[Driver-Framework]], [[DriverException]] |
+| **DeviceException** | [[Driver-Framework]] | [[Driver-Framework]] |
 | **DeviceManager** | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | DeviceManagerListener | [[DeviceManagerListener]] | [[Driver-Framework]], [[DeviceManager]] |
 | Device-Manager | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
-| **DeviceAPI** | [[DeviceAPI]] | [[Driver-Framework]], [[Architecture]], [[DeviceManager]] |
-| DeviceInfoAPI | [[DeviceAPI]] | [[Driver-Framework]] |
 | Device-to-driver mapping | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
+| **DriverException** | [[Driver-Framework]] | [[Driver-Framework]] |
 | **DriverPermission** | [[DriverPermission]] | [[Driver-Framework]], [[Security]] |
 | **DeviceToDriverMapper** | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
 | **DeviceFinder** | [[DeviceFinder]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]], [[Bus-Drivers]] |

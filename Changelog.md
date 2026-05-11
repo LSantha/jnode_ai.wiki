@@ -4,6 +4,7 @@
 
 ## 2026-05-11
 - #124: Added CardBus.md page (PCMCIA CardBus support), updated index.md (Pages, Concepts → Pages, Source Path → Pages) and Glossary.md
+- #126: Updated index.md (Concepts → Pages) and Glossary.md with DeviceException and DriverException |
 
 - **Added JNode-Graphics2D spoke page** — Created `JNode-Graphics2D.md` documenting JNode's two Graphics2D implementations: `JNodeSurfaceGraphics2D` (current) extending `SurfaceGraphics2D` with full Graphics2D state, and `JNodeGraphics2D` (deprecated) extending GNU Classpath's `AbstractGraphics2D`. Covered class hierarchy, double-buffering rendering pipeline via `BufferedImage`/`updateRaster()`, Surface integration with `drawCompatibleRaster`/`fillRect`/`drawLine`, font rendering via `FontManager`, rendering modes (PAINT_MODE/XOR_MODE), color model/bit-depth handling, key helper classes (`BasicSurfaceGraphics`, `SurfaceGraphics2D`), and gotchas (deprecated path, missing implementations, null device configuration, double buffering overhead). Updated `index.md` (Pages table in alphabetical order after IPv4-Protocol, Concepts → Pages with JNode-Graphics2D and double buffering entries, Source Path → Pages with awt/awt/util/ paths, Task Routing with debugging AWT/GUI rendering and graphics performance routes), `Glossary.md` (added double buffering entry). Linked from [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[Font-Rendering]].
 
