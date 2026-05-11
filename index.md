@@ -126,6 +126,7 @@
 | [[VirtualDevices]] | Software-only devices not backed by hardware, virtual block devices, testing devices | `core/src/driver/org/jnode/driver/virtual/` |
 | [[VM-Classloader]] | JVM classloader implementation with plugin delegation | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
+| [[VMMagic-Annotations]] | @Uninterruptible, @Inline, @MagicPermission, compiler hints, thread guarantees | `core/src/classlib/org/jnode/annotation/` |
 | [[VM-Unsafe]] | Direct memory access, hardware I/O, VM introspection without JNI | `core/src/core/org/jnode/vm/Unsafe.java`, `core/src/core/org/jnode/vm/x86/UnsafeX86.java` |
 | [[VMProcessClassLoader]] | Classloader for VM processes, process isolation via classloader hierarchy | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` |
 | [[VmType-Hierarchy]] | VmType class hierarchy (VmClassType, VmArrayClass, VmPrimitiveClass), type state machine, TIB construction | `core/src/core/org/jnode/vm/classmgr/` |
@@ -316,7 +317,11 @@
 | TIBLayout | [[TIB]] | [[Object-Layout]] |
 | TransportLayer | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | **Thinlet** | [[Thinlet]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
-| **VM Unsafe** | [[VM-Unsafe]] | [[VM-Magic]], [[Unboxed-Types]], [[JIT-Compilers]], [[Resource-Management]] |
+| **VMMagic-Annotations** | [[VMMagic-Annotations]] | [[VM-Magic]], [[Code-Conventions]], [[Core-Thread-Scheduling]] |
+| @Uninterruptible | [[VMMagic-Annotations]] | [[VM-Magic]], [[Thread-Scheduling]], [[Core-Thread-Scheduling]] |
+| @Inline | [[VMMagic-Annotations]] | [[VM-Magic]], [[JIT-Compilers]] |
+| @MagicPermission | [[VMMagic-Annotations]] | [[VM-Magic]], [[VM-Unsafe]] |
+| **VM Unsafe** | [[VM-Unsafe]] | [[VM-Magic]], [[VMMagic-Annotations]], [[Unboxed-Types]], [[JIT-Compilers]], [[Resource-Management]] |
 | **VirtualDevices** | [[VirtualDevices]] | [[Driver-Framework]], [[DeviceManager]], [[BlockDeviceLayer]] |
 | Virtual device | [[VirtualDevices]] | [[Driver-Framework]] |
 | RAM disk | [[VirtualDevices]] | [[BlockDeviceLayer]], [[Filesystem-Layer]] |
@@ -386,7 +391,8 @@
 | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/` | [[MarkSweep-GC]], [[MMTk-Bindings]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]], [[TSI]], [[Yieldpoint]] |
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
-| `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[Code-Conventions]] |
+| `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[VMMagic-Annotations]], [[Code-Conventions]] |
+| `core/src/classlib/org/jnode/annotation/` | [[VMMagic-Annotations]], [[LoadStatics-Annotation]], [[VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[BlockDeviceLayer]], [[Filesystem-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ramdisk/` | [[RamDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
@@ -512,7 +518,9 @@
 | Extending the Java API | [[Class-Library-Integration]], [[Class-Library]], [[Plugin-System]] |
 | Fixing class library issues | [[Class-Library-Integration]], [[Class-Library]], [[Build-System]] |
 | Refactoring / code cleanup | [[Code-Conventions]], [[Architecture]] |
-| Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |
+| Understanding annotations | [[VMMagic-Annotations]], [[VM-Magic]], [[Code-Conventions]] |
+| Writing interrupt-safe code | [[VMMagic-Annotations]], [[Thread-Scheduling]], [[Core-Thread-Scheduling]], [[Interrupt-Handling]] |
+| Adding kernel intrinsics | [[VMMagic-Annotations]], [[VM-Magic]], [[JIT-Compilers]] |
 | Understanding the assembly layer | [[Assembly-Files]], [[Boot-Sequence]] |
 | Writing or modifying kernel assembly | [[JNasm-Assembler]], [[Assembly-Files]], [[Boot-Sequence]] |
 | Understanding JNasm instruction encoding | [[JNAsm-Instruction-Encoding]], [[JNAsm-Dual-Assembler]], [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |

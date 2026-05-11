@@ -23,6 +23,8 @@ These annotations direct the JIT compiler to alter standard compilation behavior
 | `@LoadStatics` | Tells `BootImageBuilder` not to serialize this class's static fields into the boot image, but instead re-initialize them during actual boot. |
 | `@SharedStatics` | Ensures static fields are shared across all isolates (by default, statics are per-isolate). |
 
+For detailed documentation of each annotation, see [[VMMagic-Annotations]].
+
 ## Unboxed Types (`org.vmmagic.unboxed`)
 
 *Location: `core/src/vmmagic/org/vmmagic/unboxed/`*
@@ -53,6 +55,7 @@ The compiler's handling of magic is primarily driven by the `MagicHelper` classe
 
 ## Related Pages
 
+*   [[VMMagic-Annotations]] — Detailed documentation on @Uninterruptible, @Inline, @MagicPermission, and other annotations
 *   [[VM-Unsafe]] — Direct memory access, port I/O, CPU operations
 *   [[JIT-Compilers]] — How the JIT handles magic calls.
 *   [[Code-Conventions]] — Guidelines on when and how to use these annotations.
