@@ -1,7 +1,6 @@
 # JNode Wiki Index
 
 > Master index of all wiki entities. LLMs: read this file first to locate relevant pages for your task.
-> Also refer to [AGENTS.md](../AGENTS.md) and [WIKI_SCHEMA.md](../WIKI_SCHEMA.md) for overarching project rules.
 
 ## Pages
 
