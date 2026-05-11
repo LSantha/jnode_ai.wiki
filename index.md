@@ -53,6 +53,7 @@
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
+| [[JNAsm-Dual-Assembler]] | Dual assembler: text listing + binary output via proxy factory, NASM compatibility | `builder/src/builder/org/jnode/jnasm/util/X86DualAssemblerFactory.java` |
 | [[JNAsm-Instruction-Encoding]] | Instruction encoding: emit methods, addressing modes, ModRM, operand size | `builder/src/builder/org/jnode/jnasm/assembler/x86/`, `core/src/core/org/jnode/assembler/x86/` |
 | [[JNasm-Assembler]] | JNode's custom x86 assembler with macro preprocessing and instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
 | [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
@@ -206,6 +207,7 @@
 | Macro | [[JNasm-Assembler]] | [[Build-System]], [[Assembly-Files]] |
 | **JNasm Instruction Encoding** | [[JNAsm-Instruction-Encoding]] | [[JNasm-Assembler]], [[Build-System]] |
 | Addressing mode | [[JNAsm-Instruction-Encoding]] | [[JNasm-Assembler]] |
+| **JNAsm Dual Assembler** | [[JNAsm-Dual-Assembler]] | [[JNasm-Assembler]], [[JNAsm-Instruction-Encoding]], [[Build-System]] |
 | **Instruction encoding** | [[JNAsm-Instruction-Encoding]] | [[JNasm-Assembler]], [[Build-System]], [[Assembly-Files]] |
 | **L1 Compiler** | [[L1-Compiler]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
@@ -290,6 +292,7 @@
 | `builder/src/builder/org/jnode/build/packager/` | [[Builder-Packager]], [[Plugin-System]] |
 | `builder/src/builder/org/jnode/jnasm/assembler/` | [[JNasm-Instruction-Encoding]], [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
+| `builder/src/builder/org/jnode/jnasm/util/` | [[JNAsm-Dual-Assembler]] |
 | `builder/src/test/org/jnode/jnasm/jnode32.asm` | [[JNasm-Assembler]], [[TSI]] |
 | `cli/src/` | [[Shell-Commands]] |
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
@@ -439,7 +442,7 @@
 | Understanding annotations | [[VM-Magic]], [[Code-Conventions]] |
 | Understanding the assembly layer | [[Assembly-Files]], [[Boot-Sequence]] |
 | Writing or modifying kernel assembly | [[JNasm-Assembler]], [[Assembly-Files]], [[Boot-Sequence]] |
-| Understanding JNasm instruction encoding | [[JNAsm-Instruction-Encoding]], [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
+| Understanding JNasm instruction encoding | [[JNAsm-Instruction-Encoding]], [[JNAsm-Dual-Assembler]], [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
 | Creating JNasm macros | [[JNasm-Assembler]], [[Build-System]] |
 | Build integration work | [[Build-System]], [[JNasm-Assembler]], [[Boot---BootImageBuilder-Internals]] |
 | Creating bootable ISO images | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |

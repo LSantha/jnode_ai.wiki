@@ -129,3 +129,4 @@ The assembled kernel code is written directly to the `NativeStream` at the speci
 - [[Assembly-Files]] - Kernel assembly files (kernel.asm, vm.asm, mm32.asm, etc.)
 - [[Boot-Sequence]] - How the assembled kernel code is loaded and executed
 - [[Paging-Implementation]] - Assembly code for paging setup
+- [[JNAsm-Dual-Assembler]] - Dual assembler for text listings and binary output, NASM compatibility
