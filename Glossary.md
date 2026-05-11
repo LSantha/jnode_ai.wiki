@@ -4,7 +4,6 @@
 
 | Term | Definition |
 |------|-----------|
-
 | **Addressing mode** | A classification of how an operand accesses data — e.g., register (R), memory displacement (E), immediate constant (C), absolute memory (A), scaled-index (S). JNasm encodes up to 3 operand types per instruction as a 3-digit base-8 integer in `AbstractX86Module`. See [[JNAsm-Instruction-Encoding]]. |
 | **Argument (Shell)** | Typed holder class (e.g., `FileArgument`) used by JNode's shell to declaratively parse and validate command-line tokens. |
 | **ARP cache** | A time-limited (10-minute TTL) in-memory map maintained by the ARP layer that stores IPv4-to-MAC address mappings to avoid repeated broadcast requests. See [[ARP]]. |
