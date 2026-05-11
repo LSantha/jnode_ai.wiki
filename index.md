@@ -27,6 +27,7 @@
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
+| [[DeviceFinder]] | Discovery mechanism for finding devices on buses, plugin-based enumeration | `core/src/driver/org/jnode/driver/DeviceFinder.java`, `core/src/driver/org/jnode/driver/DeviceFinderPlugin.java` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
 | [[DNS-Resolver]] | DNS resolver for hostname-to-address lookups, DHCP integration | `net/src/net/org/jnode/net/`, `net/src/net/org/jnode/net/ipv4/util/` |
@@ -159,7 +160,7 @@
 | Device-to-driver mapping | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
 | **DriverPermission** | [[DriverPermission]] | [[Driver-Framework]], [[Security]] |
 | **DeviceToDriverMapper** | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
-| DeviceFinder | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]] |
+| **DeviceFinder** | [[DeviceFinder]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]], [[Bus-Drivers]] |
 | Mapper match level | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]] |
 | DMA channel | [[Resource-Management]] | [[Resource-Management]], [[Driver-Framework]] |
 | DMAResource | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
@@ -353,7 +354,8 @@
 | `core/src/classlib/org/jnode/annotation/LoadStatics.java` | [[LoadStatics-Annotation]], [[VM-Magic]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
-| `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]], [[DeviceToDriverMapper]], [[DeviceManagerListener]], [[DeviceAlreadyConnectedException]], [[DriverPermission]] |
+| `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]], [[DeviceToDriverMapper]], [[DeviceManagerListener]], [[DeviceAlreadyConnectedException]], [[DriverPermission]], [[DeviceFinder]] |
+| `core/src/driver/org/jnode/driver/finder/` | [[DeviceFinder]], [[Driver-Framework]], [[DeviceManager]] |
 | `core/src/driver/org/jnode/driver/input/l10n/` | [[Keyboard-Layouts]], [[Input-Drivers]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/bus/pci/` | [[Bus-Drivers]], [[PCI-Capability-Structure]], [[Driver-Framework]] |
@@ -442,7 +444,9 @@
 | Adding a RAM disk driver | [[RamDisk-Driver]], [[VirtualDevices]], [[Block-Device-Layer]], [[Driver-Framework]] |
 | Testing filesystems without disk hardware | [[RamDisk-Driver]], [[Block-Device-Layer]], [[Filesystem-Layer]], [[Testing]] |
 | Creating initrd for boot | [[RamDisk-Driver]], [[Boot-Sequence]], [[Filesystem-Layer]], [[VFS-Layer]] |
-| Device discovery | [[DeviceManager]], [[DeviceToDriverMapper]], [[DeviceManagerListener]], [[Driver-Framework]], [[Plugin-System]] |
+| Device discovery | [[DeviceManager]], [[DeviceFinder]], [[DeviceToDriverMapper]], [[DeviceManagerListener]], [[Driver-Framework]], [[Plugin-System]] |
+| Adding a bus driver | [[Bus-Drivers]], [[DeviceFinder]], [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
+| Adding a new device type | [[DeviceFinder]], [[DeviceManager]], [[DeviceToDriverMapper]], [[DeviceAPI]], [[Driver-Framework]] |
 | Device lifecycle monitoring | [[DeviceManagerListener]], [[DeviceListener]], [[DeviceManager]], [[Driver-Framework]] |
 | Deferred driver initialization | [[DeviceManagerListener]], [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
 | Resource allocation | [[Resource-Management]], [[DeviceManager]], [[Interrupt-Handling]] |
