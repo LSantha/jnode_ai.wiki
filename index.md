@@ -84,7 +84,9 @@
 | [[Network-Layers]] | Protocol layering: LinkLayer, NetworkLayer, TransportLayer, SocketBuffer | `net/src/net/org/jnode/net/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[NFS2-Client]] | NFSv2 client implementation using ONC/RPC, mount protocol, XDR encoding | `net/src/net/org/jnode/net/nfs/nfs2/` |
+| [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
 | [[NoCloseInputStream]] | Decorator InputStream that prevents close() from propagating to wrapped stream | `core/src/core/org/jnode/boot/NoCloseInputStream.java` |
+| [[NTFS-Filesystem]] | NTFS filesystem with MFT, B+-tree indexes, data runs, non-resident attributes | `fs/src/fs/org/jnode/fs/ntfs/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | Page | Covers | Key Source Paths |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
@@ -258,6 +260,9 @@
 | **MarkSweep GC** | [[MarkSweep-GC]] | [[Memory-Management]], [[Architecture]] |
 | MarkSweep | [[MarkSweep-GC]] | [[Memory-Management]], [[MMTk-Bindings]] |
 | MMTk | [[MMTk-Bindings]] | [[Memory-Management]], [[Boot-Sequence]] |
+| **NTFS Filesystem** | [[NTFS-Filesystem]] | [[Filesystem-Layer]], [[VFS-Layer]], [[Block-Device-Layer]] |
+| MFT | [[NTFS-Filesystem]] | [[Filesystem-Layer]] |
+| Master File Table | [[NTFS-Filesystem]] | [[Filesystem-Layer]] |
 | Plan (GC) | [[MMTk-Bindings]] | [[Memory-Management]] |
 | GenRC | [[MMTk-Bindings]] | [[Memory-Management]] |
 | Multiboot | [[Boot-Sequence]] | [[Assembly-Files]] |
@@ -390,6 +395,7 @@
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/fat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/hfsplus/` | [[HFS+-Filesystem]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/ntfs/` | [[NTFS-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
 | `fs/src/fs/org/jnode/fs/FileSystemType.java` | [[FileSystemType]], [[VFS-Layer]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
@@ -418,7 +424,7 @@
 
 | If your task involves... | Read these pages |
 |--------------------------|-----------------|
-| Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[HFS+-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]], [[FileSystemType]] |
+| Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[HFS+-Filesystem]], [[NTFS-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]], [[FileSystemType]] |
 | Working with file handles | [[FileHandle-Implementation]], [[VFS-Layer]], [[Filesystem-Layer]] |
 | Optimizing filesystem performance | [[FSEntry-Cache]], [[VFS-Layer]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | Adding a block device driver | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
