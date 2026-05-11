@@ -22,7 +22,7 @@ Collection<Device> allDevices = dm.getDevices();
 | `core/src/driver/org/jnode/driver/DeviceManager.java` | Public interface: registration, startup, shutdown, device lookup, listener management |
 | `core/src/driver/org/jnode/driver/AbstractDeviceManager.java` | Core implementation: device map, bus tree, lifecycle methods, event dispatch |
 | `core/src/driver/org/jnode/driver/DefaultDeviceManager.java` | Plugin integration: loads finders and mappers from extension points |
-| `core/src/driver/org/jnode/driver/DeviceManagerListener.java` | Listener interface for `deviceRegistered` / `deviceUnregister` events |
+| `core/src/driver/org/jnode/driver/DeviceManagerListener.java` | [[DeviceManagerListener]] — Listener interface for `deviceRegistered` / `deviceUnregister` events |
 | `core/src/driver/org/jnode/driver/DeviceToDriverMapper.java` | Interface for matching a device to a suitable driver |
 | `core/src/driver/org/jnode/driver/DeviceFinder.java` | Interface for discovering devices on a bus |
 
@@ -102,8 +102,8 @@ Finders and mappers are configured via XML in plugin descriptors:
 
 Two listener interfaces:
 
-- **`DeviceManagerListener`** — `deviceRegistered(Device)` and `deviceUnregister(Device)` for all manager events
-- **`DeviceListener`** — `deviceStarted(Device)` and `deviceStop(Device)` for device lifecycle events
+- **`DeviceManagerListener`** — [[DeviceManagerListener]] — `deviceRegistered(Device)` and `deviceUnregister(Device)` for all manager events
+- **`DeviceListener`** — [[DeviceListener]] — `deviceStarted(Device)` and `deviceStop(Device)` for device lifecycle events
 
 Listeners that take longer than 100ms to respond trigger an error log:
 

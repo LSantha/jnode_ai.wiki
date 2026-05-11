@@ -97,6 +97,12 @@ ResourceManager rm = InitialNaming.lookup(ResourceManager.NAME);
 IOResource io = rm.claimIOResource(owner, startPort, length);
 ```
 
+## Event System
+
+*Listener interfaces for observing device events:*
+- **`DeviceManagerListener`** — [[DeviceManagerListener]] — Notified when a device is registered or unregistered in the manager. Used for deferred initialization (e.g., waiting for a framebuffer device to appear).
+- **`DeviceListener`** — [[DeviceListener]] — Notified when a device's driver starts or stops.
+
 ## Related Pages
 
 *   [[Plugin-System]] — How drivers are loaded and registered via descriptors.
