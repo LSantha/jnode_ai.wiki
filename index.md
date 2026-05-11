@@ -85,6 +85,7 @@
 | [[NetPermission]] | Security permission class for network operations (DHCP, BOOTP) | `net/src/net/org/jnode/net/NetPermission.java` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[NFS2-Client]] | NFSv2 client implementation using ONC/RPC, mount protocol, XDR encoding | `net/src/net/org/jnode/net/nfs/nfs2/` |
+| [[NoCloseInputStream]] | Decorator InputStream that prevents close() from propagating to wrapped stream | `core/src/core/org/jnode/boot/NoCloseInputStream.java` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
@@ -227,6 +228,7 @@
 | **Network-Layers** | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]], [[ARP]], [[Driver-Framework]] |
 | **NetAPI-Implementation** | [[NetAPI-Implementation]] | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | **NFS2-Client** | [[NFS2-Client]] | [[Network-Stack]], [[VFS-Layer]], [[Filesystem-Layer]] |
+| **NoCloseInputStream** | [[NoCloseInputStream]] | [[Boot-Sequence]], [[InitialNaming-Service-Registry]], [[Boot-Log]] |
 | **NetworkLayerManager** | [[Network-Layer-Manager]] | [[Network-Stack]], [[Network-Layers]], [[NetAPI-Implementation]] |
 | Resource-Management | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | IsolateThread | [[Isolate-Implementation]] | [[Architecture]], [[Boot-Sequence]] |
@@ -329,7 +331,7 @@
 | `builder/src/test/org/jnode/jnasm/jnode32.asm` | [[JNasm-Assembler]], [[TSI]] |
 | `cli/src/` | [[Shell-Commands]] |
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
-| `core/src/core/org/jnode/boot/` | [[Boot-Sequence]], [[Kernel-Entry-Point]] |
+| `core/src/core/org/jnode/boot/` | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[NoCloseInputStream]] |
 | `core/src/core/org/jnode/bootlog/` | [[Boot-Log]], [[Boot-Sequence]] |
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[InitialNaming-Service-Registry]] |
 | `core/src/core/org/jnode/debugger/` | [[GDB-Debugging-Support]], [[Architecture]] |

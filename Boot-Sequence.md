@@ -115,3 +115,4 @@ Plugins are started in dependency order. The default plugin list (`all/conf/defa
 - [[Plugin-System]] — How plugins are loaded and started
 - [[Build-System]] — How the boot image is created
 - [[VM-Magic]] — Boot-critical annotations
+- [[NoCloseInputStream]] — InputStream decorator for shared streams
