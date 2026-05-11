@@ -90,6 +90,7 @@
 | [[NoCloseInputStream]] | Decorator InputStream that prevents close() from propagating to wrapped stream | `core/src/core/org/jnode/boot/NoCloseInputStream.java` |
 | [[NTFS-Filesystem]] | NTFS filesystem with MFT, B+-tree indexes, data runs, non-resident attributes | `fs/src/fs/org/jnode/fs/ntfs/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
+| [[OpenJDK-Patches]] | VM-specific implementations of OpenJDK classes for JNode compatibility | `core/src/openjdk/vm/` |
 | Page | Covers | Key Source Paths |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
@@ -278,6 +279,7 @@
 | **NetPermission** | [[NetPermission]] | [[Network-Stack]], [[NetAPI-Implementation]] |
 | Object layout | [[Object-Layout]] | [[Memory-Management]], [[JIT-Compilers]] |
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
+| **OpenJDK Patches** | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[VM-Magic]], [[Class-Library]] |
 | Paging | [[Paging-Implementation]] | [[Memory-Management]], [[Boot-Sequence]] |
 | **PCI Capability Structure** | [[PCI-Capability-Structure]] | [[Bus-Drivers]], [[Interrupt-Handling]], [[Resource-Management]] |
 | **RamDisk-Driver** | [[RamDisk-Driver]] | [[Block-Device-Layer]], [[VirtualDevices]], [[Driver-Framework]], [[Testing]] |
@@ -390,7 +392,7 @@
 | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/` | [[MMTk-Bindings]], [[MarkSweep-GC]] |
 | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/` | [[MarkSweep-GC]], [[MMTk-Bindings]] |
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]], [[TSI]], [[Yieldpoint]] |
-| `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]] |
+| `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]], [[OpenJDK-Patches]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types]], [[Unboxed-Types-and-VM-Magic]], [[VMMagic-Annotations]], [[Code-Conventions]] |
 | `core/src/classlib/org/jnode/annotation/` | [[VMMagic-Annotations]], [[LoadStatics-Annotation]], [[VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[BlockDeviceLayer]], [[Filesystem-Layer]] |
