@@ -44,6 +44,7 @@
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
+| [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
 | [[IDEDisk-Driver]] | ATA/IDE disk driver with PIO and DMA, LBA addressing, partition detection | `fs/src/driver/org/jnode/driver/block/ide/` |
 | [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly | `net/src/net/org/jnode/net/ipv4/` |
@@ -170,6 +171,7 @@
 | Font provider | [[Font-Rendering]] | [[GUI-AWT]] |
 | BDF (Bitmap Distribution Format) | [[Font-Rendering]] | [[GUI-AWT]] |
 | TrueType | [[Font-Rendering]] | [[GUI-AWT]] |
+| **GDB Debugging Support** | [[GDB-Debugging-Support]] | [[Architecture]], [[Testing]], [[Core-Thread-Scheduling]] |
 | **FileSystemType** | [[FileSystemType]] | [[VFS-Layer]], [[Filesystem-Layer]], [[Plugin-System]] |
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
@@ -298,6 +300,7 @@
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/core/org/jnode/boot/` | [[Boot-Sequence]], [[Kernel-Entry-Point]] |
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[InitialNaming-Service-Registry]] |
+| `core/src/core/org/jnode/debugger/` | [[GDB-Debugging-Support]], [[Architecture]] |
 | `core/src/core/org/jnode/plugin/` | [[Plugin-System]] |
 | `core/src/core/org/jnode/system/resource/` | [[Resource-Management]], [[Driver-Framework]], [[Architecture]] |
 | `core/src/core/org/jnode/system/x86/` | [[Resource-Management]], [[Architecture]] |
@@ -419,6 +422,7 @@
 | Understanding isolate internals | [[Isolate-Implementation]], [[IsolateThread]], [[LoadStatics-Annotation]], [[Memory-Management]] |
 | Adding new thread state | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]] |
+| Using in-kernel debugger | [[GDB-Debugging-Support]], [[Architecture]], [[Core-Thread-Scheduling]], [[Testing]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[VM-Unsafe]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Architecture]] |
 | GC development | [[MMTk-Bindings]], [[MarkSweep-GC]], [[Memory-Management]], [[Boot-Sequence]] |
