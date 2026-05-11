@@ -27,6 +27,7 @@
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
+| [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
 | [[DeviceFinder]] | Discovery mechanism for finding devices on buses, plugin-based enumeration | `core/src/driver/org/jnode/driver/DeviceFinder.java`, `core/src/driver/org/jnode/driver/DeviceFinderPlugin.java` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
@@ -355,7 +356,7 @@
 | `core/src/core/org/jnode/vm/x86/UnsafeX86.java` | [[VM-Unsafe]], [[Architecture]] |
 | `core/src/classlib/org/jnode/annotation/LoadStatics.java` | [[LoadStatics-Annotation]], [[VM-Magic]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
-| `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
+| `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]], [[CompiledIMT]] |
 | `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]], [[DeviceToDriverMapper]], [[DeviceManagerListener]], [[DeviceAlreadyConnectedException]], [[DriverPermission]], [[DeviceFinder]] |
 | `core/src/driver/org/jnode/driver/finder/` | [[DeviceFinder]], [[Driver-Framework]], [[DeviceManager]] |
 | `core/src/driver/org/jnode/driver/input/l10n/` | [[Keyboard-Layouts]], [[Input-Drivers]] |
@@ -469,6 +470,8 @@
 | Understanding thread scheduling | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Understanding isolate internals | [[Isolate-Implementation]], [[IsolateThread]], [[LoadStatics-Annotation]], [[Memory-Management]] |
 | Adding new thread state | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Thread-Scheduling]] |
+| Understanding interface dispatch | [[IMT]], [[CompiledIMT]], [[Virtual-Methods-Dispatch]], [[TIB]], [[Object-Layout]] |
+| Optimizing interface calls in JIT | [[CompiledIMT]], [[IMT]], [[JIT-Compilers]], [[TIB]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]], [[Boot-Log]] |
 | Using in-kernel debugger | [[GDB-Debugging-Support]], [[Architecture]], [[Core-Thread-Scheduling]], [[Testing]] |
 | Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
