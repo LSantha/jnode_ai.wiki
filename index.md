@@ -183,8 +183,14 @@
 | **Field Offset Calculation** | [[Field-Offset-Calculation]] | [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
 | Field offset | [[Field-Offset-Calculation]] | [[Object-Layout]] |
 | block bitmap | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| block group | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| extent | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| group descriptor | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | inode | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| inode bitmap | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | journaling | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| sparse_super | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
+| superblock | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
 | **Class Library Integration** | [[Class-Library-Integration]] | [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
 | CompiledIMT | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |

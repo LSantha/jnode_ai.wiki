@@ -13,23 +13,28 @@ The driver is located under `fs/src/fs/org/jnode/fs/ext2/` and `fs/src/fs/org/jn
 | Class/File | Role |
 |-----------|------|
 | `Ext2FileSystem.java` | Main filesystem driver; extends `AbstractFileSystem<Ext2Entry>`. Handles mount, read, create, block/inode allocation, caching. |
+| `Ext2FileSystemType.java` | `FileSystemType` factory that probes devices for ext2 superblock magic (0xEF53). |
+| `Ext2FileSystemFormatter.java` | Creates new ext2 filesystems on devices. |
 | `Superblock.java` | Ext2 superblock structure (1024 bytes). Stores filesystem metadata: block count, inodes per group, feature flags, UUID, volume name. |
 | `GroupDescriptor.java` | Per-block-group metadata: block bitmap block, inode bitmap block, inode table block, free counts. |
 | `INode.java` | Inode structure with direct/indirect block addressing, extent support (ext4), xattr handling. |
+| `INodeDescriptor.java` | Non-persistent inode metadata: inode number, last allocated block index, block group, index in group. Tracks allocation state during writes/truncates. |
 | `INodeTable.java` | Manages the inode table for each block group; handles inode read/write. |
-| `BlockBitmap.java` | Block allocation bitmap operations (`testAndSetBlock`, `findFreeBlocks`, `freeBit`). |
 | `INodeBitmap.java` | Inode allocation bitmap operations (`findFreeINode`). |
+| `BlockBitmap.java` | Block allocation bitmap operations (`testAndSetBlock`, `findFreeBlocks`, `freeBit`). |
+| `FSBitmap.java` | Abstract bitmap base class with `isFree()` helpers used by both block and inode bitmaps. |
+| `BlockReservation.java` | Result object returned by bitmap block allocation: allocated block index, preallocation count, free blocks count. |
+| `INodeReservation.java` | Result object returned by inode allocation: block group, index within group, success flag. |
 | `Ext2File.java` | File representation backed by an inode. Supports read/write, extent-based block lookup. |
 | `Ext2Directory.java` | Directory representation with linear directory records and iterator-based entry reading. |
 | `Ext2Entry.java` | VFS entry wrapper combining inode, file offset, name, and file type. |
 | `Ext2DirectoryRecord.java` | Directory entry record with variable-length structure (inode nr, rec_len, name_len, file type, name). |
 | `Ext2Constants.java` | All ext2/ext3/ext4 feature flags, inode modes, file types, and constants. |
 | `Ext2Utils.java` | Utility methods (date encoding/decoding, ceiling division). |
-| `BlockCache.java` | LRU cache for data blocks with configurable capacity and load factor. |
-| `INodeCache.java` | LRU cache for inodes with synchronized access. |
-| `Ext2FileSystemType.java` | `FileSystemType` factory that probes devices for ext2 superblock magic (0xEF53). |
-| `Ext2FileSystemFormatter.java` | Creates new ext2 filesystems on devices. |
+| `BlockSize.java` | Enum for block sizes: `_1Kb`, `_2Kb`, `_4Kb` (1024/2048/4096 bytes). |
 | `Ext2Print.java` | Debug utility for printing filesystem structures. |
+| `INodeCache.java` | LRU cache for inodes with synchronized access. |
+| `BlockCache.java` | LRU cache for data blocks with configurable capacity and load factor. |
 | `xattr/XAttrHeader.java`, `xattr/XAttrEntry.java` | Extended attribute support within inodes and in dedicated blocks. |
 
 ## How It Works
@@ -121,6 +126,11 @@ The JNode implementation currently handles ext3 as read-only unless the journali
 - `BlockSize` is encoded in the superblock as `S_LOG_BLOCK_SIZE`; block size = `1024 << logBlockSize`.
 - The `Superblock` writes copies to every block group that has descriptors (sparse_super layout).
 - xattr support stores attributes inline within the inode (after the standard 128 bytes) or in a dedicated block referenced by `i_file_acl`.
+- `INodeDescriptor` stores transient allocation state; its `lastAllocatedBlockIndex` may differ from the size-derived block count during write-in-progress or truncate-in-progress operations.
+- `FSBitmap.isFree()` uses byte/bit index arithmetic: `byteIndex = index / 8`, `mask = 1 << (index % 8)`.
+- Preallocation (`preallocCount` in `BlockReservation`) is used by block allocation to reduce fragmentation by reserving multiple sequential blocks at once.
+- Block allocation prefers blocks within ±15 of the last allocated block; falls back to block groups with at least 5% free space.
+- `BlockSize` enum values (`_1Kb`, `_2Kb`, `_4Kb`) represent kilobytes, converted via `BinaryScaleFactor.K.getMultiplier()`.
 
 ## Related Pages
 
