@@ -3,6 +3,9 @@
 > Master index of all wiki entities. LLMs: read this file first to locate relevant pages for your task.
 
 ## Pages
+
+| Page | Covers | Key Source Paths |
+|------|--------|-----------------|
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
