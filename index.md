@@ -3,134 +3,127 @@
 > Master index of all wiki entities. LLMs: read this file first to locate relevant pages for your task.
 
 ## Pages
-
-| Page | Covers | Key Source Paths |
-|------|--------|-----------------|
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
 | [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/` |
-| [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
-| [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
-| [[BlockDeviceLayer]] | Block device abstraction: API hierarchy, alignment wrappers, partition mapping | `fs/src/driver/org/jnode/driver/block/` |
-| [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
-| [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[BJorne-Arithmetic-Evaluator]] | Arithmetic expression evaluator for shell $((expr)) syntax | `shell/src/shell/org/jnode/shell/bjorne/` |
+| [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
+| [[BlockDeviceLayer]] | Block device abstraction: API hierarchy, alignment wrappers, partition mapping | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration | `all/build-x86.xml`, `builder/lib/` |
 | [[Boot-Log]] | Logging subsystem for boot messages before full logging | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/vm/BootLogImpl.java` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
+| [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
 | [[Builder-Packager]] | Plugin packaging from JARs/resources, descriptor/script generation | `builder/src/builder/org/jnode/build/packager/` |
+| [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
+| [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
-| [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
-| [[DeviceFinder]] | Discovery mechanism for finding devices on buses, plugin-based enumeration | `core/src/driver/org/jnode/driver/DeviceFinder.java`, `core/src/driver/org/jnode/driver/DeviceFinderPlugin.java` |
+| [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
-| [[DNS-Resolver]] | DNS resolver for hostname-to-address lookups, DHCP integration | `net/src/net/org/jnode/net/`, `net/src/net/org/jnode/net/ipv4/util/` |
+| [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
+| [[DeviceFinder]] | Discovery mechanism for finding devices on buses, plugin-based enumeration | `core/src/driver/org/jnode/driver/DeviceFinder.java`, `core/src/driver/org/jnode/driver/DeviceFinderPlugin.java` |
 | [[DeviceManager]] | Central registry for devices, drivers, and their bindings | `core/src/driver/org/jnode/driver/DeviceManager.java`, `core/src/driver/org/jnode/driver/AbstractDeviceManager.java`, `core/src/driver/org/jnode/driver/DefaultDeviceManager.java` |
 | [[DeviceManagerListener]] | Observer interface for device discovery and binding events | `core/src/driver/org/jnode/driver/DeviceManagerListener.java`, `core/src/driver/org/jnode/driver/AbstractDeviceManager.java` |
-| [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
-| [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/` |
 | [[DeviceToDriverMapper]] | Strategy pattern for mapping devices to drivers during discovery | `core/src/driver/org/jnode/driver/DeviceToDriverMapper.java`, `core/src/driver/org/jnode/driver/bus/pci/PCIDeviceToDriverMapper.java` |
-| [[DriverPermission]] | Security permission class for driver resource access | `core/src/driver/org/jnode/driver/DriverPermission.java` |
+| [[DNS-Resolver]] | DNS resolver for hostname-to-address lookups, DHCP integration | `net/src/net/org/jnode/net/`, `net/src/net/org/jnode/net/ipv4/util/` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
+| [[DriverPermission]] | Security permission class for driver resource access | `core/src/driver/org/jnode/driver/DriverPermission.java` |
 | [[Ethernet-Driver]] | Ethernet network driver with MAC address handling | `net/src/net/org/jnode/net/ethernet/`, `net/src/driver/org/jnode/driver/net/ethernet/` |
-| [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
-| [[Font-Rendering]] | TrueType and BDF font rendering, FontManager, GlyphRenderer | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
 | [[Exception-Handler-Table]] | Bytecode exception table to native handlers, stack unwinding | `core/src/core/org/jnode/vm/classmgr/` |
+| [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
+| [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
-| [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
-| [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
-| [[Input-Drivers]] | Keyboard and mouse input: scancode interpretation, keyboard layouts, mouse protocol handlers | `core/src/driver/org/jnode/driver/input/` |
-| [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
-| [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
+| [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
+| [[Font-Rendering]] | TrueType and BDF font rendering, FontManager, GlyphRenderer | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
+| [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
+| [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
-| [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
 | [[HFS+-Filesystem]] | HFS+ (MacOS) implementation: volume header, catalog B-Tree, extent overflow, hard links | `fs/src/fs/org/jnode/fs/hfsplus/` |
 | [[IDEDisk-Driver]] | ATA/IDE disk driver with PIO and DMA, LBA addressing, partition detection | `fs/src/driver/org/jnode/driver/block/ide/` |
 | [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
-| [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly | `net/src/net/org/jnode/net/ipv4/` |
-| [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
-| [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), double buffering, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
 | [[InitialNaming-Service-Registry]] | Type-keyed singleton service registry, bind/lookup pattern, listener notifications | `core/src/core/org/jnode/naming/` |
+| [[Input-Drivers]] | Keyboard and mouse input: scancode interpretation, keyboard layouts, mouse protocol handlers | `core/src/driver/org/jnode/driver/input/` |
+| [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
+| [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly | `net/src/net/org/jnode/net/ipv4/` |
 | [[ISO9660]] | CD-ROM filesystem standard, volume descriptors, directory structure | `fs/src/fs/org/jnode/fs/iso9660/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
-| [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |
-| [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
+| [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
+| [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
+| [[JNasm-Assembler]] | JNode's custom x86 assembler with macro preprocessing and instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
 | [[JNAsm-Dual-Assembler]] | Dual assembler: text listing + binary output via proxy factory, NASM compatibility | `builder/src/builder/org/jnode/jnasm/util/X86DualAssemblerFactory.java` |
 | [[JNAsm-Instruction-Encoding]] | Instruction encoding: emit methods, addressing modes, ModRM, operand size | `builder/src/builder/org/jnode/jnasm/assembler/x86/`, `core/src/core/org/jnode/assembler/x86/` |
-| [[JNasm-Assembler]] | JNode's custom x86 assembler with macro preprocessing and instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
-| [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
-| [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
+| [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), double buffering, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
+| [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
+| [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |
 | [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
-| [[LoadStatics-Annotation]] | @LoadStatics annotation for statics register reload on method entry | `core/src/classlib/org/jnode/annotation/LoadStatics.java` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
-| [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
-| [[Mouse-Protocol-Handlers]] | PS/2 mouse protocol handlers, packet decoding, PointerEvent generation | `core/src/driver/org/jnode/driver/input/` |
+| [[LoadStatics-Annotation]] | @LoadStatics annotation for statics register reload on method entry | `core/src/classlib/org/jnode/annotation/LoadStatics.java` |
 | [[MarkSweep-GC]] | Mark-sweep garbage collector via MMTk, GC phases, object colors | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/`, `core/src/core/org/jnode/vm/memmgr/def/` |
+| [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[MMTk-Bindings]] | MMTk VM interface, Plan/Space bindings, GC strategies | `core/src/mmtk-vm/` |
+| [[Mouse-Protocol-Handlers]] | PS/2 mouse protocol handlers, packet decoding, PointerEvent generation | `core/src/driver/org/jnode/driver/input/` |
+| [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
+| [[NetPermission]] | Security permission class for network operations (DHCP, BOOTP) | `net/src/net/org/jnode/net/NetPermission.java` |
 | [[Network Device Plugin]] | Plugin interface for network device drivers, NetPlugin lifecycle, device abstraction | `net/src/net/org/jnode/net/service/` |
 | [[Network-Layer-Manager]] | Central registry for network protocol layers, packet routing by protocol ID | `net/src/net/org/jnode/net/NetworkLayerManager.java`, `net/src/net/org/jnode/net/service/DefaultNetworkLayerManager.java` |
 | [[Network-Layers]] | Protocol layering: LinkLayer, NetworkLayer, TransportLayer, SocketBuffer | `net/src/net/org/jnode/net/` |
-| [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
-| [[NetPermission]] | Security permission class for network operations (DHCP, BOOTP) | `net/src/net/org/jnode/net/NetPermission.java` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[NFS2-Client]] | NFSv2 client implementation using ONC/RPC, mount protocol, XDR encoding | `net/src/net/org/jnode/net/nfs/nfs2/` |
 | [[NoCloseInputStream]] | Decorator InputStream that prevents close() from propagating to wrapped stream | `core/src/core/org/jnode/boot/NoCloseInputStream.java` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
+| Page | Covers | Key Source Paths |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
-| [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
-| [[RamDisk-Driver]] | Virtual block device using RAM as backing store, testing, initrd | `fs/src/driver/org/jnode/driver/block/ramdisk/` |
-| [[Plugin-Dependency-Checker]] | Ant task validating plugin dependencies against bytecode | `builder/src/builder/org/jnode/build/dependencies/` |
-| [[Plugin-Documentation-Task]] | Ant task generating HTML documentation for JNode plugins | `builder/src/builder/org/jnode/build/documentation/` |
-| [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
+| [[Plugin-Dependency-Checker]] | Ant task validating plugin dependencies against bytecode | `builder/src/builder/org/jnode/build/dependencies/` |
+| [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
+| [[Plugin-Documentation-Task]] | Ant task generating HTML documentation for JNode plugins | `builder/src/builder/org/jnode/build/documentation/` |
+| [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
+| [[RamDisk-Driver]] | Virtual block device using RAM as backing store, testing, initrd | `fs/src/driver/org/jnode/driver/block/ramdisk/` |
 | Resource-Management | Hardware resource allocation (IRQ/IO/DMA/memory), X86 DMA, IRQ threads | `core/src/core/org/jnode/system/resource/`, `core/src/core/org/jnode/system/x86/`, `core/src/core/org/jnode/vm/scheduler/` |
-| [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication | `core/src/driver/org/jnode/driver/serial/` |
 | [[SCSI-Driver]] | SCSI disk and CDROM driver with CDB, sense data, and block device integration | `fs/src/driver/org/jnode/driver/block/scsi/`, `fs/src/driver/org/jnode/driver/bus/scsi/` |
-| [[SMBus-DIMM]] | SMBus driver for accessing DIMM SPD data | `core/src/driver/org/jnode/driver/bus/smbus/` |
-| [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
+| [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication | `core/src/driver/org/jnode/driver/serial/` |
 | [[Shell-Commands]] | Command framework, built-in commands | `shell/src/shell/`, `cli/src/` |
+| [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
+| [[SMBus-DIMM]] | SMBus driver for accessing DIMM SPD data | `core/src/driver/org/jnode/driver/bus/smbus/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[TCP-Protocol]] | TCP state machine, connection lifecycle, reliable data transfer | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[TCP-Socket-Impl]] | Bridge between `java.net.SocketImpl` and native TCP stack, lazy streams, socket options | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
 | [[Thinlet]] | Lightweight pure-Java GUI toolkit with XML markup UI definition, custom AWT rendering | `gui/src/thinlet/` |
-| [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
-| [[TSI]] | Thread Switch Indicator, atomic state flags for thread switching | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
+| [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[TSI]] | Per-processor atomic flags word, thread switch coordination, assembly TSI manipulation | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm`, `core/src/native/x86/unsafe.asm` |
 | [[Type-System-Internals]] | VmType hierarchy, class loading, field layout, TIB | `core/src/core/org/jnode/vm/classmgr/` |
 | [[UDP-Datagram-Socket]] | Bridge between `java.net.DatagramSocket` and native UDP stack: socket options, port binding, datagram send/receive | `net/src/net/org/jnode/net/ipv4/udp/UDPDatagramSocketImpl.java`, `net/src/net/util/AbstractDatagramSocketImpl.java` |
 | [[UDP-Protocol]] | UDP datagram protocol, port bindings, checksum handling | `net/src/net/org/jnode/net/ipv4/udp/` |
 | [[Unboxed-Types]] | Address, Word, Offset, Extent for high-performance low-level code | `core/src/vmmagic/org/vmmagic/unboxed/` |
 | [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
-| [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
-| [[VM-Unsafe]] | Direct memory access, hardware I/O, VM introspection without JNI | `core/src/core/org/jnode/vm/Unsafe.java`, `core/src/core/org/jnode/vm/x86/UnsafeX86.java` |
-| [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
-| [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
-| [[VmType-Hierarchy]] | VmType class hierarchy (VmClassType, VmArrayClass, VmPrimitiveClass), type state machine, TIB construction | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
-| [[VM-Classloader]] | JVM classloader implementation with plugin delegation | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/` |
-| [[VMProcessClassLoader]] | Classloader for VM processes, process isolation via classloader hierarchy | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` |
+| [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
+| [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
+| [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VirtualDevices]] | Software-only devices not backed by hardware, virtual block devices, testing devices | `core/src/driver/org/jnode/driver/virtual/` |
+| [[VM-Classloader]] | JVM classloader implementation with plugin delegation | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/` |
+| [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
+| [[VM-Unsafe]] | Direct memory access, hardware I/O, VM introspection without JNI | `core/src/core/org/jnode/vm/Unsafe.java`, `core/src/core/org/jnode/vm/x86/UnsafeX86.java` |
+| [[VMProcessClassLoader]] | Classloader for VM processes, process isolation via classloader hierarchy | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` |
+| [[VmType-Hierarchy]] | VmType class hierarchy (VmClassType, VmArrayClass, VmPrimitiveClass), type state machine, TIB construction | `core/src/core/org/jnode/vm/classmgr/` |
 | [[vtable]] | Virtual method table, TIB slot assignment, override vs. append rules | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[Yieldpoint]] | Compiler-injected checkpoint triggering `INT 0x30`, cooperative scheduling mechanism | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/vm-ints.asm` |
-| [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
-| [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
-
 ## Concepts → Pages
 
 | Concept | Defined In | Related |
