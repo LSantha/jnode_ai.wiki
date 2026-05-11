@@ -54,6 +54,7 @@
 | [[ISO9660]] | CD-ROM filesystem standard, volume descriptors, directory structure | `fs/src/fs/org/jnode/fs/iso9660/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
+| [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
 | [[JNAsm-Dual-Assembler]] | Dual assembler: text listing + binary output via proxy factory, NASM compatibility | `builder/src/builder/org/jnode/jnasm/util/X86DualAssemblerFactory.java` |
 | [[JNAsm-Instruction-Encoding]] | Instruction encoding: emit methods, addressing modes, ModRM, operand size | `builder/src/builder/org/jnode/jnasm/assembler/x86/`, `core/src/core/org/jnode/assembler/x86/` |
@@ -194,7 +195,7 @@
 | **IDEDisk-Driver** | [[IDEDisk-Driver]] | [[Block-Device-Layer]], [[Driver-Framework]], [[Filesystem-Layer]] |
 | | **Input Drivers** | [[Input-Drivers]] | [[Driver-Framework]], [[GUI-AWT]], [[Bus-Drivers]] |
 | | Keyboard | [[Input-Drivers]] | [[GUI-AWT]] |
-| | Keyboard layout | [[Input-Drivers]] | [[Driver-Framework]] |
+| | Keyboard layout | [[Keyboard-Layouts]] | [[Driver-Framework]], [[Input-Drivers]] |
 | | **Mouse Protocol Handlers** | [[Mouse-Protocol-Handlers]] | [[Input-Drivers]], [[Driver-Framework]] |
 | | Mouse | [[Input-Drivers]] | [[GUI-AWT]] |
 | | Mouse protocol | [[Mouse-Protocol-Handlers]] | [[Driver-Framework]] |
@@ -329,7 +330,7 @@
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
 | `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]], [[DeviceToDriverMapper]] |
-| `core/src/driver/org/jnode/driver/input/` | [[Input-Drivers]], [[Driver-Framework]] |
+| `core/src/driver/org/jnode/driver/input/l10n/` | [[Keyboard-Layouts]], [[Input-Drivers]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/bus/pci/` | [[Bus-Drivers]], [[PCI-Capability-Structure]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/virtual/` | [[VirtualDevices]], [[Driver-Framework]] |
