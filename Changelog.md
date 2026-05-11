@@ -4,6 +4,8 @@
 
 ## 2026-05-11
 
+- **Updated FSEntry-Cache index entry** — Added FSEntry-Cache to Concepts → Pages section in `index.md` (FSEntry-Cache and FSEntry cache entries) for proper cross-reference. Related Manager classes identified: FileHandleManager, FileSystemManager, FileSystemTypeManager, FileSystemMounter, FileSystemPlugin.
+
 - **Added Thinlet spoke page** — Created `Thinlet.md` documenting JNode's Thinlet GUI framework integration: XML markup UI definition via `parse()`, widget tree model backed by `Hashtable` properties, type-specific layout engine (`doLayout()`) for desktop/panel/dialog/combobox/textfield/textarea/tabbedpane/list/table/tree/menubar/spinbox/slider/progressbar/splitpane, custom AWT `Graphics` rendering (`paintRect`, `paintArrow`, `paintScroll`, `paintField`), central event dispatching (`processEvent()`) with timer thread for repeat events/tooltips, 9-color scheme, grid-bag layout with weight distribution, and action handler reflection pattern. Updated `index.md` (Pages table, Concepts → Pages with Thinlet entry, Source Path → Pages with thinlet/ path, Task Routing with Thinlet GUI development route), `Glossary.md` (added Thinlet entry), and linked from [[GUI-AWT]] and [[AWT-Peer-Implementation]].
 
 ## 2026-05-10

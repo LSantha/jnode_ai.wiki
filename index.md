@@ -146,6 +146,8 @@
 | FAT12 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT16 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT32 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
+| **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FileHandle-Implementation]] |
+| FSEntry cache | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **Field Offset Calculation** | [[Field-Offset-Calculation]] | [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
 | Field offset | [[Field-Offset-Calculation]] | [[Object-Layout]] |
 | block bitmap | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
