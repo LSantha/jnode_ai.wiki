@@ -166,6 +166,7 @@ public interface HardwareCursorAPI extends DeviceAPI {
 ## Related Pages
 
 - [[GUI-AWT]] — The overall GUI subsystem and AWT implementation
+- [[JNode-Graphics2D]] — Graphics2D implementations bridging AWT to Surface
 - [[Driver-Framework]] — How video drivers are registered and bound to devices
 - [[Device-Manager]] — Device discovery and API registration
 - [[Resource-Management]] — How video RAM is allocated via ResourceManager

@@ -87,3 +87,4 @@ TTFTextRenderer.render()
 - [[GUI-AWT]] — Parent GUI system
 - [[AWT-Peer-Implementation]] — Font peer integration
 - [[Video-Driver-Architecture]] — Surface rendering target
+- [[JNode-Graphics2D]] — Graphics2D implementations that route text through FontManager

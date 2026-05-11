@@ -162,6 +162,7 @@ This ensures AWT operations execute on the Event Dispatch Thread (EDT) while han
 - [[GUI-AWT]] — High-level GUI and AWT overview
 - [[Font-Rendering]] — TrueType and BDF font rendering system.
 - [[Video-Driver-Architecture]] — Framebuffer and Surface abstraction
+- [[JNode-Graphics2D]] — Graphics2D implementations (JNodeSurfaceGraphics2D, JNodeGraphics2D)
 - [[Driver-Framework]] — How drivers are registered and loaded
 - [[Plugin-System]] — How the AWT plugin is loaded at boot
 - [[Architecture]] — Overall system structure

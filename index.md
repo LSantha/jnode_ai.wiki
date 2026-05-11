@@ -60,6 +60,7 @@
 | [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly | `net/src/net/org/jnode/net/ipv4/` |
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
+| [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), double buffering, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
 | [[InitialNaming-Service-Registry]] | Type-keyed singleton service registry, bind/lookup pattern, listener notifications | `core/src/core/org/jnode/naming/` |
 | [[ISO9660]] | CD-ROM filesystem standard, volume descriptors, directory structure | `fs/src/fs/org/jnode/fs/iso9660/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
@@ -205,6 +206,8 @@
 | BDF (Bitmap Distribution Format) | [[Font-Rendering]] | [[GUI-AWT]] |
 | TrueType | [[Font-Rendering]] | [[GUI-AWT]] |
 | **GDB Debugging Support** | [[GDB-Debugging-Support]] | [[Architecture]], [[Testing]], [[Core-Thread-Scheduling]] |
+| **JNode Graphics2D** | [[JNode-Graphics2D]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[Font-Rendering]] |
+| double buffering | [[JNode-Graphics2D]] | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | **FileSystemType** | [[FileSystemType]] | [[VFS-Layer]], [[Filesystem-Layer]], [[Plugin-System]] |
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
@@ -247,6 +250,7 @@
 | Addressing mode | [[JNAsm-Instruction-Encoding]] | [[JNasm-Assembler]] |
 | **JNAsm Dual Assembler** | [[JNAsm-Dual-Assembler]] | [[JNasm-Assembler]], [[JNAsm-Instruction-Encoding]], [[Build-System]] |
 | **Instruction encoding** | [[JNAsm-Instruction-Encoding]] | [[JNasm-Assembler]], [[Build-System]], [[Assembly-Files]] |
+| **JNode Graphics2D** | [[JNode-Graphics2D]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[Font-Rendering]] |
 | **L1 Compiler** | [[L1-Compiler]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
@@ -396,7 +400,8 @@
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `gui/src/awt/org/jnode/awt/font/` | [[Font-Rendering]], [[GUI-AWT]] |
 | `gui/src/font/` | [[Font-Rendering]] |
-| `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[JNode-Graphics2D]] |
+| `gui/src/awt/org/jnode/awt/util/` | [[JNode-Graphics2D]], [[GUI-AWT]] |
 | `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]], [[DesktopFrame]] |
 | `gui/src/desktop/` | [[DesktopFrame]] |
 | `gui/src/thinlet/` | [[Thinlet]] |
@@ -480,12 +485,12 @@
 | Optimizing interface calls in JIT | [[CompiledIMT]], [[IMT]], [[JIT-Compilers]], [[TIB]] |
 | Debugging a boot crash | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[Assembly-Files]], [[Architecture]], [[Boot-Log]] |
 | Using in-kernel debugger | [[GDB-Debugging-Support]], [[Architecture]], [[Core-Thread-Scheduling]], [[Testing]] |
-| Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
+| Debugging AWT/GUI rendering | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]], [[JNode-Graphics2D]] |
 | Debugging memory issues | [[Memory-Management]], [[MMTk-Bindings]], [[Paging-Implementation]], [[Unboxed-Types-and-VM-Magic]], [[VM-Magic]], [[VM-Unsafe]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Architecture]] |
 | GC development | [[MMTk-Bindings]], [[MarkSweep-GC]], [[Memory-Management]], [[Boot-Sequence]] |
 | Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
 | Performance profiling (JIT) | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
-| Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]] |
+| Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]], [[JNode-Graphics2D]] |
 | Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[Field-Offset-Calculation]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging exception handling issues | [[Exception-Handler-Table]], [[Exceptions-Implementation]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Yieldpoint]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
