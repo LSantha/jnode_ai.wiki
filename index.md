@@ -65,6 +65,7 @@
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
+| [[Mouse-Protocol-Handlers]] | PS/2 mouse protocol handlers, packet decoding, PointerEvent generation | `core/src/driver/org/jnode/driver/input/` |
 | [[MarkSweep-GC]] | Mark-sweep garbage collector via MMTk, GC phases, object colors | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/`, `core/src/core/org/jnode/vm/memmgr/def/` |
 | [[MMTk-Bindings]] | MMTk VM interface, Plan/Space bindings, GC strategies | `core/src/mmtk-vm/` |
 | [[Network Device Plugin]] | Plugin interface for network device drivers, NetPlugin lifecycle, device abstraction | `net/src/net/org/jnode/net/service/` |
@@ -194,8 +195,9 @@
 | | **Input Drivers** | [[Input-Drivers]] | [[Driver-Framework]], [[GUI-AWT]], [[Bus-Drivers]] |
 | | Keyboard | [[Input-Drivers]] | [[GUI-AWT]] |
 | | Keyboard layout | [[Input-Drivers]] | [[Driver-Framework]] |
+| | **Mouse Protocol Handlers** | [[Mouse-Protocol-Handlers]] | [[Input-Drivers]], [[Driver-Framework]] |
 | | Mouse | [[Input-Drivers]] | [[GUI-AWT]] |
-| | Mouse protocol | [[Input-Drivers]] | [[Driver-Framework]] |
+| | Mouse protocol | [[Mouse-Protocol-Handlers]] | [[Driver-Framework]] |
 | | InitialNaming | [[InitialNaming-Service-Registry]] | [[Architecture]], [[Plugin-System]], [[Boot-Sequence]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | LinkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
