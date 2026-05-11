@@ -173,7 +173,7 @@
 | Classlib | [[Build-System]] | [[Architecture]] |
 | **Class Library Integration** | [[Class-Library-Integration]] | [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
 | CompiledIMT | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |
-| Core-Thread-Scheduling | [[Core-Thread-Scheduling]] | [[Architecture]], [[VM-Magic]] |
+| CoreThreadScheduling | [[Core-Thread-Scheduling]] | [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]], [[Architecture]] |
 | **DNS Resolver** | [[DNS-Resolver]] | [[Network-Stack]], [[NetAPI-Implementation]], [[IPv4-Protocol]] |
 | DNS | [[DNS-Resolver]] | [[Network-Stack]] |
 | **Yieldpoint** | [[Yieldpoint]] | [[Core-Thread-Scheduling]], [[JIT-Compilers]], [[Assembly-Files]] |
@@ -436,7 +436,7 @@
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
 | Adding new bus type | [[Bus-Drivers]], [[Driver-Framework]], [[Device-Manager]] |
 | Resource allocation | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
-| Debugging thread issues | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]], [[VM-Magic]], [[LoadStatics-Annotation]] |
+| Debugging thread issues | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]], [[VM-Magic]], [[LoadStatics-Annotation]], [[Interrupt-Handling]], [[Architecture]] |
 | Understanding thread scheduling | [[Core-Thread-Scheduling]], [[TSI]], [[Yieldpoint]], [[Thread-Scheduling]] |
 | Understanding isolate internals | [[Isolate-Implementation]], [[IsolateThread]], [[LoadStatics-Annotation]], [[Memory-Management]] |
 | Adding new thread state | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Thread-Scheduling]] |

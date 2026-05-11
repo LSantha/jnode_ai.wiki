@@ -20,6 +20,7 @@
 | **block group** | A partition of the ext2 filesystem containing a superblock copy, group descriptor table, block bitmap, inode bitmap, inode table, and free data blocks. JNode's implementation is in `GroupDescriptor.java`. See [[Ext2-Ext3-Filesystem]]. |
 | **Catalog (HFS+)** | The B-Tree file storing all file and directory records on an HFS+ volume. Keys are (parent CNID + Unicode name) pairs; leaf records are `CatalogFolder`, `CatalogFile`, or `CatalogThread` entries. JNode's implementation is `org.jnode.fs.hfsplus.catalog.Catalog`. See [[HFS+-Filesystem]]. |
 | **CNID (Catalog Node ID)** | The numeric identifier for each file and directory in HFS+. The root directory is CNID 2; CNID 1 is the parent-of-root. Used as the parent key in catalog lookups. See [[HFS+-Filesystem]]. |
+| **CoreThreadScheduling** | JNode's hybrid preemptive/cooperative thread scheduler. Combines compiler-injected yieldpoints (`INT 0x30`) for cooperative switching with timer interrupts for preemptive time-slicing. Managed by `VmScheduler` per `VmProcessor`, uses TSI flags to coordinate switch conditions. See [[Core-Thread-Scheduling]]. |
 | **Descriptor** | An XML file in `<subproject>/descriptors/` that defines a plugin's identity, dependencies, exports, and extensions. |
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
