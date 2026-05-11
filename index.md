@@ -67,6 +67,7 @@
 | [[Network-Layers]] | Protocol layering: LinkLayer, NetworkLayer, TransportLayer, SocketBuffer | `net/src/net/org/jnode/net/` |
 | [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
+| [[NFS2-Client]] | NFSv2 client implementation using ONC/RPC, mount protocol, XDR encoding | `net/src/net/org/jnode/net/nfs/nfs2/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
@@ -190,6 +191,7 @@
 | LinkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
 | **Network-Layers** | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]], [[ARP]], [[Driver-Framework]] |
 | **NetAPI-Implementation** | [[NetAPI-Implementation]] | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
+| **NFS2-Client** | [[NFS2-Client]] | [[Network-Stack]], [[VFS-Layer]], [[Filesystem-Layer]] |
 | NetworkLayerManager | [[NetAPI-Implementation]] | [[Network-Stack]], [[Network-Layers]] |
 | Resource-Management | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | IsolateThread | [[Isolate-Implementation]] | [[Architecture]], [[Boot-Sequence]] |
@@ -349,6 +351,7 @@
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/tcp/` | [[TCP-Protocol]], [[TCP-Socket-Impl]], [[Sockets-Implementation]] |
 | `net/src/net/org/jnode/net/ipv4/udp/` | [[UDP-Protocol]], [[Network-Stack]], [[Network-Layers]] |
+| `net/src/net/org/jnode/net/nfs/nfs2/` | [[NFS2-Client]], [[Network-Stack]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]], [[Shell-Syntax]] |
 
 ## Task Routing
@@ -373,6 +376,8 @@
 | TCP connection debugging | [[TCP-Protocol]], [[TCP-Socket-Impl]], [[Sockets-Implementation]], [[Network-Stack]] |
 | UDP socket debugging | [[UDP-Datagram-Socket]], [[UDP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
 | Network performance tuning | [[TCP-Protocol]], [[UDP-Protocol]], [[Network-Stack]] |
+| Network filesystem debugging | [[NFS2-Client]], [[Network-Stack]], [[Network-Layers]] |
+| Adding a remote filesystem driver | [[NFS2-Client]], [[VFS-Layer]], [[Filesystem-Layer]], [[Network-Layers]], [[Plugin-System]] |
 | Adding a new shell command | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
 | Shell development | [[Shell-Commands]], [[Shell-Syntax]], [[Syntax]], [[Plugin-System]] |
 | Command parsing | [[Shell-Syntax]], [[Syntax]], [[Shell-Commands]] |
