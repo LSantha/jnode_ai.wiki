@@ -34,6 +34,7 @@
 | [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
 | [[DeviceToDriverMapper]] | Strategy pattern for mapping devices to drivers during discovery | `core/src/driver/org/jnode/driver/DeviceToDriverMapper.java`, `core/src/driver/org/jnode/driver/bus/pci/PCIDeviceToDriverMapper.java` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
+| [[Ethernet-Driver]] | Ethernet network driver with MAC address handling | `net/src/net/org/jnode/net/ethernet/`, `net/src/driver/org/jnode/driver/net/ethernet/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[Font-Rendering]] | TrueType and BDF font rendering, FontManager, GlyphRenderer | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
 | [[Exception-Handler-Table]] | Bytecode exception table to native handlers, stack unwinding | `core/src/core/org/jnode/vm/classmgr/` |
@@ -130,6 +131,7 @@
 | Address (unboxed) | [[Unboxed-Types]] | [[VM-Magic]], [[JIT-Compilers]] |
 | **ARP** | [[ARP]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | ARP cache | [[ARP]] | [[Network-Stack]] |
+| MAC address | [[Ethernet-Driver]] | [[Network-Stack]], [[ARP]] |
 | MAC resolution | [[ARP]] | [[Network-Stack]] |
 | **Unboxed-Types** | [[Unboxed-Types]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **Unboxed-Types-and-VM-Magic** | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
@@ -157,6 +159,7 @@
 | DMAResource | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
 | DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
 | Exception handler table | [[Exception-Handler-Table]] | [[JIT-Compilers]], [[Architecture]] |
+| **Ethernet Driver** | [[Ethernet-Driver]] | [[Network-Stack]], [[Network-Layers]], [[Driver-Framework]] |
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
 | **File handle** | [[FileHandle-Implementation]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **FAT-Filesystem** | [[FAT-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
@@ -379,6 +382,8 @@
 | `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Layer-Manager]], [[Network-Stack]], [[ARP]], [[DNS-Resolver]], [[NetPermission]] |
 | `net/src/net/org/jnode/net/service/` | [[NetAPI-Implementation]], [[Network-Layer-Manager]], [[Network Device Plugin]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
+| `net/src/net/org/jnode/net/ethernet/` | [[Ethernet-Driver]], [[Network-Stack]], [[Network-Layers]] |
+| `net/src/driver/org/jnode/driver/net/ethernet/` | [[Ethernet-Driver]], [[Network Device Plugin]], [[Driver-Framework]] |
 | `net/src/net/org/jnode/net/ipv4/tcp/` | [[TCP-Protocol]], [[TCP-Socket-Impl]], [[Sockets-Implementation]] |
 | `net/src/net/org/jnode/net/ipv4/udp/` | [[UDP-Protocol]], [[Network-Stack]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/nfs/nfs2/` | [[NFS2-Client]], [[Network-Stack]] |
@@ -398,7 +403,7 @@
 | Boot issues related to partitions | [[Partition-Tables]], [[Boot-Sequence]], [[BlockDeviceLayer]] |
 | Adding a network protocol | [[Network-Layers]], [[Network-Layer-Manager]], [[Network-Stack]], [[ARP]], [[Sockets-Implementation]], [[Plugin-System]] |
 | Network device enumeration | [[NetAPI-Implementation]], [[Network-Stack]], [[Network-Layers]], [[Driver-Framework]] |
-| Adding a network device driver | [[Network Device Plugin]], [[Network-Stack]], [[Driver-Framework]], [[DeviceManager]], [[Plugin-System]] |
+| Adding a network device driver | [[Ethernet-Driver]], [[Network Device Plugin]], [[Network-Stack]], [[Driver-Framework]], [[DeviceManager]], [[Plugin-System]] |
 | Network plugin development | [[Network Device Plugin]], [[Plugin-System]], [[Network-Layers]], [[NetAPI-Implementation]] |
 | Application networking (java.net) | [[NetAPI-Implementation]], [[Sockets-Implementation]], [[Network-Stack]] |
 | Network debugging | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]], [[TCP-Protocol]], [[UDP-Protocol]], [[ARP]], [[DNS-Resolver]] |
