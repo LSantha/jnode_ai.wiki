@@ -102,3 +102,4 @@ IOResource io = rm.claimIOResource(owner, startPort, length);
 *   [[Plugin-System]] — How drivers are loaded and registered via descriptors.
 *   [[Memory-Management]] — How drivers access memory via `MemoryResource`.
 *   [[Code-Conventions]] — Conventions for managing resources (always `try...finally`).
+*   [[DriverPermission]] — Security permission class for driver resource access.
