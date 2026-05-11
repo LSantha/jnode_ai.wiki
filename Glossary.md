@@ -5,6 +5,7 @@
 | Term | Definition |
 |------|-----------|
 | **BDF (Bitmap Distribution Format)** | A text-based bitmap font format used by JNode's BDF renderer. BDF files are parsed by the JavaCC-generated `BDFParser` (`gui/src/font/org/jnode/font/bdf/`), producing `BDFFontContainer` with `BDFGlyph` entries. Supports multiple bit depths (1-8 bpp) via pixel unpacking in `BDFGlyph.decode()`. See [[Font-Rendering]]. |
+| **Thinlet** | A lightweight, pure-Java GUI toolkit for JNode (`gui/src/thinlet/thinlet/Thinlet.java`). UIs are defined declaratively via XML markup parsed at runtime, and all widgets are rendered directly onto an AWT Container using custom `Graphics` painting — no native peers. See [[Thinlet]]. |
 | **TrueType** | A scalable outline font format supported by JNode via `TTFFontData` and its table parsers (`cmap`, `glyf`, `head`, `hhea`, `hmtx`, `loca`, etc.) in `gui/src/awt/org/jnode/awt/font/truetype/`. Glyphs are anti-aliased via summed-area table rendering in `GlyphRenderer`. See [[Font-Rendering]]. |
 | **Device-to-driver mapping** | The process of matching a discovered device to a suitable driver via the `DeviceToDriverMapper` strategy pattern. Mappers are registered via the `org.jnode.driver.mappers` extension point, sorted by match level, and the first mapper that returns a non-null driver wins. See [[DeviceToDriverMapper]]. |
 | **DMA channel** | One of 8 x86 DMA controller channels (0-3: 8-bit, 4: cascade, 5-7: 16-bit) managed by `DMAPlugin` for direct memory access transfers. Channel 4 is reserved for cascading. See [[Resource-Management]]. |

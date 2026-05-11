@@ -85,6 +85,7 @@
 | [[TCP-Protocol]] | TCP state machine, connection lifecycle, reliable data transfer | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[TCP-Socket-Impl]] | Bridge between `java.net.SocketImpl` and native TCP stack, lazy streams, socket options | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[Testing]] | JUnit tests, boot testing, QEMU | `*/src/test/` |
+| [[Thinlet]] | Lightweight pure-Java GUI toolkit with XML markup UI definition, custom AWT rendering | `gui/src/thinlet/` |
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[TSI]] | Thread Switch Indicator, atomic state flags for thread switching | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm` |
 | [[Thread-Scheduling]] | Preemptive/cooperative scheduling, @Uninterruptible, TSI | `core/src/core/org/jnode/vm/scheduler/` |
@@ -252,6 +253,7 @@
 | TIBBuilder | [[TIB]] | [[vtable]], [[Type-System-Internals]] |
 | TIBLayout | [[TIB]] | [[Object-Layout]] |
 | TransportLayer | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]] |
+| **Thinlet** | [[Thinlet]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
 | **VM Unsafe** | [[VM-Unsafe]] | [[VM-Magic]], [[Unboxed-Types]], [[JIT-Compilers]], [[Resource-Management]] |
 | **VirtualDevices** | [[VirtualDevices]] | [[Driver-Framework]], [[DeviceManager]], [[BlockDeviceLayer]] |
 | Virtual device | [[VirtualDevices]] | [[Driver-Framework]] |
@@ -336,6 +338,7 @@
 | `gui/src/font/` | [[Font-Rendering]] |
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
 | `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]] |
+| `gui/src/thinlet/` | [[Thinlet]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Stack]], [[ARP]] |
@@ -387,6 +390,7 @@
 | DMA driver development | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[PCI-Capability-Structure]], [[Bus-Drivers]], [[Interrupt-Handling]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
+| Thinlet GUI development | [[Thinlet]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Plugin-Dependency-Checker]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
 | Adding or modifying a font renderer | [[Font-Rendering]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |

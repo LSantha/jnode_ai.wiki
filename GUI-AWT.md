@@ -43,7 +43,7 @@ JNode supports multiple presentation layers:
 
 *   **TextScreen:** A raw 80x25 VGA text mode interface. Used during early boot and for the raw console.
 *   **Swing Console:** A graphical terminal emulator that draws text onto the graphical framebuffer, allowing for higher resolutions and custom fonts while presenting a traditional CLI.
-*   **Thinlet:** A lightweight GUI framework supported by JNode for simple desktop applications.
+*   **[[Thinlet]]:** A lightweight GUI framework supported by JNode for simple desktop applications.
 
 ## Related Pages
 

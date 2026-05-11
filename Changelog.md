@@ -2,6 +2,10 @@
 
 > Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
 
+## 2026-05-11
+
+- **Added Thinlet spoke page** — Created `Thinlet.md` documenting JNode's Thinlet GUI framework integration: XML markup UI definition via `parse()`, widget tree model backed by `Hashtable` properties, type-specific layout engine (`doLayout()`) for desktop/panel/dialog/combobox/textfield/textarea/tabbedpane/list/table/tree/menubar/spinbox/slider/progressbar/splitpane, custom AWT `Graphics` rendering (`paintRect`, `paintArrow`, `paintScroll`, `paintField`), central event dispatching (`processEvent()`) with timer thread for repeat events/tooltips, 9-color scheme, grid-bag layout with weight distribution, and action handler reflection pattern. Updated `index.md` (Pages table, Concepts → Pages with Thinlet entry, Source Path → Pages with thinlet/ path, Task Routing with Thinlet GUI development route), `Glossary.md` (added Thinlet entry), and linked from [[GUI-AWT]] and [[AWT-Peer-Implementation]].
+
 ## 2026-05-10
 
 - **Added Font-Rendering spoke page** — Created `Font-Rendering.md` documenting JNode's dual font rendering system: TrueType (TTF) via `TTFFontData`, `GlyphRenderer` with summed-area anti-aliasing, and BDF via JavaCC-generated `BDFParser`; the plugin-based `DefaultFontManager` with `FontProvider` discovery; key classes (`BDFFontContainer`, `BDFGlyph`, `BDFMetrics`, `TTFFont`, `TTFTextRenderer`, `TTFInput`, `CMapTable`, `GlyphTable`); rendering pipelines with code flow diagrams; and gotchas (BDF priority default, dual glyph abstractions, hardcoded 128px master height, no hinting). Updated `index.md` (Pages table, Concepts → Pages with Font-Rendering/Font provider/BDF/TrueType entries, Source Path → Pages with font/ and awt/font/ paths, Task Routing with font renderer development route), `Glossary.md` (added BDF and TrueType entries), and linked from [[GUI-AWT]] and [[AWT-Peer-Implementation]].
