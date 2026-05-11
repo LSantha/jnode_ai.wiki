@@ -141,6 +141,7 @@
 | DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
 | Exception handler table | [[Exception-Handler-Table]] | [[JIT-Compilers]], [[Architecture]] |
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
+| **File handle** | [[FileHandle-Implementation]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **FAT-Filesystem** | [[FAT-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
 | FAT12 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT16 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
