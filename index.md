@@ -28,6 +28,7 @@
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
+| [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
 | [[DNS-Resolver]] | DNS resolver for hostname-to-address lookups, DHCP integration | `net/src/net/org/jnode/net/`, `net/src/net/org/jnode/net/ipv4/util/` |
 | [[DeviceManager]] | Central registry for devices, drivers, and their bindings | `core/src/driver/org/jnode/driver/DeviceManager.java`, `core/src/driver/org/jnode/driver/AbstractDeviceManager.java`, `core/src/driver/org/jnode/driver/DefaultDeviceManager.java` |
 | [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
@@ -143,6 +144,7 @@
 | Boot log | [[Boot-Log]] | [[Boot-Sequence]], [[InitialNaming-Service-Registry]], [[Architecture]] |
 | **Builder-Packager** | [[Builder-Packager]] | [[Build-System]], [[Plugin-System]], [[Boot-CD-ROM-Builder]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
+| **DeviceAlreadyConnectedException** | [[DeviceAlreadyConnectedException]] | [[Driver-Framework]], [[DriverException]] |
 | **DeviceManager** | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | Device-Manager | [[DeviceManager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | **DeviceAPI** | [[DeviceAPI]] | [[Driver-Framework]], [[Architecture]], [[DeviceManager]] |
@@ -337,7 +339,7 @@
 | `core/src/classlib/org/jnode/annotation/LoadStatics.java` | [[LoadStatics-Annotation]], [[VM-Magic]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]] |
-| `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]], [[DeviceToDriverMapper]] |
+| `core/src/driver/` | [[Driver-Framework]], [[DeviceManager]], [[DeviceAPI]], [[DeviceToDriverMapper]], [[DeviceAlreadyConnectedException]] |
 | `core/src/driver/org/jnode/driver/input/l10n/` | [[Keyboard-Layouts]], [[Input-Drivers]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/bus/pci/` | [[Bus-Drivers]], [[PCI-Capability-Structure]], [[Driver-Framework]] |
