@@ -77,6 +77,7 @@
 | [[Plugin-System]] | Descriptors, extensions, classloaders, lifecycle | `org/jnode/plugin/`, `*/descriptors/*.xml` |
 | [[RamDisk-Driver]] | Virtual block device using RAM as backing store, testing, initrd | `fs/src/driver/org/jnode/driver/block/ramdisk/` |
 | [[Plugin-Dependency-Checker]] | Ant task validating plugin dependencies against bytecode | `builder/src/builder/org/jnode/build/dependencies/` |
+| [[Plugin-Documentation-Task]] | Ant task generating HTML documentation for JNode plugins | `builder/src/builder/org/jnode/build/documentation/` |
 | [[Plugin-Descriptor-Schema]] | XML schema for plugin descriptors | `*/descriptors/*.xml` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
@@ -243,6 +244,7 @@
 | **PIO** | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
 | **Plugin** | [[Plugin-System]] | [[Architecture]], [[Build-System]] |
 | **Plugin Dependency Checker** | [[Plugin-Dependency-Checker]] | [[Build-System]], [[Plugin-System]] |
+| **Plugin Documentation Task** | [[Plugin-Documentation-Task]] | [[Build-System]], [[Plugin-System]] |
 | PluginClassLoader | [[Plugin-System]] | [[Architecture]] |
 | PluginManager | [[Plugin-System]] | [[Boot-Sequence]] |
 | PluginRegistry | [[Plugin-System]] | [[Boot-Sequence]], [[Build-System]] |
@@ -290,7 +292,7 @@
 | `all/build-x86.xml` | [[Boot-CD-ROM-Builder]], [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
-| `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]] |
+| `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]], [[Plugin-Documentation-Task]] |
 | `builder/src/builder/org/jnode/build/packager/` | [[Builder-Packager]], [[Plugin-System]] |
 | `builder/src/builder/org/jnode/jnasm/assembler/` | [[JNasm-Instruction-Encoding]], [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler]], [[JNasm-Assembler-Design]] |
@@ -412,7 +414,7 @@
 | Debugging hardware resource conflicts | [[Resource-Management]], [[PCI-Capability-Structure]], [[Bus-Drivers]], [[Interrupt-Handling]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Thinlet GUI development | [[Thinlet]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
-| Adding or modifying a plugin | [[Plugin-System]], [[Plugin-Dependency-Checker]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
+| Adding or modifying a plugin | [[Plugin-System]], [[Plugin-Dependency-Checker]], [[Plugin-Documentation-Task]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
 | Adding or modifying a font renderer | [[Font-Rendering]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
 | Bus enumeration debugging | [[Bus-Drivers]], [[Device-Manager]], [[Driver-Framework]] |
 | Adding new bus type | [[Bus-Drivers]], [[Driver-Framework]], [[Device-Manager]] |
