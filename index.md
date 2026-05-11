@@ -32,6 +32,7 @@
 | [[DNS-Resolver]] | DNS resolver for hostname-to-address lookups, DHCP integration | `net/src/net/org/jnode/net/`, `net/src/net/org/jnode/net/ipv4/util/` |
 | [[DeviceManager]] | Central registry for devices, drivers, and their bindings | `core/src/driver/org/jnode/driver/DeviceManager.java`, `core/src/driver/org/jnode/driver/AbstractDeviceManager.java`, `core/src/driver/org/jnode/driver/DefaultDeviceManager.java` |
 | [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
+| [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/` |
 | [[DeviceToDriverMapper]] | Strategy pattern for mapping devices to drivers during discovery | `core/src/driver/org/jnode/driver/DeviceToDriverMapper.java`, `core/src/driver/org/jnode/driver/bus/pci/PCIDeviceToDriverMapper.java` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
 | [[Ethernet-Driver]] | Ethernet network driver with MAC address handling | `net/src/net/org/jnode/net/ethernet/`, `net/src/driver/org/jnode/driver/net/ethernet/` |
@@ -157,7 +158,10 @@
 | Mapper match level | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]] |
 | DMA channel | [[Resource-Management]] | [[Resource-Management]], [[Driver-Framework]] |
 | DMAResource | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
-| DesktopFrame | [[AWT-Peer-Implementation]] | [[GUI-AWT]] |
+| **DesktopFrame** | [[DesktopFrame]] | [[GUI-AWT]], [[AWT-Peer-Implementation]] |
+| ControlBar | [[DesktopFrame]] | [[GUI-AWT]] |
+| ApplicationBar | [[DesktopFrame]] | [[GUI-AWT]] |
+| WindowBar | [[DesktopFrame]] | [[GUI-AWT]] |
 | Exception handler table | [[Exception-Handler-Table]] | [[JIT-Compilers]], [[Architecture]] |
 | **Ethernet Driver** | [[Ethernet-Driver]] | [[Network-Stack]], [[Network-Layers]], [[Driver-Framework]] |
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
@@ -374,7 +378,8 @@
 | `gui/src/awt/org/jnode/awt/font/` | [[Font-Rendering]], [[GUI-AWT]] |
 | `gui/src/font/` | [[Font-Rendering]] |
 | `gui/src/awt/org/jnode/awt/` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
-| `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]] |
+| `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]], [[DesktopFrame]] |
+| `gui/src/desktop/` | [[DesktopFrame]] |
 | `gui/src/thinlet/` | [[Thinlet]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
@@ -434,7 +439,10 @@
 | IRQ handler development | [[Resource-Management]], [[Interrupt-Handling]], [[Driver-Framework]] |
 | DMA driver development | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[PCI-Capability-Structure]], [[Bus-Drivers]], [[Interrupt-Handling]] |
-| GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
+| GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]], [[DesktopFrame]] |
+| Window management | [[DesktopFrame]], [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| Application launching | [[DesktopFrame]], [[Plugin-System]], [[GUI-AWT]] |
+| Desktop UI customization | [[DesktopFrame]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | Thinlet GUI development | [[Thinlet]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
 | Adding or modifying a plugin | [[Plugin-System]], [[Plugin-Dependency-Checker]], [[Plugin-Documentation-Task]], [[Plugin-Descriptor-Schema]], [[Build-System]] |
 | Adding or modifying a font renderer | [[Font-Rendering]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
