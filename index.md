@@ -15,6 +15,7 @@
 | [[BlockDeviceLayer]] | Block device abstraction: API hierarchy, alignment wrappers, partition mapping | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration | `all/build-x86.xml`, `builder/lib/` |
 | [[Boot-Log]] | Logging subsystem for boot messages before full logging | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/vm/BootLogImpl.java` |
+| [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
 | [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO creation | `all/build.xml`, `builder/src/`, `build.sh` |
@@ -149,6 +150,7 @@
 | BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
 | **Boot-CD-ROM-Builder** | [[Boot-CD-ROM-Builder]] | [[Build-System]], [[Boot-Sequence]], [[ISO9660]] |
 | Boot log | [[Boot-Log]] | [[Boot-Sequence]], [[InitialNaming-Service-Registry]], [[Architecture]] |
+| **CardBus** | [[CardBus]] | [[Bus-Drivers]], [[Driver-Framework]] |
 | **Builder-Packager** | [[Builder-Packager]] | [[Build-System]], [[Plugin-System]], [[Boot-CD-ROM-Builder]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
 | **DeviceAlreadyConnectedException** | [[DeviceAlreadyConnectedException]] | [[Driver-Framework]], [[DriverException]] |
@@ -372,6 +374,7 @@
 | `core/src/driver/org/jnode/driver/input/l10n/` | [[Keyboard-Layouts]], [[Input-Drivers]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/bus/pci/` | [[Bus-Drivers]], [[PCI-Capability-Structure]], [[Driver-Framework]] |
+| `core/src/driver/org/jnode/driver/bus/pcmcia/` | [[CardBus]], [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/bus/smbus/` | [[SMBus-DIMM]], [[Bus-Drivers]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/virtual/` | [[VirtualDevices]], [[Driver-Framework]] |
 | `core/src/driver/org/jnode/driver/serial/` | [[Serial-Port-Driver]], [[Driver-Framework]] |
