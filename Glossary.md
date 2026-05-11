@@ -30,6 +30,7 @@
 | **Exception handler table** | JNode's compiled representation of bytecode try-catch blocks. For interpreted code, handlers use bytecode PC offsets (`VmInterpretedExceptionHandler`); for compiled code, they use native addresses (`VmCompiledExceptionHandler`). The `VmCompiledCode.eTable` array drives stack unwinding via `VmSystem.findThrowableHandler()`. See [[Exception-Handler-Table]]. |
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |
+| **ExFAT** | Extended File Allocation Table. A Microsoft filesystem for flash storage that removes FAT32's 4GB file size limit and supports volumes larger than 2TB. JNode's read-only implementation is in `fs/src/fs/org/jnode/fs/exfat/`. See [[ExFAT-Filesystem]]. |
 | **extent** | A contiguous range of data blocks stored in an inode's extent tree (`ExtentHeader`/`Extent`), used by ext4 to map file logical blocks to physical blocks more efficiently than indirect addressing. JNode's implementation is in `INode.java` under the `EXT4_INODE_EXTENTS_FLAG` flag. See [[Ext2-Ext3-Filesystem]]. |
 | **FAT12** | The 12-bit File Allocation Table variant, used on floppies and small media (up to 4KB clusters, ~16MB capacity). See [[FAT-Filesystem]]. |
 | **FAT16** | The 16-bit File Allocation Table variant, used on media up to 2GB with 32KB clusters. See [[FAT-Filesystem]]. |

@@ -42,6 +42,7 @@
 | [[Exception-Handler-Table]] | Bytecode exception table to native handlers, stack unwinding | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
+| [[ExFAT-Filesystem]] | ExFAT filesystem for flash drives with large file support | `fs/src/fs/org/jnode/fs/exfat/` |
 | [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
@@ -173,6 +174,7 @@
 | Exception handler table | [[Exception-Handler-Table]] | [[JIT-Compilers]], [[Architecture]] |
 | **Ethernet Driver** | [[Ethernet-Driver]] | [[Network-Stack]], [[Network-Layers]], [[Driver-Framework]] |
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
+| **ExFAT Filesystem** | [[ExFAT-Filesystem]] | [[Filesystem-Layer]], [[VFS-Layer]] |
 | **File handle** | [[FileHandle-Implementation]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **FAT-Filesystem** | [[FAT-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
 | FAT12 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
@@ -396,6 +398,7 @@
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/exfat/` | [[ExFAT-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/fat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/hfsplus/` | [[HFS+-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ntfs/` | [[NTFS-Filesystem]], [[Filesystem-Layer]] |
