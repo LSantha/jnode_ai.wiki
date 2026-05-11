@@ -62,3 +62,4 @@ To make standard Java networking work seamlessly on top of this custom stack, JN
 *   [[Code-Conventions]] — Important rules regarding resource handling (`MemoryResource` and IRQs) in network drivers.
 *   [[ARP]] — IPv4-to-MAC address resolution with cache management.
 *   [[DNS-Resolver]] — DNS hostname resolution with DHCP integration and dnsjava library.
+*   [[NetPermission]] — Security permission class for DHCP and BOOTP operations.

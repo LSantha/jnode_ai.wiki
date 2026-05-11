@@ -176,3 +176,4 @@ Layers are loaded dynamically via the plugin extension point system, allowing ne
 - [[Network-Layers]] - Protocol layering and SocketBuffer
 - [[IPv4-Protocol]] - IPv4 packet processing
 - [[Driver-Framework]] - Device management and API pattern
+- [[NetPermission]] - Security permission for network operations (DHCP, BOOTP)

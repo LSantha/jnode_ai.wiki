@@ -73,6 +73,7 @@
 | [[Network-Layer-Manager]] | Central registry for network protocol layers, packet routing by protocol ID | `net/src/net/org/jnode/net/NetworkLayerManager.java`, `net/src/net/org/jnode/net/service/DefaultNetworkLayerManager.java` |
 | [[Network-Layers]] | Protocol layering: LinkLayer, NetworkLayer, TransportLayer, SocketBuffer | `net/src/net/org/jnode/net/` |
 | [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
+| [[NetPermission]] | Security permission class for network operations (DHCP, BOOTP) | `net/src/net/org/jnode/net/NetPermission.java` |
 | [[Network-Stack]] | Protocols, sockets, network device drivers | `net/src/net/`, `net/src/driver/` |
 | [[NFS2-Client]] | NFSv2 client implementation using ONC/RPC, mount protocol, XDR encoding | `net/src/net/org/jnode/net/nfs/nfs2/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
@@ -236,6 +237,7 @@
 | NetworkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
 | **Network Device Plugin** | [[Network Device Plugin]] | [[Network-Stack]], [[Plugin-System]], [[Driver-Framework]] |
 | NetworkLayerManager | [[Network-Layer-Manager]] | [[Network-Stack]], [[Plugin-System]] |
+| **NetPermission** | [[NetPermission]] | [[Network-Stack]], [[NetAPI-Implementation]] |
 | Object layout | [[Object-Layout]] | [[Memory-Management]], [[JIT-Compilers]] |
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Paging | [[Paging-Implementation]] | [[Memory-Management]], [[Boot-Sequence]] |
@@ -365,7 +367,7 @@
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/util/` | [[DNS-Resolver]], [[IPv4-Protocol]] |
-| `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Layer-Manager]], [[Network-Stack]], [[ARP]], [[DNS-Resolver]] |
+| `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Layer-Manager]], [[Network-Stack]], [[ARP]], [[DNS-Resolver]], [[NetPermission]] |
 | `net/src/net/org/jnode/net/service/` | [[NetAPI-Implementation]], [[Network-Layer-Manager]], [[Network Device Plugin]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/tcp/` | [[TCP-Protocol]], [[TCP-Socket-Impl]], [[Sockets-Implementation]] |
