@@ -402,6 +402,7 @@
 | `fs/src/driver/org/jnode/driver/block/ide/` | [[IDEDisk-Driver]], [[Block-Device-Layer]] |
 | `fs/src/driver/org/jnode/driver/block/scsi/` | [[SCSI-Driver]], [[Block-Device-Layer]] |
 | `fs/src/driver/org/jnode/driver/bus/scsi/` | [[SCSI-Driver]], [[Driver-Framework]] |
+| `fs/src/driver/org/jnode/driver/block/partition/` | [[Partition-Tables]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | `fs/src/partitions/org/jnode/partitions/` | [[Partition-Tables]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/def/` | [[FileHandle-Implementation]], [[FSEntry-Cache]], [[VFS-Layer]] |
