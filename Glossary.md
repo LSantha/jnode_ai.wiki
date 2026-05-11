@@ -18,6 +18,8 @@
 | **Classlib** | The GNU Classpath / OpenJDK standard library JAR (`all/lib/classlib.jar`), downloaded during the build. Provides `java.*` and `javax.*` classes. |
 | **block bitmap** | A per-block-group bitmap stored in a single block, where each bit marks whether the corresponding data block is allocated or free. JNode's implementation is in `BlockBitmap.java`. See [[Ext2-Ext3-Filesystem]]. |
 | **block group** | A partition of the ext2 filesystem containing a superblock copy, group descriptor table, block bitmap, inode bitmap, inode table, and free data blocks. JNode's implementation is in `GroupDescriptor.java`. See [[Ext2-Ext3-Filesystem]]. |
+| **Catalog (HFS+)** | The B-Tree file storing all file and directory records on an HFS+ volume. Keys are (parent CNID + Unicode name) pairs; leaf records are `CatalogFolder`, `CatalogFile`, or `CatalogThread` entries. JNode's implementation is `org.jnode.fs.hfsplus.catalog.Catalog`. See [[HFS+-Filesystem]]. |
+| **CNID (Catalog Node ID)** | The numeric identifier for each file and directory in HFS+. The root directory is CNID 2; CNID 1 is the parent-of-root. Used as the parent key in catalog lookups. See [[HFS+-Filesystem]]. |
 | **Descriptor** | An XML file in `<subproject>/descriptors/` that defines a plugin's identity, dependencies, exports, and extensions. |
 | **Extension** | A contribution by one plugin to another plugin's extension point. Declared via `<extension>` in the descriptor XML. |
 | **Extension point** | A named hook declared by a plugin where other plugins can register extensions. Declared via `<extension-point>` in the descriptor XML. |

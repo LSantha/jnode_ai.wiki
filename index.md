@@ -46,6 +46,7 @@
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
+| [[HFS+-Filesystem]] | HFS+ (MacOS) implementation: volume header, catalog B-Tree, extent overflow, hard links | `fs/src/fs/org/jnode/fs/hfsplus/` |
 | [[IDEDisk-Driver]] | ATA/IDE disk driver with PIO and DMA, LBA addressing, partition detection | `fs/src/driver/org/jnode/driver/block/ide/` |
 | [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly | `net/src/net/org/jnode/net/ipv4/` |
@@ -182,6 +183,7 @@
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
+| **HFS+-Filesystem** | [[HFS+-Filesystem]] | [[Filesystem-Layer]], [[VFS-Layer]], [[Block-Device-Layer]] |
 | **ISO9660** | [[ISO9660]] | [[Boot-CD-ROM-Builder]], [[Filesystem-Layer]] |
 | **Input Drivers** | [[Input-Drivers]] | [[Driver-Framework]], [[GUI-AWT]], [[Bus-Drivers]] |
 | Isolate | [[Isolate-Implementation]] | [[Architecture]], [[Memory-Management]] |
@@ -356,6 +358,7 @@
 | `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/fat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/hfsplus/` | [[HFS+-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
 | `fs/src/fs/org/jnode/fs/FileSystemType.java` | [[FileSystemType]], [[VFS-Layer]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
@@ -380,7 +383,7 @@
 
 | If your task involves... | Read these pages |
 |--------------------------|-----------------|
-| Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]], [[FileSystemType]] |
+| Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[HFS+-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]], [[FileSystemType]] |
 | Working with file handles | [[FileHandle-Implementation]], [[VFS-Layer]], [[Filesystem-Layer]] |
 | Optimizing filesystem performance | [[FSEntry-Cache]], [[VFS-Layer]], [[Filesystem-Layer]], [[BlockDeviceLayer]] |
 | Adding a block device driver | [[BlockDeviceLayer]], [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
