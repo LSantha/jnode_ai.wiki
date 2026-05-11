@@ -107,6 +107,7 @@
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[SMBus-DIMM]] | SMBus driver for accessing DIMM SPD data | `core/src/driver/org/jnode/driver/bus/smbus/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
+| [[Socket-Buffer]] | Buffer for network packet data with read/write pointers, header management | `net/src/net/org/jnode/net/SocketBuffer.java` |
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[TCP-Protocol]] | TCP state machine, connection lifecycle, reliable data transfer | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[TCP-Socket-Impl]] | Bridge between `java.net.SocketImpl` and native TCP stack, lazy streams, socket options | `net/src/net/org/jnode/net/ipv4/tcp/` |
@@ -299,6 +300,7 @@
 | **SMBus** | [[SMBus-DIMM]] | [[Bus-Drivers]], [[Driver-Framework]] |
 | SPD | [[SMBus-DIMM]] | [[Memory-Management]], [[SMBus-DIMM]] |
 | Sockets-Implementation | [[Sockets-Implementation]] | [[Network-Stack]], [[Driver-Framework]] |
+| **Socket Buffer** | [[Socket-Buffer]] | [[Network-Stack]], [[Network-Layers]], [[TCP-Protocol]], [[UDP-Protocol]] |
 | **Serial Port Driver** | [[Serial-Port-Driver]] | [[Driver-Framework]], [[DeviceManager]], [[Resource-Management]] |
 | **SCSI Command** | [[SCSI-Driver]] | [[Block-Device-Layer]], [[Driver-Framework]] |
 | **TCP Socket Impl** | [[TCP-Socket-Impl]] | [[Sockets-Implementation]], [[TCP-Protocol]], [[Network-Stack]] |
@@ -423,7 +425,8 @@
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/util/` | [[DNS-Resolver]], [[IPv4-Protocol]] |
-| `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Layer-Manager]], [[Network-Stack]], [[ARP]], [[DNS-Resolver]], [[NetPermission]] |
+| `net/src/net/org/jnode/net/` | [[Network-Layers]], [[Network-Layer-Manager]], [[Network-Stack]], [[ARP]], [[DNS-Resolver]], [[NetPermission]], [[Socket-Buffer]] |
+| `net/src/net/org/jnode/net/SocketBuffer.java` | [[Socket-Buffer]], [[Network-Stack]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/service/` | [[NetAPI-Implementation]], [[Network-Layer-Manager]], [[Network Device Plugin]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/arp/` | [[ARP]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ethernet/` | [[Ethernet-Driver]], [[Network-Stack]], [[Network-Layers]] |
@@ -454,6 +457,7 @@
 | DNS lookup failures | [[DNS-Resolver]], [[NetAPI-Implementation]], [[Network-Stack]] |
 | Routing issues | [[IPv4-Protocol]], [[Network-Stack]], [[Network-Layers]] |
 | Packet processing | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
+| Network buffer debugging | [[Socket-Buffer]], [[Network-Stack]], [[Network-Layers]], [[TCP-Protocol]], [[UDP-Protocol]] |
 | TCP connection debugging | [[TCP-Protocol]], [[TCP-Socket-Impl]], [[Sockets-Implementation]], [[Network-Stack]] |
 | UDP socket debugging | [[UDP-Datagram-Socket]], [[UDP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
 | Network performance tuning | [[TCP-Protocol]], [[UDP-Protocol]], [[Network-Stack]] |
