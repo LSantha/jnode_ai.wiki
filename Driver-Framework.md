@@ -105,7 +105,8 @@ IOResource io = rm.claimIOResource(owner, startPort, length);
 
 ## Related Pages
 
-*   [[Plugin-System]] — How drivers are loaded and registered via descriptors.
-*   [[Memory-Management]] — How drivers access memory via `MemoryResource`.
-*   [[Code-Conventions]] — Conventions for managing resources (always `try...finally`).
-*   [[DriverPermission]] — Security permission class for driver resource access.
+* [[Plugin-System]] — How drivers are loaded and registered via descriptors.
+* [[Memory-Management]] — How drivers access memory via `MemoryResource`.
+* [[DMA]] — x86 ISA DMA controller abstraction for hardware-initiated transfers
+* [[Code-Conventions]] — Conventions for managing resources (always `try...finally`).
+* [[DriverPermission]] — Security permission class for driver resource access.

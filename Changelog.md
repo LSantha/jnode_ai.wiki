@@ -2,6 +2,9 @@
 
 > Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
 
+## 2026-05-13
+- **Added DMA spoke page** — Created `DMA.md` documenting JNode's x86 ISA DMA controller abstraction: three-layer architecture (Driver → DMAResource/DMAManager interfaces → DMAPlugin → DMA hardware), channel allocation lifecycle, physical address programming (24-bit page+address for channels 0-3 vs word-mode for 5-7), DMA memory allocation strategy (MEMMODE_ALLOC_DMA from bottom of RAM), transfer setup/enable/IRQ flow, x86 register map, and gotchas (channel 4 permanent cascade reservation, likely getLength()/setAddress() bug for channels 5-7, MEMMODE_ALLOC_DMA requirement, no auto-init support, package-private DMA class, @MagicPermission requirement). Updated `index.md` (Pages table, Concepts → Pages with DMA/DMAManager/DMAResource entries, Source Path → Pages with system/x86/ and system/resource/DMA paths, Task Routing with DMA driver development route), `Glossary.md` (updated DMA channel and DMAResource entries to point to [[DMA]]), and linked from [[Driver-Framework]], [[Resource-Management]].
+
 ## 2026-05-11
 - **Added CardBus.md page** — Added PCMCIA CardBus support documentation, updated index.md (Pages, Concepts → Pages, Source Path → Pages) and Glossary.md
 - **Updated DeviceException and DriverException** — Updated index.md (Concepts → Pages) and Glossary.md with DeviceException and DriverException

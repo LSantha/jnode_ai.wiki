@@ -155,6 +155,7 @@ IOResource io = rm.claimIOResource(owner, startPort, length);
 ## Related Pages
 
 - [[Driver-Framework]] — Parent hub page for device driver architecture
+- [[DMA]] — Dedicated spoke page for x86 DMA controller internals, channel allocation, and transfer setup
 - [[Interrupt-Handling]] — How hardware IRQs are dispatched through the IDT, PIC/APIC to handlers
 - [[Bus-Drivers]] — PCI and USB bus drivers that allocate IRQ/IO/DMA resources
 - [[Architecture]] — System overview and subsystem interactions

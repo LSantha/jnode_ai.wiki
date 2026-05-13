@@ -28,6 +28,7 @@
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid | `core/src/core/org/jnode/vm/scheduler/` |
 | [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/` |
+| [[DMA]] | x86 ISA DMA controller abstraction, channel allocation, transfer setup, memory constraints | `core/src/core/org/jnode/system/x86/DMA*.java`, `core/src/core/org/jnode/system/resource/DMA*.java` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
 | [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
@@ -168,8 +169,10 @@
 | **DeviceToDriverMapper** | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
 | **DeviceFinder** | [[DeviceFinder]] | [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]], [[Bus-Drivers]] |
 | Mapper match level | [[DeviceToDriverMapper]] | [[DeviceManager]], [[Driver-Framework]] |
-| DMA channel | [[Resource-Management]] | [[Resource-Management]], [[Driver-Framework]] |
-| DMAResource | [[Resource-Management]] | [[Driver-Framework]], [[Architecture]] |
+| DMA | [[DMA]] | [[Resource-Management]], [[Driver-Framework]], [[Interrupt-Handling]] |
+| DMA channel | [[DMA]] | [[Resource-Management]], [[Driver-Framework]] |
+| DMAManager | [[DMA]] | [[Resource-Management]], [[InitialNaming-Service-Registry]], [[Plugin-System]] |
+| DMAResource | [[DMA]] | [[Resource-Management]], [[Driver-Framework]] |
 | **DesktopFrame** | [[DesktopFrame]] | [[GUI-AWT]], [[AWT-Peer-Implementation]] |
 | ControlBar | [[DesktopFrame]] | [[GUI-AWT]] |
 | ApplicationBar | [[DesktopFrame]] | [[GUI-AWT]] |
@@ -360,8 +363,8 @@
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[InitialNaming-Service-Registry]] |
 | `core/src/core/org/jnode/debugger/` | [[GDB-Debugging-Support]], [[Architecture]] |
 | `core/src/core/org/jnode/plugin/` | [[Plugin-System]] |
-| `core/src/core/org/jnode/system/resource/` | [[Resource-Management]], [[Driver-Framework]], [[Architecture]] |
-| `core/src/core/org/jnode/system/x86/` | [[Resource-Management]], [[Architecture]] |
+| `core/src/core/org/jnode/system/resource/` | [[Resource-Management]], [[DMA]], [[Driver-Framework]], [[Architecture]] |
+| `core/src/core/org/jnode/system/x86/` | [[Resource-Management]], [[DMA]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Resource-Management]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` | [[VMProcessClassLoader]], [[Architecture]] |
@@ -485,7 +488,7 @@
 | Deferred driver initialization | [[DeviceManagerListener]], [[DeviceManager]], [[Driver-Framework]], [[Plugin-System]] |
 | Resource allocation | [[Resource-Management]], [[DeviceManager]], [[Interrupt-Handling]] |
 | IRQ handler development | [[Resource-Management]], [[Interrupt-Handling]], [[Driver-Framework]] |
-| DMA driver development | [[Resource-Management]], [[Bus-Drivers]], [[Device-Manager]] |
+| DMA driver development | [[DMA]], [[Resource-Management]], [[Driver-Framework]], [[Interrupt-Handling]] |
 | Debugging hardware resource conflicts | [[Resource-Management]], [[PCI-Capability-Structure]], [[Bus-Drivers]], [[Interrupt-Handling]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]], [[DesktopFrame]] |
 | Window management | [[DesktopFrame]], [[AWT-Peer-Implementation]], [[GUI-AWT]] |
