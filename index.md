@@ -319,9 +319,6 @@
 | **TIB** | [[TIB]] | [[JIT-Compilers]], [[Memory-Management]], [[Type-System-Internals]], [[Object-Layout]], [[vtable]], [[IMT]] |
 | TIBBuilder | [[TIB]] | [[vtable]], [[Type-System-Internals]] |
 | TIBLayout | [[TIB]] | [[Object-Layout]] |
-| **TIB** | [[TIB]] | [[JIT-Compilers]], [[Memory-Management]], [[Type-System-Internals]], [[Object-Layout]], [[vtable]], [[IMT]] |
-| TIBBuilder | [[TIB]] | [[vtable]], [[Type-System-Internals]] |
-| TIBLayout | [[TIB]] | [[Object-Layout]] |
 | TransportLayer | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | **Thinlet** | [[Thinlet]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
 | **VMMagic-Annotations** | [[VMMagic-Annotations]] | [[VM-Magic]], [[Code-Conventions]], [[Core-Thread-Scheduling]] |

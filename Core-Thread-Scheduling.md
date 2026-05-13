@@ -113,6 +113,9 @@ The `@Uninterruptible` interface (from `org.vmmagic.pragma`) is the primary mech
 - **`@Uninterruptible` is an interface, not an annotation**: The `org.vmmagic.pragma.Uninterruptible` is a marker interface. The compiler recognizes it and skips yieldpoint injection. This is distinct from `org.jnode.annotation.Uninterruptible`, which is a source-level annotation for documentation.
 - **Thread state is not a lock**: Setting a thread to `YIELDING` or `SUSPENDED` does not prevent a timer interrupt from setting `TSI_SWITCH_NEEDED`. The actual switch is deferred until `reschedule()` is called.
 - **`yieldPoint()` is not a method call**: The assembly code `INT 0x30` is a software interrupt. The handler runs in kernel context before returning to Java. `Unsafe.yieldPoint()` is a native stub that triggers this interrupt.
+- **Yieldpoint conditional placement**: Compiler inserts yieldpoints at method entries, loop headers, and back-edges. Conditional yieldpoints appear every ~1000 loop iterations to balance overhead vs responsiveness.
+- **FPU/XMM lazy save/restore**: Floating-point state is saved/restored lazily to reduce context-switch overhead for threads that don't use the FPU.
+- **Stack overflow detection**: Limited slots (256) before stack boundary; overflow handling requires careful assembly-level checks in `vm-ints.asm`. |
 
 ## Related Pages
 
