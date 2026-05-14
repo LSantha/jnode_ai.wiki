@@ -100,4 +100,4 @@ When a handle is closed:
 
 - [[VFS-Layer]] — Parent hub for virtual filesystem
 - [[Filesystem-Layer]] — Related filesystem driver documentation
-- [[BlockDeviceLayer]] — Block device layer that provides underlying I/O
+- [[Block-Device-Layer]] — Block device layer that provides underlying I/O

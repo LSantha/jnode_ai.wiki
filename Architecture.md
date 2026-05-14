@@ -103,4 +103,4 @@ The `org.jnode.vm.facade` package provides interfaces (`Vm`, `VmArchitecture`, `
 - [[Memory-Management]] — GC, paging, address spaces
 - [[VM-Magic]] — Annotations that break normal Java rules
 - [[Object-Layout]] — Internal representation of Java objects in memory
-- [[Thread-Scheduling]] — Thread states, preemptive/cooperative scheduling, @Uninterruptible
+- [[Core-Thread-Scheduling]] — Thread states, preemptive/cooperative scheduling, @Uninterruptible

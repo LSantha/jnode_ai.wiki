@@ -80,6 +80,6 @@ TSI is tightly coupled with the yieldpoint mechanism. When JIT-compiled code rea
 
 - [[Core-Thread-Scheduling]] - Parent concept covering the full scheduler
 - [[Yieldpoint]] - Compiler-injected checkpoints that trigger TSI checks
-- [[Thread-Scheduling]] - Overview of thread scheduling
+- [[Core-Thread-Scheduling]] - Overview of thread scheduling
 - [[Interrupt-Handling]] - Where TSI manipulation occurs during IRQ handling
 - [[VmProcessor]] - Processor abstraction containing TSI field

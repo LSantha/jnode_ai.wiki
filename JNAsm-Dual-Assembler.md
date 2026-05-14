@@ -116,7 +116,7 @@ if (verboseAsm) {
 
 ## Related Pages
 
-- [[JNasm-Assembler]] - JNode's custom x86 assembler architecture and two-pass assembly
+- [[JNasm-Assembler-Design]] - JNode's custom x86 assembler architecture and two-pass assembly
 - [[JNAsm-Instruction-Encoding]] - Instruction encoding details (emit methods, addressing modes)
 - [[Build-System]] - How JNasm integrates into the Ant build pipeline
 - [[Assembly-Files]] - Kernel assembly files assembled during boot image build

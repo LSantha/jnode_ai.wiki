@@ -207,7 +207,7 @@ The actual ModR/M byte encoding is handled by `X86Assembler.writeADD()` and simi
 
 ## Related Pages
 
-- [[JNasm-Assembler]] - JNasm overview, preprocessing, two-pass architecture, and build integration
+- [[JNasm-Assembler-Design]] - JNasm overview, preprocessing, two-pass architecture, and build integration
 - [[JNasm-Assembler-Design]] - Design notes on instruction encoding and addressing modes
 - [[Build-System]] - How BootImageBuilder invokes JNasm during boot image construction
 - [[Assembly-Files]] - The `.asm` source files that JNasm assembles (kernel.asm, vm.asm, etc.)

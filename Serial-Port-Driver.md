@@ -84,7 +84,7 @@ Both read and write use busy-wait loops polling the line status register (LSR).
 ## Related Pages
 
 - [[Driver-Framework]] - Base driver architecture
-- [[DeviceManager]] - Device registration and lifecycle
+- [[Device-Manager]] - Device registration and lifecycle
 - [[DeviceAPI]] - Device API pattern
 - [[Resource-Management]] - I/O port allocation
 - [[Input-Drivers]] - Related input device drivers

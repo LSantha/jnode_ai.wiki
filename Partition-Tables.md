@@ -124,7 +124,7 @@ This enables recursive partition traversal - useful for extended MBR partitions 
 
 ## Related Pages
 
-- [[BlockDeviceLayer]] - Block device abstraction, partition mapping
+- [[Block-Device-Layer]] - Block device abstraction, partition mapping
 - [[Filesystem-Layer]] - Filesystem drivers, partition tables integration
 - [[VFS-Layer]] - Virtual filesystem, mount mechanism
 - [[IDEDisk-Driver]] - ATA/IDE disk driver, partition detection

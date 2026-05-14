@@ -71,6 +71,6 @@ The exception provides four constructors for flexibility:
 ## Related Pages
 
 - [[Driver-Framework]] — Parent framework containing device and driver lifecycle management
-- [[DeviceManager]] — Central registry managing device-driver bindings
+- [[Device-Manager]] — Central registry managing device-driver bindings
 - [[DeviceAPI]] — Interface pattern for device functionality exposure
 - [[DriverException]] — Parent exception class for all driver-related errors

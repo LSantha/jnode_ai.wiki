@@ -91,8 +91,8 @@ VirtualDevices participate fully in the device framework:
 
 ## Related Pages
 
-- [[DeviceManager]] - Central device registry where virtual devices are registered
-- [[BlockDeviceLayer]] - Block device abstraction; virtual block devices like RAM disks use this
+- [[Device-Manager]] - Central device registry where virtual devices are registered
+- [[Block-Device-Layer]] - Block device abstraction; virtual block devices like RAM disks use this
 - [[Filesystem-Layer]] - Filesystems access virtual block devices through the block layer
 - [[Driver-Framework]] - Overview of the device and driver architecture
 - [[DeviceAPI]] - Interface-based device API pattern used by virtual devices

@@ -63,5 +63,5 @@ public void setPreferredListener(KeyboardListener l) {
 - [[Driver-Framework]]
 - [[Input-Drivers]]
 - [[NetPermission]] — Similar permission class for network operations
-- [[DeviceManager]] — Central registry for devices and drivers
+- [[Device-Manager]] — Central registry for devices and drivers
 - [[Plugin-System]] — Plugin lifecycle and security model

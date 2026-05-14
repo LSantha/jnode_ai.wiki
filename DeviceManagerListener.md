@@ -127,7 +127,7 @@ Both listener types share the same 100ms warning threshold in `AbstractDeviceMan
 
 ## Related Pages
 
-- [[DeviceManager]] — The manager this listener attaches to, including event dispatch details.
+- [[Device-Manager]] — The manager this listener attaches to, including event dispatch details.
 - [[Driver-Framework]] — The broader driver subsystem where this observer pattern lives.
 - [[DeviceListener]] — Lower-level listener for device start/stop events (different scope).
 - [[Plugin-System]] — How device finders trigger the registration events observed by this listener.

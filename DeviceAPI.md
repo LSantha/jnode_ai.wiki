@@ -125,7 +125,7 @@ implements IDEDeviceAPI<IBMPartitionTableEntry>, IDEConstants
 
 ## Related Pages
 
-- [[DeviceManager]] — Central registry that coordinates devices and drivers
+- [[Device-Manager]] — Central registry that coordinates devices and drivers
 - [[Driver-Framework]] — Parent subsystem containing the DeviceAPI pattern
 - [[Device-Manager]] — Related documentation (note: DeviceAPI is mentioned here)
 - [[Block-Device-Layer]] — Block device APIs that extend DeviceAPI

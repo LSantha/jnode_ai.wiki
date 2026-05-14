@@ -61,6 +61,6 @@ manages the CardBus bus. This is described in [[Bus-Drivers]].
 
 - [[Bus-Drivers]] — PCMCIA/CardBus, PCI, USB, SMBus bus drivers
 - [[Driver-Framework]] — Driver framework overview
-- [[DeviceManager]] — Device registration and driver binding
+- [[Device-Manager]] — Device registration and driver binding
 - [[Resource-Management]] — Hardware resource allocation
 - [[PCI-Capability-Structure]] — PCI capabilities on the bridge device

@@ -113,6 +113,6 @@ Unsafe.getInitJarStart()/getInitJarEnd()   // Embedded plugin JAR
 - [[VM-Magic]] - Parent framework containing Unsafe, VmMagic, and magic annotations
 - [[Code-Conventions]] - `@MagicPermission` usage guidelines
 - [[Memory-Management]] - How Unsafe fits into the memory subsystem
-- [[Unboxed-Types]] - Address, Word, Offset types used by Unsafe APIs
+- [[Unboxed-Types-and-VM-Magic]] - Address, Word, Offset types used by Unsafe APIs
 - [[JIT-Compilers]] - How MagicHelper generates code for Unsafe calls
 - [[Resource-Management]] - Port I/O used by drivers

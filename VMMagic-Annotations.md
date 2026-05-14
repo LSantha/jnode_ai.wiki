@@ -146,7 +146,7 @@ public static Address getObjectAddress(Object obj) {
 
 - [[VM-Magic]] — Hub page for all magic mechanisms
 - [[Code-Conventions]] — When to use these annotations
-- [[Thread-Scheduling]] — How @Uninterruptible affects scheduling
+- [[Core-Thread-Scheduling]] — How @Uninterruptible affects scheduling
 - [[Core-Thread-Scheduling]] — TSI coordination with @Uninterruptible
 - [[LoadStatics-Annotation]] — Detailed LoadStatics coverage
 - [[VM-Unsafe]] — Unsafe API requiring @MagicPermission

@@ -112,7 +112,7 @@ This separation allows finders to be generic (enumerating hardware) while mapper
 
 ## Related Pages
 
-- [[DeviceManager]] — Central registry that coordinates finders and mappers
+- [[Device-Manager]] — Central registry that coordinates finders and mappers
 - [[DeviceToDriverMapper]] — Strategy pattern for matching devices to drivers
 - [[Driver-Framework]] — Overall driver architecture
 - [[Bus-Drivers]] — Bus-specific drivers (PCI, USB, etc.)

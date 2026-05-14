@@ -129,7 +129,7 @@ matches(vendorID, deviceID, revision)
 
 ## Related Pages
 
-- [[DeviceManager]] — Central registry that iterates mappers and binds drivers to devices
+- [[Device-Manager]] — Central registry that iterates mappers and binds drivers to devices
 - [[Driver-Framework]] — Overview of the driver subsystem, including DeviceFinder and DeviceAPI
 - [[Bus-Drivers]] — Bus drivers (PCI, USB, etc.) that discover devices for mapper matching
 - [[Plugin-System]] — Extension point mechanism used to register mappers dynamically
