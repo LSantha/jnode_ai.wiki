@@ -83,5 +83,5 @@ For interface dispatch, the IMT slot in the TIB (index 1) points to an `IMTBuild
 - [[vtable]] — Virtual method table within the TIB
 - [[IMT]] — Interface Method Table within the TIB
 - [[Type-System-Internals]] — VmType hierarchy and class loading pipeline
-- [[Virtual-Methods]] — Overview of method dispatch mechanisms
+- [[Virtual-Methods-Dispatch]] — Overview of method dispatch mechanisms
 - [[JIT-Compilers]] — How JIT compilers use TIB data for dispatch

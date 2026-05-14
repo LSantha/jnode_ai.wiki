@@ -132,7 +132,7 @@ The vtable offset is a precomputed constant known at compile time. This allows t
 
 ## Related Pages
 
-- [[Virtual-Methods]] — Overview of virtual method dispatch including IMT and CompiledIMT
+- [[Virtual-Methods-Dispatch]] — Overview of virtual method dispatch including IMT and CompiledIMT
 - [[Object-Layout]] — Object header structure, TIB array layout, and field alignment
 - [[Type-System-Internals]] — VmType hierarchy, class loading, and TIB construction
 - [[JIT-Compilers]] — How vtable offsets are resolved during compilation

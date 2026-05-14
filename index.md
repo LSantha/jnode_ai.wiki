@@ -120,7 +120,6 @@
 | [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
 | [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model | `gui/src/driver/org/jnode/driver/video/` |
-| [[Virtual-Methods]] | vtable, IMT, interface method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VirtualDevices]] | Software-only devices not backed by hardware, virtual block devices, testing devices | `core/src/driver/org/jnode/driver/virtual/` |
 | [[VM-Classloader]] | JVM classloader implementation with plugin delegation | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/` |
@@ -196,7 +195,7 @@
 | superblock | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
 | **Class Library Integration** | [[Class-Library-Integration]] | [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
-| CompiledIMT | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |
+| CompiledIMT | [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |
 | CoreThreadScheduling | [[Core-Thread-Scheduling]] | [[TSI]], [[Yieldpoint]], [[Core-Thread-Scheduling]], [[Architecture]] |
 | **DNS Resolver** | [[DNS-Resolver]] | [[Network-Stack]], [[NetAPI-Implementation]], [[IPv4-Protocol]] |
 | DNS | [[DNS-Resolver]] | [[Network-Stack]] |
@@ -220,7 +219,7 @@
 | Isolate | [[Isolate-Implementation]] | [[Architecture]], [[Memory-Management]] |
 | **IsolateThread** | [[IsolateThread]] | [[Isolate-Implementation]], [[Core-Thread-Scheduling]], [[Memory-Management]] |
 | Interrupt-Handling | [[Interrupt-Handling]] | [[Architecture]], [[Core-Thread-Scheduling]], [[Driver-Framework]] |
-| IMT | [[IMT]], [[Virtual-Methods-Dispatch]] | [[Object-Layout]], [[JIT-Compilers]], [[Virtual-Methods]] |
+| IMT | [[IMT]], [[Virtual-Methods-Dispatch]] | [[Object-Layout]], [[JIT-Compilers]], [[Virtual-Methods-Dispatch]] |
 | **IPv4 Protocol** | [[IPv4-Protocol]] | [[Network-Stack]], [[Network-Layers]], [[TCP-Protocol]], [[UDP-Protocol]], [[ARP]] |
 | IP | [[IPv4-Protocol]] | [[Network-Stack]], [[Network-Layers]] |
 | Fragmentation | [[IPv4-Protocol]] | [[Network-Stack]] |
@@ -362,7 +361,7 @@
 | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/VmProcess.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]], [[Field-Offset-Calculation]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]], [[Field-Offset-Calculation]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]], [[MarkSweep-GC]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
@@ -506,10 +505,10 @@
 | Performance profiling (GC) | [[MMTk-Bindings]], [[Memory-Management]], [[JIT-Compilers]] |
 | Performance profiling (JIT) | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
 | Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]], [[JNode-Graphics2D]] |
-| Debugging method dispatch | [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[Field-Offset-Calculation]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
+| Debugging method dispatch | [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[Field-Offset-Calculation]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging exception handling issues | [[Exception-Handler-Table]], [[Exceptions-Implementation]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Yieldpoint]] |
-| Debugging interface call performance | [[IMT]], [[Virtual-Methods]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
-| Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Virtual-Methods]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
+| Debugging interface call performance | [[IMT]], [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
+| Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
 | Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]] |
 | Understanding VM process isolation | [[VMProcessClassLoader]], [[Isolate-Implementation]], [[Architecture]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[Exception-Handler-Table]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |

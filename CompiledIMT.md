@@ -129,7 +129,7 @@ The CompiledIMT at index 3 may be null if compilation failed or is disabled.
 ## Related Pages
 
 - [[IMT]] — Java-side interface method table with hash collision handling
-- [[Virtual-Methods]] — Overview of method dispatch including vtable, IMT, and CompiledIMT
+- [[Virtual-Methods-Dispatch]] — Overview of method dispatch including vtable, IMT, and CompiledIMT
 - [[TIB]] — Type Information Block containing IMT and CompiledIMT
 - [[JIT-Compilers]] — How compilers generate and use CompiledIMT
 - [[Object-Layout]] — TIB structure and memory layout

@@ -42,7 +42,7 @@ TIB[index] Layout:
   [5..N] vtable (VmInstanceMethod references)
 ```
 
-See [[Object-Layout]] for full TIB structure and [[Virtual-Methods]] for the complete picture.
+See [[Object-Layout]] for full TIB structure and [[Virtual-Methods-Dispatch]] for the complete picture.
 
 ### Hash Table Structure
 
@@ -141,7 +141,7 @@ When an interface method is invoked on an object, the runtime resolves it via:
 
 ## Related Pages
 
-- [[Virtual-Methods]] — Overview of method dispatch including vtable and IMT relationship
+- [[Virtual-Methods-Dispatch]] — Overview of method dispatch including vtable and IMT relationship
 - [[vtable]] — Virtual method table for class inheritance dispatch
 - [[Object-Layout]] — TIB structure and object header layout
 - [[Type-System-Internals]] — VmType hierarchy, class preparation, and TIB construction
