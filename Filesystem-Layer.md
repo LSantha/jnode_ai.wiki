@@ -71,3 +71,4 @@ See [[VFS-Layer]] for a detailed deep dive into JNode's in-memory VFS implementa
 *   [[Driver-Framework]] — How block devices are registered and managed.
 *   [[Plugin-System]] — How filesystem types (`FileSystemType`) are registered via extension points.
 *   [[Architecture]] — How the FS layer fits into the overall OS architecture.
+*   [[FSEntry-Table]] — Per-directory FSEntry data structure used by ext2 and HFS+ filesystems

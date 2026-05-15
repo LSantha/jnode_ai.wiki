@@ -110,3 +110,4 @@ IOResource io = rm.claimIOResource(owner, startPort, length);
 * [[DMA]] — x86 ISA DMA controller abstraction for hardware-initiated transfers
 * [[Code-Conventions]] — Conventions for managing resources (always `try...finally`).
 * [[DriverPermission]] — Security permission class for driver resource access.
+* [[DeviceException-DriverException]] — Exception hierarchy for device and driver errors (DeviceException, DriverException, and subclasses)

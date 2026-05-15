@@ -147,5 +147,6 @@ Build-time configuration file. Key settings include:
 - [[Architecture]] — System overview
 - [[Boot-Sequence]] — What happens after the ISO boots
 - [[Boot-CD-ROM-Builder]] — CD-ROM ISO assembly
+- [[Boot-Floppy-Builder]] — GRUB-bootable FAT disk image creation (BootDiskBuilder)
 - [[Plugin-System]] — How plugin descriptors work at runtime
 - [[Testing]] — Detailed testing guide

@@ -195,6 +195,7 @@ Resolution lazy-loads referenced classes and verifies method/field existence and
 ## Related Pages
 
 - [[Object-Layout]] — Object header structure, TIB embedding
+- [[VM-Class-Manager]] — Distributed class management: VmType, ClassDecoder, VmClassLoader
 - [[Virtual-Methods-Dispatch]] — vtable and IMT dispatch mechanisms
 - [[JIT-Compilers]] — How methods get compiled
 - [[Architecture]] — Type system in the broader system context

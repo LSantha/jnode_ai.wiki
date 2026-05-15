@@ -13,6 +13,7 @@
 | [[BJorne-Arithmetic-Evaluator]] | Arithmetic expression evaluator for shell $((expr)) syntax | `shell/src/shell/org/jnode/shell/bjorne/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration | `all/build-x86.xml`, `builder/lib/` |
+| [[Boot-Floppy-Builder]] | GRUB-bootable FAT disk image creation, BootDiskBuilder subclass, build pipeline | `builder/src/builder/org/jnode/build/BootFloppyBuilder.java`, `builder/src/builder/org/jnode/build/BootDiskBuilder.java` |
 | [[Boot-Log]] | Logging subsystem for boot messages before full logging | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/vm/BootLogImpl.java` |
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Boot-Sequence]] | GRUB → assembly → VM init → plugin startup | `core/src/native/x86/kernel.asm`, `org/jnode/boot/` |
@@ -30,6 +31,7 @@
 | [[DMA]] | x86 ISA DMA controller abstraction, channel allocation, transfer setup, memory constraints | `core/src/core/org/jnode/system/x86/DMA*.java`, `core/src/core/org/jnode/system/resource/DMA*.java` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
+| [[DeviceException-DriverException]] | Exception hierarchy for device and driver framework errors | `core/src/driver/org/jnode/driver/DeviceException.java`, `core/src/driver/org/jnode/driver/DriverException.java` |
 | [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
 | [[DeviceFinder]] | Discovery mechanism for finding devices on buses, plugin-based enumeration | `core/src/driver/org/jnode/driver/DeviceFinder.java`, `core/src/driver/org/jnode/driver/DeviceFinderPlugin.java` |
 | [[DeviceManagerListener]] | Observer interface for device discovery and binding events | `core/src/driver/org/jnode/driver/DeviceManagerListener.java`, `core/src/driver/org/jnode/driver/AbstractDeviceManager.java` |
@@ -49,6 +51,7 @@
 | [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
 | [[Font-Rendering]] | TrueType and BDF font rendering, FontManager, GlyphRenderer | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
+| [[FSEntry-Table]] | Per-directory FSEntry data structure with lazy loading, case sensitivity, free-slot management | `fs/src/fs/org/jnode/fs/spi/FSEntryTable.java`, `fs/src/fs/org/jnode/fs/FSEntryTableIgnoreCase.java` |
 | [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
@@ -123,6 +126,7 @@
 | [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VirtualDevices]] | Software-only devices not backed by hardware, virtual block devices, testing devices | `core/src/driver/org/jnode/driver/virtual/` |
 | [[VM-Classloader]] | JVM classloader implementation with plugin delegation | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/` |
+| [[VM-Class-Manager]] | Distributed class management subsystem: loading, linking, TIB/IMT, statics, pragma flags | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/VmSystemClassLoader.java` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 | [[VMMagic-Annotations]] | @Uninterruptible, @Inline, @MagicPermission, compiler hints, thread guarantees | `core/src/classlib/org/jnode/annotation/` |
 | [[VM-Unsafe]] | Direct memory access, hardware I/O, VM introspection without JNI | `core/src/core/org/jnode/vm/Unsafe.java`, `core/src/core/org/jnode/vm/x86/UnsafeX86.java` |
@@ -153,12 +157,12 @@
 | **CardBus** | [[CardBus]] | [[Bus-Drivers]], [[Driver-Framework]] |
 | **Builder-Packager** | [[Builder-Packager]] | [[Build-System]], [[Plugin-System]], [[Boot-CD-ROM-Builder]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
-| **DeviceAlreadyConnectedException** | [[DeviceAlreadyConnectedException]] | [[Driver-Framework]], [[DriverException]] |
-| **DeviceException** | [[Driver-Framework]] | [[Driver-Framework]] |
+| **DeviceAlreadyConnectedException** | [[DeviceAlreadyConnectedException]] | [[Driver-Framework]], [[DeviceException-DriverException]] |
+| **DeviceException** | [[DeviceException-DriverException]] | [[Driver-Framework]], [[Device-Manager]], [[DeviceAPI]] |
 | **DeviceManager** | [[Device-Manager]] | [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
 | DeviceManagerListener | [[DeviceManagerListener]] | [[Driver-Framework]], [[Device-Manager]] |
 | Device-to-driver mapping | [[DeviceToDriverMapper]] | [[Device-Manager]], [[Driver-Framework]], [[Plugin-System]] |
-| **DriverException** | [[Driver-Framework]] | [[Driver-Framework]] |
+| **DriverException** | [[DeviceException-DriverException]] | [[Driver-Framework]], [[Device-Manager]], [[Resource-Management]] |
 | **DriverPermission** | [[DriverPermission]] | [[Driver-Framework]], [[Security]] |
 | **DeviceToDriverMapper** | [[DeviceToDriverMapper]] | [[Device-Manager]], [[Driver-Framework]], [[Plugin-System]] |
 | **DeviceFinder** | [[DeviceFinder]] | [[Device-Manager]], [[Driver-Framework]], [[Plugin-System]], [[Bus-Drivers]] |
@@ -182,6 +186,8 @@
 | FAT32 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FileHandle-Implementation]] |
 | FSEntry cache | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]] |
+| **FSEntry Table** | [[FSEntry-Table]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FSEntry-Cache]] |
+| FSEntryTableIgnoreCase | [[FSEntry-Table]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **Field Offset Calculation** | [[Field-Offset-Calculation]] | [[Object-Layout]], [[JIT-Compilers]], [[Type-System-Internals]] |
 | Field offset | [[Field-Offset-Calculation]] | [[Object-Layout]] |
 | block bitmap | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
@@ -194,6 +200,8 @@
 | sparse_super | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | superblock | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]] |
 | Classlib | [[Build-System]] | [[Architecture]] |
+| **Class manager (VM)** | [[VM-Class-Manager]] | [[Type-System-Internals]], [[VM-Classloader]], [[VmType-Hierarchy]], [[TIB]], [[IMT]] |
+| ClassDecoder | [[VM-Class-Manager]] | [[VM-Classloader]], [[Type-System-Internals]] |
 | **Class Library Integration** | [[Class-Library-Integration]] | [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
 | CompiledIMT | [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |
 | CoreThreadScheduling | [[Core-Thread-Scheduling]] | [[TSI]], [[Yieldpoint]], [[Core-Thread-Scheduling]], [[Architecture]] |
@@ -320,13 +328,16 @@
 | @Inline | [[VMMagic-Annotations]] | [[VM-Magic]], [[JIT-Compilers]] |
 | @MagicPermission | [[VMMagic-Annotations]] | [[VM-Magic]], [[VM-Unsafe]] |
 | **VM Unsafe** | [[VM-Unsafe]] | [[VM-Magic]], [[VMMagic-Annotations]], [[Unboxed-Types]], [[JIT-Compilers]], [[Resource-Management]] |
+| **VM-Class-Manager** | [[VM-Class-Manager]] | [[Type-System-Internals]], [[VM-Classloader]], [[VmType-Hierarchy]], [[TIB]], [[IMT]], [[Object-Layout]] |
 | **VirtualDevices** | [[VirtualDevices]] | [[Driver-Framework]], [[Device-Manager]], [[Block-Device-Layer]] |
 | Virtual device | [[VirtualDevices]] | [[Driver-Framework]] |
 | RAM disk | [[VirtualDevices]] | [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | **Type-System-Internals** | [[Type-System-Internals]] | [[JIT-Compilers]], [[Object-Layout]], [[Architecture]] |
-| **VmType** | [[VmType-Hierarchy]] | [[JIT-Compilers]], [[Object-Layout]] |
-| VM Classloader | [[VM-Classloader]] | [[Plugin-System]], [[Type-System-Internals]], [[Class-Library-Integration]] |
+| **VmType** | [[VmType-Hierarchy]] | [[JIT-Compilers]], [[Object-Layout]], [[VM-Class-Manager]] |
+| VM Classloader | [[VM-Classloader]] | [[Plugin-System]], [[Type-System-Internals]], [[Class-Library-Integration]], [[VM-Class-Manager]] |
 | VMProcessClassLoader | [[VMProcessClassLoader]] | [[VmClassLoader]], [[Class-Library-Integration]] |
+| SelectorMap | [[VM-Class-Manager]] | [[IMT]], [[Virtual-Methods-Dispatch]], [[VM-Classloader]] |
+| VmTypeState | [[VM-Class-Manager]] | [[VmType-Hierarchy]], [[Type-System-Internals]] |
 | VmProcess | [[VMProcessClassLoader]] | [[Architecture]], [[Isolate-Implementation]] |
 | Process isolation | [[VMProcessClassLoader]] | [[Isolate-Implementation]], [[Architecture]] |
 | **vtable** | [[vtable]], [[Virtual-Methods-Dispatch]] | [[Object-Layout]], [[JIT-Compilers]] |
@@ -341,7 +352,7 @@
 | `all/build-x86.xml` | [[Boot-CD-ROM-Builder]], [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
-| `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]], [[Plugin-Documentation-Task]] |
+| `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]], [[Plugin-Documentation-Task]], [[Boot-Floppy-Builder]] |
 | `builder/src/builder/org/jnode/build/packager/` | [[Builder-Packager]], [[Plugin-System]] |
 | `builder/src/builder/org/jnode/jnasm/assembler/` | [[JNasm-Instruction-Encoding]], [[JNasm-Assembler-Design]] |
 | `builder/src/builder/org/jnode/jnasm/` | [[JNasm-Assembler-Design]] |
@@ -360,8 +371,9 @@
 | `core/src/core/org/jnode/vm/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` | [[VMProcessClassLoader]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/VmProcess.java` | [[VMProcessClassLoader]], [[Architecture]] |
+| `core/src/core/org/jnode/vm/VmSystemClassLoader.java` | [[VM-Class-Manager]], [[VM-Classloader]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
-| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]], [[Field-Offset-Calculation]] |
+| `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]], [[Field-Offset-Calculation]], [[VM-Class-Manager]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]], [[MarkSweep-GC]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
@@ -374,7 +386,7 @@
 | `core/src/classlib/org/jnode/annotation/LoadStatics.java` | [[LoadStatics-Annotation]], [[VM-Magic]] |
 | `core/src/core/org/jnode/vm/scheduler/` | [[Core-Thread-Scheduling]], [[Interrupt-Handling]], [[Architecture]], [[TSI]] |
 | `core/src/core/org/jnode/vm/x86/` | [[Architecture]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Interrupt-Handling]], [[CompiledIMT]] |
-| `core/src/driver/` | [[Driver-Framework]], [[Device-Manager]], [[DeviceAPI]], [[DeviceToDriverMapper]], [[DeviceManagerListener]], [[DeviceAlreadyConnectedException]], [[DriverPermission]], [[DeviceFinder]] |
+| `core/src/driver/` | [[Driver-Framework]], [[Device-Manager]], [[DeviceAPI]], [[DeviceToDriverMapper]], [[DeviceManagerListener]], [[DeviceAlreadyConnectedException]], [[DeviceException-DriverException]], [[DriverPermission]], [[DeviceFinder]] |
 | `core/src/driver/org/jnode/driver/finder/` | [[DeviceFinder]], [[Driver-Framework]], [[Device-Manager]] |
 | `core/src/driver/org/jnode/driver/input/l10n/` | [[Keyboard-Layouts]], [[Input-Drivers]] |
 | `core/src/driver/org/jnode/driver/bus/` | [[Bus-Drivers]], [[Driver-Framework]] |
@@ -400,7 +412,7 @@
 | `fs/src/partitions/org/jnode/partitions/` | [[Partition-Tables]], [[Filesystem-Layer]], [[Block-Device-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/def/` | [[FileHandle-Implementation]], [[FSEntry-Cache]], [[VFS-Layer]] |
-| `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]], [[FSEntry-Table]] |
 | `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/exfat/` | [[ExFAT-Filesystem]], [[Filesystem-Layer]] |
@@ -438,7 +450,7 @@
 |--------------------------|-----------------|
 | Adding a filesystem driver | [[Filesystem-Layer]], [[Ext2-Ext3-Filesystem]], [[FAT-Filesystem]], [[HFS+-Filesystem]], [[NTFS-Filesystem]], [[Block-Device-Layer]], [[Driver-Framework]], [[Plugin-System]], [[FileSystemType]] |
 | Working with file handles | [[FileHandle-Implementation]], [[VFS-Layer]], [[Filesystem-Layer]] |
-| Optimizing filesystem performance | [[FSEntry-Cache]], [[VFS-Layer]], [[Filesystem-Layer]], [[Block-Device-Layer]] |
+| Optimizing filesystem performance | [[FSEntry-Cache]], [[FSEntry-Table]], [[VFS-Layer]], [[Filesystem-Layer]], [[Block-Device-Layer]] |
 | Adding a block device driver | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
 | Understanding block alignment | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]] |
 | Disk management and partitioning | [[Partition-Tables]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
@@ -465,7 +477,7 @@
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Input-Drivers]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | Input device debugging | [[Input-Drivers]], [[GUI-AWT]], [[Driver-Framework]], [[Bus-Drivers]] |
 | Adding a keyboard layout | [[Input-Drivers]], [[Driver-Framework]], [[Plugin-System]] |
-| Device driver development | [[Device-Manager]], [[DeviceToDriverMapper]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]] |
+| Device driver development | [[Device-Manager]], [[DeviceToDriverMapper]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]], [[DeviceException-DriverException]] |
 | Serial port driver development | [[Serial-Port-Driver]], [[Driver-Framework]], [[Device-Manager]], [[Resource-Management]] |
 | Serial port console debugging | [[Serial-Port-Driver]], [[Device-Manager]], [[Driver-Framework]] |
 | Adding a virtual device | [[VirtualDevices]], [[Device-Manager]], [[Driver-Framework]], [[DeviceAPI]] |
@@ -509,7 +521,7 @@
 | Debugging exception handling issues | [[Exception-Handler-Table]], [[Exceptions-Implementation]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Yieldpoint]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
-| Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]] |
+| Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]], [[VM-Class-Manager]] |
 | Understanding VM process isolation | [[VMProcessClassLoader]], [[Isolate-Implementation]], [[Architecture]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[Exception-Handler-Table]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
 | Debugging L1 compilation | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
@@ -527,6 +539,7 @@
 | Understanding JNasm instruction encoding | [[JNAsm-Instruction-Encoding]], [[JNAsm-Dual-Assembler]], [[JNasm-Assembler-Design]] |
 | Creating JNasm macros | [[JNasm-Assembler-Design]], [[Build-System]] |
 | Build integration work | [[Build-System]], [[JNasm-Assembler-Design]], [[Boot---BootImageBuilder-Internals]] |
+| Creating bootable disk images | [[Boot-Floppy-Builder]], [[Build-System]], [[Boot-Sequence]], [[FAT-Filesystem]] |
 | Creating bootable ISO images | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |
 | Packaging third-party JARs as plugins | [[Builder-Packager]], [[Plugin-System]], [[Build-System]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
