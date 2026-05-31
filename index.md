@@ -44,7 +44,7 @@
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[ExFAT-Filesystem]] | ExFAT filesystem for flash drives with large file support | `fs/src/fs/org/jnode/fs/exfat/` |
-| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/` |
+| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
@@ -417,6 +417,7 @@
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/exfat/` | [[ExFAT-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/fat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/jfat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/hfsplus/` | [[HFS+-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ntfs/` | [[NTFS-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |

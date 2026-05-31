@@ -8,16 +8,27 @@ The FAT (File Allocation Table) filesystem in JNode provides read-write support 
 
 ## Key Components
 
-| Class/File | Purpose |
+### fat Package (Legacy Implementation)
+| Class / File | Purpose |
 |------------|---------|
-| `FatFileSystem.java` | Main filesystem implementation, extends `AbstractFileSystem` |
-| `FatDirectory.java` | Directory entry iteration and management |
-| `FatFile.java` | File I/O with cluster chain navigation |
-| `Fat.java` | FAT table read/write, cluster allocation |
-| `FatType.java` | Enum for FAT12/FAT16/FAT32 variant handling |
-| `BootSector.java` | Boot sector parsing (BPB fields, geometry) |
-| `FatLfnDirectory.java`, `FatLfnDirEntry.java` | Long File Name support |
-| `FatConstants.java` | Directory entry flags (readonly, hidden, system, label, directory, archive) |
+| `fs/src/fs/org/jnode/fs/fat/` | Original FAT12/FAT16/FAT32 implementation — legacy, less actively maintained |
+
+### jfat Package (Active Implementation)
+| Class / File | Purpose |
+|------------|---------|
+| `FatFileSystemType.java` | Factory implementing `FileSystemType`, probes block devices to determine FAT type |
+| `FatFileSystem.java` | Main filesystem, extends `AbstractFileSystem`, manages FAT and root entries |
+| `BootSector.java` | BPB parsing (offsets 11-64), FAT type detection via `RootEntCnt==0 && FATSz16==0`, computes `CountOfClusters`, `DataSec`, `FirstDataSector` |
+| `Fat.java` | Abstract FAT table, cluster chain operations, `size()` returns `CountOfClusters + 2` |
+| `Fat32.java` | FAT32 variant — 4 bytes per entry, EOF mask `0x0FFFFFFF` |
+| `Fat16.java` | FAT16 variant — 2 bytes per entry, EOF threshold `0xFFF8` |
+| `Fat12.java` | FAT12 variant — 1.5 bytes per entry, EOF threshold `0xFF8` |
+| `FatChain.java` | Cluster chain traversal, `allocateAndClear()`, `read()`, `write()` methods |
+| `FatFile.java` | File I/O via cluster chain reads/writes |
+| `FatDirectory.java` | Directory iteration via `FatEntriesFactory` |
+| `FatRootDirectory.java` | FAT32 root dir stored in cluster (not fixed-size like FAT12/16) |
+| `FatEntriesFactory.java` | Scans directory entries, handles chain errors gracefully |
+| `FatShortDirEntry.java`, `FatLongDirEntry.java` | Short 8.3 and Long File Name directory entries |
 
 ## Architecture
 
@@ -90,13 +101,14 @@ FatFileSystem.flush():
 4. Flush dirty root/subdirectories
 ```
 
-## Gotchas
-
+## Gotchas & Non-Obvious Behavior
 - **Root directory**: FAT12/FAT16 root has fixed size from BPB; FAT32 root is a cluster chain like any directory
 - **Cluster size**: Derived from `bytesPerSector * sectorsPerCluster`, used for all allocation
 - **Dirty tracking**: Files, FAT, and directories track changes independently; flush must handle all three
 - **FAT consistency**: On mount, JNode logs warnings if FAT copies differ (first FAT is used)
 - **LFN ordering**: LFN entries must immediately precede their 8.3 alias; deletion disrupts the chain
+- **FAT32 detection (jfat)**: Must use `RootEntCnt==0 && FATSz16==0` BEFORE computing `type` — Microsoft spec. Some mkfs.fat versions set `TotSec16` with actual value while `TotSec32=0`, breaking naive detection
+- **FAT32 CountOfClusters (jfat)**: Must be computed in FAT32 branch of `compute()` — `DataSec = TotSec - FirstDataSector`, not including `RootDirSectors` which is 0 for FAT32
 
 ## Related Pages
 
