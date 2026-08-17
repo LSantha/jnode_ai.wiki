@@ -1,51 +1,72 @@
 # Boot Log
 
-> Logging subsystem for boot sequence messages before the full logging infrastructure is ready.
+> JNode's logging system: pre-log4j boot logging, Log4j runtime configuration, and serial debug output.
 
 ## Overview
 
-BootLog is JNode's logging interface used during the bootstrap phase—before Log4j or other full logging systems are initialized. It provides a lightweight, immediate logging mechanism with five severity levels: DEBUG, INFO, WARN, ERROR, and FATAL.
+JNode has a multi-layered logging system that operates from the earliest boot stages through full runtime. Understanding the layers is critical for debugging boot crashes, driver issues, and network problems.
 
-The boot logging system consists of three key components:
+| Layer | Mechanism | When Active | Output Target |
+|-------|-----------|-------------|---------------|
+| Assembly KDB | `kdb_send_char` in `kdb.asm` | Earliest boot → forever | VGA + COM1 (if `kdb` flag) |
+| BootLog | `BootLogImpl` | After InitialNaming → forever | F7 console / `Unsafe.debug()` |
+| Log4j | `Log4jConfigurePlugin` | Plugin startup → forever | F7 console + active screen + serial (if `lkd` flag) |
 
-| Component | File | Purpose |
-|-----------|------|---------|
-| `BootLog` | `core/src/core/org/jnode/bootlog/BootLog.java` | Interface defining logging methods |
-| `BootLogInstance` | `core/src/core/org/jnode/bootlog/BootLogInstance.java` | Singleton accessor for the system BootLog |
-| `BootLogImpl` | `core/src/core/org/jnode/vm/BootLogImpl.java` | Default implementation |
+### Boot Flags
 
-## How It Works
+Two kernel command-line flags control serial output:
 
-### Initialization
+| Flag | Purpose | Enables |
+|------|---------|---------|
+| `kdb` | Assembly-level kernel debugger serial I/O | All `Unsafe.debug()` output + every VGA character to COM1 |
+| `lkd` | Log4j serial appender | `SerialAppender` on root logger — all Log4j messages to COM1 |
 
-BootLog is initialized early in `VmSystem.initialize()`:
+GRUB config (`all/conf/x86/menu-cdrom.lst`):
+```
+serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1
+kernel /jnode32.gz mp=no kdb lkd
+```
+
+## Phase 1: Assembly KDB (Earliest Boot)
+
+**File:** `core/src/native/x86/kdb.asm`
+
+Before Java is initialized, the assembly kernel debugger provides serial I/O:
+
+- `kdb_init` reads BIOS Data Area at `0x400` to detect COM1 port address
+- Enables RTS and DTR via Modem Control Register
+- Scans multiboot command line for ` kdb` — if found, sets `kdb_enabled` flag
+- `kdb_send_char` waits for THR Empty (LSR bit 5), writes character to data register
+
+**Integration with VGA console** (`console.asm:149`):
+```
+sys_do_print_char:
+    ; ... write to VGA screen memory ...
+    call kdb_send_char    ; simultaneously send to serial
+```
+
+Every character printed to VGA (via `PRINT_STR`, `PRINT_INT`, `Unsafe.debug()`) is **simultaneously** sent to COM1 when `kdb` is enabled. This is how early boot messages appear in serial logs.
+
+**Baud rate:** Inherited from BIOS/GRUB settings (typically 9600 or 115200 depending on GRUB's `serial --speed=` directive).
+
+## Phase 2: BootLog (Pre-Log4j)
+
+**Files:** `core/src/core/org/jnode/bootlog/BootLog.java`, `core/src/core/org/jnode/vm/BootLogImpl.java`
+
+After `InitialNaming` is set up, `BootLogImpl.initialize()` registers a lightweight logger:
 
 ```
 VmSystem.initialize()
   └─> InitialNaming.setNameSpace(new DefaultNameSpace())
-  └─> BootLogImpl.initialize()         <-- Boot log initialized here
+  └─> BootLogImpl.initialize()
        └─> BootLogInstance.set(new BootLogImpl())
 ```
 
-This happens immediately after the InitialNaming namespace is set up, making BootLog available to all subsequent boot code.
-
-### Singleton Access
-
-Code retrieves the system BootLog via `BootLogInstance.get()`:
-
-```java
-BootLog log = BootLogInstance.get();
-log.info("Starting device manager");
-log.error("Failed to initialize", ex);
-```
-
-The `BootLogInstance` class uses `InitialNaming.lookup(BootLog.class)` to retrieve the registered instance, providing type-safe service access similar to JNDI but simpler.
-
 ### Logging Levels
 
-| Level | Constant | Typical Output |
-|-------|----------|----------------|
-| DEBUG | 1 | Console (configurable via `setDebugOut`) |
+| Level | Constant | Output Target |
+|-------|----------|---------------|
+| DEBUG | 1 | `debugOut` PrintStream (if set) or `Unsafe.debug()` |
 | INFO | 2 | System.out |
 | WARN | 3 | System.out |
 | ERROR | 4 | System.err |
@@ -53,100 +74,170 @@ The `BootLogInstance` class uses `InitialNaming.lookup(BootLog.class)` to retrie
 
 ### Fallback Behavior
 
-If no PrintStream is available (e.g., early boot before System streams are set up), `BootLogImpl.log()` falls back to `Unsafe.debug()` for raw output:
+If `debugOut` is null (before `Log4jConfigurePlugin` sets it), `BootLogImpl.debug()` falls back to `Unsafe.debug()` which goes to serial via KDB:
 
 ```java
-private void log(int level, PrintStream ps, String msg, Throwable ex) {
+private void log(int level, PrintStream ps, String levelStr, String msg, Throwable ex) {
     if (ps != null) {
-        // Use PrintStream
+        writePrefix(ps, levelStr);
         ps.println(msg);
-        if (ex != null) ex.printStackTrace(ps);
     } else {
-        // Fallback to Unsafe.debug
+        writePrefixUnsafe(levelStr);
         Unsafe.debug(msg);
         Unsafe.debug("\n");
     }
 }
 ```
 
-### Transition to Log4j
+### Gotchas
 
-Once the system is fully initialized, the `Log4jConfigurePlugin` replaces the BootLog with full Log4j logging:
+- **No level filtering** — All `debug()`, `info()`, `warn()`, `error()`, `fatal()` calls print unconditionally
+- **No category separation** — Single global logger, no per-package filtering
+- **`setDebugOut()` only affects DEBUG** — Other levels use System.out/System.err directly
+
+## Phase 3: Log4j (Runtime)
+
+**File:** `core/src/core/org/jnode/log4j/config/Log4jConfigurePlugin.java`
+
+`Log4jConfigurePlugin` is a JNode plugin that completely replaces the logging configuration at runtime.
+
+### Appenders Created
+
+| Appender | Threshold | Target | Purpose |
+|----------|-----------|--------|---------|
+| `debugApp` | DEBUG | F7 "Log4j" console (hidden) | Captures all messages for debugging |
+| `infoApp` | INFO | Active/visible screen | User-visible output |
+| `serialApp` | DEBUG | COM1 UART (if `lkd` flag) | Serial debug output |
+| `UnsafeDebugAppender` | DEBUG | `Unsafe.debug()` (fallback) | Used if `SerialAppender` fails |
+
+### Root Logger Level
+
+The root logger is set to **INFO** by default:
 
 ```java
-BootLogInstance.get().setDebugOut(new PrintStream(new WriterOutputStream(console.getOut(), false), true));
+root.setLevel(Level.INFO);
 ```
+
+This means:
+- INFO, WARN, ERROR, FATAL messages are processed by all appenders
+- DEBUG messages are filtered at the logger level — they never reach appenders
+- Exception: loggers with explicit levels (e.g., set via `log4j --setLevel`) override this
+
+### SerialAppender
+
+**File:** `core/src/core/org/jnode/log4j/config/SerialAppender.java`
+
+When the `lkd` boot flag is present, `SerialAppender` writes directly to COM1 UART:
+
+- **Port:** `0x3F8` (COM1), 8 bytes
+- **Baud rate:** 9600 (divisor `0x0C` = 12)
+- **Data format:** 8N1 (8 data bits, no parity, 1 stop bit)
+- **FIFO:** Enabled, 14-byte trigger level
+- **Conversion:** `\n` → `\r\n`
+
+If `SerialAppender` fails to claim I/O ports (e.g., already in use), falls back to `UnsafeDebugAppender` which routes through `Unsafe.debug()` (VGA + serial at assembly level).
+
+### Runtime Control
+
+The `log4j` shell command provides runtime control:
+
+```bash
+# List all loggers and their effective levels
+log4j --list
+
+# Set root logger level (systemwide)
+log4j --setLevel DEBUG       # enable debug everywhere
+log4j --setLevel INFO        # back to default
+
+# Set specific logger level
+log4j --setLevel DEBUG org.jnode.driver.bus.ide
+log4j --setLevel WARN org.jnode.driver.net.eepro100
+
+# Load configuration from file
+log4j /path/to/log4j.properties
+```
+
+### What Appears on Serial
+
+| Scenario | What's on COM1 |
+|----------|----------------|
+| Boot with `kdb lkd` | Assembly boot messages + all Log4j INFO+ messages |
+| `log4j --setLevel DEBUG pkg` | Assembly boot + Log4j INFO+ + DEBUG from that package |
+| `log4j --setLevel DEBUG` | Assembly boot + all Log4j DEBUG+ messages |
 
 ## Key Components
 
-### BootLog Interface
-
-```java
-public interface BootLog {
-    public static final int DEBUG = 1;
-    public static final int INFO = 2;
-    public static final int WARN = 3;
-    public static final int ERROR = 4;
-    public static final int FATAL = 5;
-
-    void debug(String msg);
-    void debug(String msg, Throwable ex);
-    void info(String msg);
-    void info(String msg, Throwable ex);
-    void warn(String msg);
-    void warn(String msg, Throwable ex);
-    void error(String msg);
-    void error(String msg, Throwable ex);
-    void fatal(String msg);
-    void fatal(String msg, Throwable ex);
-    void setDebugOut(PrintStream out);
-}
-```
-
-### BootLogInstance
-
-A utility class providing static get/set methods that delegate to `InitialNaming`:
-
-```java
-public final class BootLogInstance {
-    public static BootLog get() {
-        return InitialNaming.lookup(BootLog.class);
-    }
-    public static void set(BootLog bootLog) throws NameAlreadyBoundException, NamingException {
-        InitialNaming.bind(BootLog.class, bootLog);
-    }
-}
-```
+| Component | File | Purpose |
+|-----------|------|---------|
+| `BootLog` | `core/src/core/org/jnode/bootlog/BootLog.java` | Interface defining logging methods |
+| `BootLogInstance` | `core/src/core/org/jnode/bootlog/BootLogInstance.java` | Singleton accessor |
+| `BootLogImpl` | `core/src/core/org/jnode/vm/BootLogImpl.java` | Default implementation |
+| `Log4jConfigurePlugin` | `core/src/core/org/jnode/log4j/config/Log4jConfigurePlugin.java` | Runtime Log4j setup |
+| `SerialAppender` | `core/src/core/org/jnode/log4j/config/SerialAppender.java` | Log4j appender for COM1 UART |
+| `VirtualConsoleAppender` | `core/src/core/org/jnode/log4j/config/VirtualConsoleAppender.java` | Log4j appender for VGA consoles |
+| `UnsafeDebugAppender` | `core/src/core/org/jnode/log4j/config/UnsafeDebugAppender.java` | Fallback appender via `Unsafe.debug()` |
+| `kdb.asm` | `core/src/native/x86/kdb.asm` | Assembly KDB serial I/O |
+| `console.asm` | `core/src/native/x86/console.asm` | VGA console + KDB integration |
+| `Log4jCommand` | `cli/src/commands/org/jnode/command/system/Log4jCommand.java` | Shell command for log4j control |
 
 ## Usage Patterns
 
-BootLog is used extensively across the codebase (240+ references), typically for:
-
-- **Driver initialization** — Device managers, drivers, bus enumeration
-- **Compiler debug output** — L1/L2 compiler state, method compilation
-- **Plugin lifecycle** — Plugin loading, dependency resolution
-- **Error reporting** — Fatal conditions, missing resources
-
-Example usage:
+### Early Boot (BootLog)
 
 ```java
-// From DefaultDeviceManager.java
 BootLogInstance.get().debug("Found " + extensions.length + " device finders");
 BootLogInstance.get().warn("Ignoring unrecognised descriptor element: " + elementName);
 BootLogInstance.get().error("Cannot find finder class " + className, ex);
 ```
 
+### Runtime (Log4j)
+
+```java
+private static final Logger log = Logger.getLogger(MyClass.class);
+
+log.debug("Detailed state: " + state);      // only if DEBUG enabled for this package
+log.info("Processing started");              // always visible (INFO+)
+log.error("Failed to initialize", ex);       // always visible
+```
+
+### Debugging a Driver
+
+```bash
+# Enable debug for IDE driver
+log4j --setLevel DEBUG org.jnode.driver.bus.ide
+
+# Check what loggers exist
+log4j --list
+
+# Reset to default
+log4j --setLevel INFO
+```
+
+## Serial Port Configuration Summary
+
+| Component | Port | Baud Rate | Configured By |
+|-----------|------|-----------|---------------|
+| GRUB serial console | COM1 | 115200 | `serial --unit=0 --speed=115200` in GRUB config |
+| KDB assembly | COM1 | Inherited from BIOS/GRUB | `kdb_init` in `kdb.asm` |
+| SerialAppender | COM1 | 9600 | Hardcoded in `SerialAppender.java` |
+| SerialPortDriver | COM1-COM4 | 9600 default | `SerialPortDriver.java` |
+| SerialConsolePlugin | COM2 | 115200 | `SerialConsolePlugin.java` |
+
+**Note:** There is a baud rate mismatch between GRUB (115200), KDB (inherited), and SerialAppender (9600). If capturing serial at 115200, KDB output will be readable but SerialAppender output may be garbled.
+
 ## Gotchas
 
-- **No filtering** — Unlike Log4j, BootLog has no concept of log levels to suppress output; all calls print immediately.
-- **No category/logger separation** — All messages go through a single global logger; no per-component filtering.
-- **InitialNaming dependency** — `BootLogInstance.get()` will throw an `Error` if called before `InitialNaming` is initialized.
-- **Debug output streams** — The `setDebugOut()` method only affects DEBUG level; other levels use System.out/System.err directly.
-- **No exception handling during fatal** — The `error()` method historically had a commented-out `Thread.sleep()` for crash dump scenarios.
+- **Early boot DEBUG messages** — Lines from assembly KDB before `Log4jConfigurePlugin` loads cannot be filtered by log4j. They always appear when `kdb` flag is set.
+- **Per-sector logging** — `IDEReadSectorsCommand` and `IDEWriteSectorsCommand` log debug messages for every sector. A 1MB read produces 512 debug messages.
+- **Per-packet logging** — `EEPRO100Buffer` logs debug messages for every transmitted packet.
+- **Hardcoded DEBUG levels** — Some classes (e.g., `AbstractFontProvider`, `BDFFontContainer`) previously hardcoded `log.setLevel(Level.DEBUG)`, bypassing root logger settings. These have been removed.
+- **Single serial client** — The serial pipe (`/tmp/jnode.serial2`) supports only one client at a time.
+- **Socket not recreated** — If you delete the serial socket while VM is running, VirtualBox does not recreate it. Restart the VM.
 
 ## Related Pages
 
-- [[Boot-Sequence]] — Where BootLog fits in the boot process (Phase 2: VM Initialization)
-- [[InitialNaming-Service-Registry]] — The service registry BootLogInstance uses
-- [[VM-Unsafe]] — Fallback output used when PrintStreams aren't available
-- [[Architecture]] — System layers, where boot logging fits
+- [[Boot-Sequence]] — Where logging fits in the boot process
+- [[Serial-Port-Driver]] — Serial port hardware driver
+- [[VM-Unsafe]] — `Unsafe.debug()` native method used by KDB and BootLog
+- [[InitialNaming-Service-Registry]] — Service registry BootLogInstance uses
+- [[Architecture]] — System layers, where logging fits

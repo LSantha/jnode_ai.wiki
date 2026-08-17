@@ -2,6 +2,9 @@
 
 > Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
 
+## 2026-08-17
+- **Updated Boot-Log spoke page** — Rewrote `Boot-Log.md` from 152-line pre-log4j-only page to comprehensive 200+ line guide covering all three logging layers: Assembly KDB serial output (`kdb.asm`), BootLog pre-log4j system (`BootLogImpl`), and Log4j runtime configuration (`Log4jConfigurePlugin`). Documented `kdb` and `lkd` boot flags, `SerialAppender` (UART config, baud rate mismatch), `UnsafeDebugAppender` fallback, appenders table (debugApp/infoApp/serialApp), root logger INFO default, runtime `log4j` shell command, serial port configuration summary table, and per-sector/per-packet logging gotchas. Updated `index.md` Boot-Log line description and source paths.
+
 ## 2026-06-06
 - **Updated Boot-Sequence spoke page** (issue #N/A) — Rewrote `Boot-Sequence.md` to document the full kernel boot sequence end-to-end: BIOS POST and El Torito CD-ROM boot chain, GRUB Multiboot module loading with gzip decompression, master assembly file structure (`jnode.asm`), `real_start` initialization in `kernel.asm`, protected mode setup (paging, IDT, FPU/SSE), userspace transition via `iret`, `vm_start` label patching by BootImageBuilder, and `vm.asm` runtime support routines. Added new sections: "BIOS POST and CD-ROM Boot", "GRUB Multiboot Load" (with decompression details), "VM Entry" (covering `vm_start` and the offset calculation), and "vm.asm" runtime support table. Corrected the `start32.asm` misconception (the current codebase has no such file; protected mode entry is `real_start` in `kernel.asm`). Updated `index.md` Boot-Sequence line description to "Full boot chain: BIOS → El Torito → GRUB → assembly → VM init → plugins".
 
