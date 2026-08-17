@@ -54,6 +54,7 @@
 | [[FSEntry-Table]] | Per-directory FSEntry data structure with lazy loading, case sensitivity, free-slot management | `fs/src/fs/org/jnode/fs/spi/FSEntryTable.java`, `fs/src/fs/org/jnode/fs/FSEntryTableIgnoreCase.java` |
 | [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
+| [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, boot verification, agent-driven issue resolution, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[HFS+-Filesystem]] | HFS+ (MacOS) implementation: volume header, catalog B-Tree, extent overflow, hard links | `fs/src/fs/org/jnode/fs/hfsplus/` |
 | [[IDEDisk-Driver]] | ATA/IDE disk driver with PIO and DMA, LBA addressing, partition detection | `fs/src/driver/org/jnode/driver/block/ide/` |
@@ -221,6 +222,7 @@
 | **FileSystemType** | [[FileSystemType]] | [[VFS-Layer]], [[Filesystem-Layer]], [[Plugin-System]] |
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
+| **GitHub Actions Workflows** | [[GitHub-Actions-Workflows]] | [[Build-System]], [[Testing]] |
 | Init-jar | [[Boot-Sequence]] | [[Build-System]], [[Plugin-System]] |
 | **HFS+-Filesystem** | [[HFS+-Filesystem]] | [[Filesystem-Layer]], [[VFS-Layer]], [[Block-Device-Layer]] |
 | **ISO9660** | [[ISO9660]] | [[Boot-CD-ROM-Builder]], [[Filesystem-Layer]] |
@@ -431,6 +433,8 @@
 | `gui/src/awt/org/jnode/awt/swingpeers/` | [[AWT-Peer-Implementation]], [[DesktopFrame]] |
 | `gui/src/desktop/` | [[DesktopFrame]] |
 | `gui/src/thinlet/` | [[Thinlet]] |
+| `.github/workflows/` | [[GitHub-Actions-Workflows]] |
+| `.github/scripts/` | [[GitHub-Actions-Workflows]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/util/` | [[DNS-Resolver]], [[IPv4-Protocol]] |
@@ -546,6 +550,7 @@
 | Packaging third-party JARs as plugins | [[Builder-Packager]], [[Plugin-System]], [[Build-System]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |
+| Working with CI/CD workflows | [[GitHub-Actions-Workflows]], [[Build-System]], [[Testing]] |
 | Writing automated scripts for JNode | [[Shell-Commands]] |
 | Writing or running tests | [[Testing]], [[Build-System]] |
 | Understanding thread scheduling | [[TSI]], [[Core-Thread-Scheduling]], [[Yieldpoint]], [[Core-Thread-Scheduling]] |
