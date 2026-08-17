@@ -129,6 +129,47 @@ io.setLbaLowReg((int)((lbaStart >> 0) & 0xFF));
 
 5. **No error recovery**: On command errors, the driver throws an `IOException` with minimal diagnostic information (just the error code).
 
+## Disk Sync Support (2026)
+
+The IDE driver now supports deferred FLUSH CACHE with filesystem-level sync:
+
+### Deferred FLUSH CACHE
+
+**File:** `core/src/driver/org/jnode/driver/bus/ide/command/IDEWriteSectorsCommand.java`
+
+Write operations are write-through by default:
+- Data is written to disk immediately (write-through)
+- FLUSH CACHE command is deferred until filesystem sync
+- Configurable via system property: `org.jnode.ide.writeCache`
+- When `true`: enables write-back caching (faster but riskier)
+- When `false` (default): write-through with deferred flush
+
+### Sync Command
+
+**File:** `shell/src/shell/org/jnode/shell/command/driver/system/SyncCommand.java`
+
+New shell command to flush filesystem buffers:
+```bash
+sync
+```
+This triggers:
+1. Flush all dirty file buffers to disk
+2. Issue FLUSH CACHE to IDE controller
+3. Ensures data persistence
+
+### Unmount Command
+
+**File:** `shell/src/shell/org/jnode/shell/command/driver/system/UmountCommand.java`
+
+New shell command to unmount filesystems:
+```bash
+umount /devices/hdb1
+```
+This:
+1. Flushes all dirty buffers for the filesystem
+2. Issues FLUSH CACHE
+3. Unmounts the filesystem from the VFS
+
 ## Related Pages
 
 - [[Block-Device-Layer]] — Block I/O APIs and device hierarchy

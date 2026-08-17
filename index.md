@@ -70,6 +70,7 @@
 | [[JNasm-Assembler-Design]] | JNode's custom x86 assembler design: two-pass assembly, macro preprocessing, instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
 | [[JNAsm-Dual-Assembler]] | Dual assembler: text listing + binary output via proxy factory, NASM compatibility | `builder/src/builder/org/jnode/jnasm/util/X86DualAssemblerFactory.java` |
 | [[JNAsm-Instruction-Encoding]] | Instruction encoding: emit methods, addressing modes, ModRM, operand size | `builder/src/builder/org/jnode/jnasm/assembler/x86/`, `core/src/core/org/jnode/assembler/x86/` |
+| [[JDWP-Debugging]] | Java Debug Wire Protocol remote debugging backend, JDWP test suite | `core/src/classpath/ext/gnu/classpath/jdwp/`, `tests/jdwp/` |
 | [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), double buffering, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
 | [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |

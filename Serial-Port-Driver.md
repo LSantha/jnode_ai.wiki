@@ -81,6 +81,55 @@ Both read and write use busy-wait loops polling the line status register (LSR).
 
 5. **No DMA support**: Serial port DMA transfers are not implemented.
 
+## Serial Console & Agent Mode
+
+JNode supports interactive serial console operation via `SerialConsolePlugin`, which auto-starts during boot:
+
+### SerialConsolePlugin
+
+**File:** `shell/src/shell/org/jnode/shell/command/driver/console/SerialConsolePlugin.java`
+
+When the plugin system starts, `SerialConsolePlugin.startPlugin()`:
+1. Opens `serial1` (COM2, I/O 0x2f8) at 115200 baud
+2. Creates a `SerialAgentConsole` with raw text mode
+3. Starts a `CommandShell` thread with prompt `[JNODE_AGENT_READY]`
+4. Thread is daemon — dies with the system
+
+No manual activation needed — the plugin starts automatically.
+
+### SerialAgentConsole
+
+**File:** `core/src/driver/org/jnode/driver/serial/console/SerialAgentConsole.java`
+
+Implements agent-mode serial console with:
+- `RawKeyboardReader` — reads raw serial input bytes
+- `SerialKeyboardHandler` — translates bytes to `KeyboardEvent`
+- `SerialTextScreen` — text screen backed by serial I/O
+- `SerialTextScreenManager` — manages screen dimensions
+
+### SerialConsoleCommand
+
+**File:** `shell/src/shell/org/jnode/shell/command/driver/console/SerialConsoleCommand.java`
+
+Interactive shell command for manual serial console:
+```bash
+serialconsole -p serial1 -b 115200 -a
+```
+Parameters: `-p` port, `-b` baud rate, `-a` agent mode
+
+### Serial Appender (Log4j)
+
+**File:** `core/src/core/org/jnode/log4j/config/SerialAppender.java`
+
+A log4j `WriterAppender` that writes directly to COM1 UART via I/O ports:
+- **Port:** 0x3F8 (COM1), 8 bytes
+- **Baud rate:** 9600 (hardcoded divisor 0x0C)
+- **Data format:** 8N1
+- **FIFO:** Enabled, 14-byte threshold
+- **Activation:** Requires `lkd` boot flag
+
+When `lkd` is present, `Log4jConfigurePlugin` adds `SerialAppender` to the root logger, routing all Log4j output to COM1. If SerialAppender fails to claim I/O ports, falls back to `UnsafeDebugAppender` (routes through `Unsafe.debug()` which outputs to both VGA and serial at assembly level).
+
 ## Related Pages
 
 - [[Driver-Framework]] - Base driver architecture

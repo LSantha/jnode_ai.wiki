@@ -64,6 +64,36 @@ If JNode crashes during early boot, it will usually trigger an exception handler
 *   **Serial Console:** Output is echoed to COM1. In QEMU, this can be redirected to the terminal or a file for easier analysis.
 *   **Debugger (`kdb`):** JNode has a very rudimentary kernel debugger built in, but it is primarily used for post-mortem analysis of crashes.
 
+## JDWP Test Suite
+
+JNode includes a Python-based test suite for the JDWP debugging backend:
+
+**Location:** `tests/jdwp/`
+
+### Running Tests
+
+```bash
+cd tests/jdwp
+python3 -m pytest -v
+```
+
+### Requirements
+
+- JNode VM running with JDWP listener on port 8000
+- Network connectivity between host and VM
+- Python with pytest installed on host
+
+### Test Coverage
+
+The test suite includes 52 tests covering:
+- VirtualMachine command set (version, classes, capabilities)
+- ReferenceType command set (signature, fields, methods)
+- ThreadReference command set (status, suspend/resume, stack trace)
+- ObjectReference command set (field values, monitor info)
+- StackFrame command set (local variables, this object)
+- ClassType command set (superclass, instances, values)
+- Method invocation via reflection
+
 ## Related Pages
 
 *   [[Build-System]] — Details on how the tests integrate into the Ant build pipeline.

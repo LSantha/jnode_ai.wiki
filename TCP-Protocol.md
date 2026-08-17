@@ -84,6 +84,57 @@ The checksum uses a pseudo-header derived from the IPv4 header (source/destinati
 
 - **Blocking operations**: appConnect(), appAccept(), appRead(), appSendData() can block; timeout is TCP_DEFAULT_TIMEOUT (10 seconds).
 
+## Additional Features (2026)
+
+### TCP Socket Read Timeout
+
+**File:** `net/src/net/org/jnode/net/ipv4/tcp/TCPInputStream.java`
+
+`TCPInputStream` supports read timeouts via `setSoTimeout()`:
+- `read()` blocks until data available or timeout expires
+- On timeout, throws `SocketTimeoutException`
+- Timeout is checked via `TCPControlBlock.getReadTimeout()`
+- Zero timeout means infinite wait (legacy behavior)
+
+### Out-of-Order Segment Buffering
+
+**File:** `net/src/net/org/jnode/net/ipv4/tcp/TCPInChannel.java`
+
+`TCPInChannel` buffers out-of-order TCP segments:
+- Segments arriving before expected sequence number are queued
+- When the missing segment arrives, buffered segments are delivered in order
+- Prevents data loss from reordering on the network
+- Bounded buffer prevents memory exhaustion
+
+### Bounded TCP Operations
+
+**Files:** `TCPControlBlock.java`, `TCPOutChannel.java`, `TCPSocketImpl.java`
+
+TCP write and close operations are bounded:
+- `appSendData()` has bounded wait for buffer space
+- `appClose()` has bounded wait for FIN-ACK
+- Prevents indefinite blocking on network failures
+- Timeout values configurable via `TCPControlBlock`
+
+### ICMP Echo Handling
+
+**File:** `net/src/net/org/jnode/net/ipv4/icmp/ICMPProtocol.java`
+
+ICMP echo (ping) handling:
+- Proper echo request/reply lifecycle
+- Sequence number tracking
+- Round-trip time measurement
+- Used by `PingCommand`
+
+### DHCP/BOOTP Fixes
+
+**File:** `net/src/net/org/jnode/net/ipv4/dhcp/DHCPClient.java`
+
+DHCP client allows configuration before interface has IP:
+- BOOTP/DHCP packets can be sent without local IP
+- Enables network configuration during early boot
+- Fixes race condition in network setup
+
 ## Related Pages
 
 - [[Network-Stack]] — Parent network subsystem documentation
