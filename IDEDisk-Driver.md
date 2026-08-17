@@ -140,9 +140,9 @@ The IDE driver now supports deferred FLUSH CACHE with filesystem-level sync:
 Write operations are write-through by default:
 - Data is written to disk immediately (write-through)
 - FLUSH CACHE command is deferred until filesystem sync
-- Configurable via system property: `org.jnode.ide.writeCache`
-- When `true`: enables write-back caching (faster but riskier)
-- When `false` (default): write-through with deferred flush
+- Configurable via property: `jnode.ide.writethrough`
+- When `true` (default): write-through with deferred flush
+- When `false`: enables write-back caching (faster but riskier)
 
 ### Sync Command
 
