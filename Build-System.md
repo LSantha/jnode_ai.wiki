@@ -12,11 +12,13 @@ The build system compiles ~3,300 Java files, assembles x86 native code with JNas
 |--------|---------|
 | Build x86 lite ISO | `sh build.sh cd-x86-lite` |
 | Build x86_64 lite ISO | `sh build.sh cd-x86_64-lite` |
+| Build combined 32+64-bit ISO | `sh build.sh cd-x86-combined-lite` |
+| Build bootable USB disk | `sh build.sh disk` |
 | Assemble only | `sh build.sh assemble` |
 | Run all tests | `sh build.sh tests` |
 | Per-subproject tests | `cd <subproject> && ant test` |
 
-**Output**: `all/build/cdroms/jnode-x86-lite.iso` (or `x86_64`)
+**Output**: `all/build/cdroms/jnode-x86-lite.iso` (or `x86_64` / `x86-combined-lite`)
 
 ## Build Pipeline
 
@@ -141,6 +143,27 @@ Build-time configuration file. Key settings include:
 - **@LoadStatics** — Build-time static initializers run on the host JVM. Fields marked `@LoadStatics` are re-initialized on the target at boot.
 - **classlib.jar** — Downloaded automatically during the first build. If the download fails, the build fails. Check network connectivity.
 - **Build time** — A full build takes several minutes. Use `assemble` for code-only changes without ISO generation.
+
+## Multi-Architecture Builds
+
+The build system supports building for multiple architectures from a single source tree:
+
+- **`cd-x86-lite`**: 32-bit kernel only (`jnode32.gz`)
+- **`cd-x86_64-lite`**: 64-bit kernel only (`jnode64.gz`)
+- **`cd-x86-combined-lite`**: Both 32-bit and 64-bit kernels with a GRUB menu offering both options
+- **`disk`**: Bootable USB disk image (`jnode.dat`) with combined 32+64-bit kernels
+
+The combined ISO and USB disk targets use separate GRUB menu files (`menu-cdrom-combined.lst`, `menu-disk-combined.lst`) that present paired 32-bit and 64-bit entries for each boot mode.
+
+`BootImageBuilder` debug text dump is gated to 32-bit only — the 64-bit path returns the raw assembler directly.
+
+### USB Disk Target
+
+The `disk` target creates a bootable USB disk image (`jnode.dat`) using `BootDiskBuilder` with `bits="combined"`:
+- Combines both `jnode32.gz` and `jnode64.gz` kernels
+- Uses GRUB menu with 10 entries (32/64-bit variants for default, all-plugins, shell, tests, install)
+- FAT16 geometry: 128 cylinders × 63 heads × 63 sectors (~248MB)
+- All plugin jars (`*.jgz`) are included
 
 ## Related Pages
 

@@ -121,6 +121,17 @@ Inlining conditions (`canInline()`):
 && (method.hasInlinePragma() || (inlineDepth < MAX_INLINE_DEPTH && bc.getLength() <= SIZE_LIMIT))
 ```
 
+## Failed Compilation Recovery
+
+The L1 compiler reuses `X86BytecodeVisitor` instances via `ThreadLocal`. When compilation fails, registers and virtual stack state can be left dirty. The recovery mechanism (`NativeCodeCompiler.cleanupBytecodeVisitor()`) force-cleans the visitor before reuse:
+
+1. `NativeCodeCompiler.doCompile()` tracks success via `boolean compiled`. On failure, calls `cleanupBytecodeVisitor(bcv)`.
+2. `X86Level1ACompiler.cleanupBytecodeVisitor()` unwraps the Optimizing → Verifying → `X86BytecodeVisitor` chain.
+3. `X86BytecodeVisitor.cleanupAfterFailedCompilation()` resets GPR pool, XMM pool, and virtual stack.
+4. `X86RegisterPool.forceReset()` releases allocated registers with warning logs (unlike `reset()` which throws).
+
+This prevents cascading compilation failures when a single method fails to compile.
+
 ## Gotchas
 
 1. **Basic block boundaries**: The vstack is reset at each basic block start. All pending items are flushed to the real stack. This limits register utilization across branches.

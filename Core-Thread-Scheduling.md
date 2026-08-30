@@ -104,6 +104,16 @@ The `@Uninterruptible` interface (from `org.vmmagic.pragma`) is the primary mech
 - **Purpose**: Critical sections — particularly monitor enter/exit, SpinLock, and ProcessorLock operations — must complete atomically. If a thread could yield while holding a lock, deadlock or data corruption could result.
 - **`LogicallyUninterruptiblePragma`**: Used in rare cases where uninterruptibility is guaranteed by external means (e.g., interrupts are disabled). Marks intent without generating code.
 
+## Scheduler-Pump Daemon
+
+A `scheduler-pump` daemon thread runs an infinite `Thread.yield()` loop at `MIN_PRIORITY`. Started from `VmIsolate.run()`, it ensures the scheduler remains active:
+
+- `Thread.yield()` triggers a yieldpoint → `VmProcessor.reschedule` → `IRQManager.dispatchInterrupts`
+- Without the pump, threads blocked on untimed waits (monitors/queues) would deadlock because pending device IRQs are never dispatched and timed waits never expire
+- The kernel-mode idle thread cannot take yieldpoints (would crash via `yieldPointHandler_kernelCode`)
+
+Previously started in `CommandShell.run()`, the pump was moved to `VmIsolate.run()` so it covers all user-mode entry paths (including the installer path via `org.jnode.install.Main`).
+
 ## Gotchas & Non-Obvious Behavior
 
 - **Priority 0 is MAX**: JNode uses lower numbers for higher priority. Priority 0 (`Thread.MAX_PRIORITY`) is the highest. Priority 10 is the lowest. The idle thread runs at priority 10.

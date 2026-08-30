@@ -170,6 +170,47 @@ This:
 2. Issues FLUSH CACHE
 3. Unmounts the filesystem from the VFS
 
+## Full-Polling Mode (2026-08)
+
+The entire IDE/ATAPI subsystem was switched from interrupt-driven I/O to **full polling mode**. Instead of waiting for hardware IRQs (legacy IRQ14/15), every command now busy-waits on the Status register.
+
+### Why Polling
+
+IRQ lines on real hardware and in QEMU/VirtualBox can be unreliable — edges get lost, interrupt routes get misrouted, and stale assertion levels cause infinite re-firing. Polling eliminates this entire class of bugs.
+
+### Implementation
+
+- **`IDEBus`** constructor sets `io.setControlReg(CTR_NIEN)` to mask all IRQs at the hardware level
+- **`IDEBus.executeAndWait()`** uses a sleep-poll loop (`Thread.sleep(20)` + check `isFinished()`) — the scheduler reschedule triggered by sleep dispatches pending device interrupts
+- **`IDEIdCommand.setup()`** polls `waitUntilStatus` + reads data directly
+- **`IDEPacketCommand.setup()`** polls in a loop (up to `MAX_PHASE_ITERATIONS = 1<<20`) handling each ATAPI bus phase inline
+- Both command classes have **no-op `handleIRQ()` methods** since nIEN masks everything
+
+### Hardened IRQ Handler
+
+`IDEBus.handleInterrupt()` was hardened:
+- Stray IRQs with no command: reads Status register to de-assert INTRQ
+- After `cmd.handleIRQ()`: always reads Status to acknowledge unconsumed interrupt levels
+
+### Scheduler-Pump Daemon
+
+A `scheduler-pump` daemon thread in `VmIsolate` runs an infinite `Thread.yield()` loop at `MIN_PRIORITY`. `Thread.yield()` triggers yieldpoints → `VmProcessor.reschedule` → `IRQManager.dispatchInterrupts`. Without this pump, all threads blocked on untimed waits would deadlock because pending device IRQs are never dispatched.
+
+The pump was moved from `CommandShell.run()` to `VmIsolate.run()` so it covers all user-mode entry paths (including the installer).
+
+### Immediate EOI for IDE IRQs
+
+`vm-ints.asm` introduces `def_irq_count_eoi`, a new IRQ handler path for legacy IDE lines (IRQ14/15) that sends EOI immediately after counting the IRQ. This prevents the in-service bit from blocking lower-priority IRQ lines indefinitely — a problem with the previous deferred EOI path where completion interrupts were dropped by "resume-overrun" logic.
+
+| Class | Method | Role |
+|-------|--------|------|
+| `IDEBus` | `executeAndWait()` | Sleep-poll loop for command completion |
+| `IDEBus` | `handleInterrupt()` | Hardened IRQ handler with stray-IRQ quench |
+| `IDEIdCommand` | `setup()` | Polls identify command |
+| `IDEPacketCommand` | `setup()` | Polls all ATAPI phases |
+| `IDEConstants` | `CTR_NIEN` | New constant for nIEN control |
+| `VmIsolate` | `startSchedulerPump()` | Daemon yield-loop for scheduler alive |
+
 ## Related Pages
 
 - [[Block-Device-Layer]] — Block I/O APIs and device hierarchy
@@ -177,3 +218,5 @@ This:
 - [[Filesystem-Layer]] — Partition tables and filesystem mounting
 - [[Resource-Management]] — Hardware resource allocation
 - [[IDEBus]] — Command queue bus (see `fs/src/driver/org/jnode/driver/bus/ide/IDEBus.java`)
+- [[Interrupt-Handling]] — IRQ dispatch and EOI mechanisms
+- [[Core-Thread-Scheduling]] — Scheduler-pump daemon and yieldpoints

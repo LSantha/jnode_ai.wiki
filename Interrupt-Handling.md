@@ -142,6 +142,7 @@ The `int_dev_na` handler in `vm-ints.asm` handles the "Device Not Available" exc
 - **EOI order for cascaded IRQs**: When handling IRQ 8-15 (slave PIC), EOI must be sent to both the slave and the master cascade line (IRQ 2).
 - **Timeslice broadcast**: `broadcastTimeSliceInterrupt()` sends an IPI to all CPUs except self using `ICR_DESTINATION_SHORTHAND_ALL_EX_SELF`. This ensures SMP preemption fairness.
 - **No nested interrupts**: JNode runs with interrupts disabled during critical sections. Nested hardware interrupts are not supported — the IDT gates have appropriate privilege levels to prevent re-entry.
+- **Immediate EOI for IDE IRQs**: `vm-ints.asm` introduces `def_irq_count_eoi` for legacy IDE lines (IRQ14/15). EOI is sent immediately after counting the IRQ (both master and slave PICs get specific-EOI). This prevents the in-service bit from blocking lower-priority IRQ lines indefinitely. Level-triggered PCI lines (e.g., PCnet) still use deferred EOI since their interrupt condition is only cleared by the device driver.
 
 ## Related Pages
 

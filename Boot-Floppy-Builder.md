@@ -183,7 +183,28 @@ BootDiskBuilder → jnode.disk (FAT disk image)
   → create-cdrom → jnode.iso (ISO-9660 CD-ROM)
 ```
 
-The `cd-x86-lite` and `cd-x86_64-lite` Ant targets orchestrate this pipeline.
+The `cd-x86-lite`, `cd-x86_64-lite`, and `cd-x86-combined-lite` Ant targets orchestrate this pipeline.
+
+### Multi-Architecture Support
+
+`BootDiskBuilder` now supports building for multiple architectures via `setBits(String bits)`:
+
+| Bits | Geometry (C/H/S) | Capacity |
+|------|-------------------|----------|
+| 32 | 64/32/63 | ~32MB |
+| 64 | 88/32/63 | ~42MB |
+| combined | 128/63/63 | ~86MB |
+
+The `disk` target builds a combined 32+64-bit USB bootable disk image (`jnode.dat`) with both `jnode32.gz` and `jnode64.gz` kernels, using `menu-disk-combined.lst` (10 GRUB entries).
+
+### USB Disk Target
+
+The `boot-disk` target in `all/build-x86.xml` creates a bootable USB disk:
+- Copies both 32-bit and 64-bit kernels into the disk directory
+- Includes all plugin jars (`*.jgz`)
+- Uses `BootDiskBuilder` with `bits="combined"` (~248MB geometry)
+- `GrubFatFormatter` accepts explicit `totalSectors` for partition-sized formatting
+- `BootSector.getNrLogicalSectors()` reads the 32-bit field at offset 0x20 when the 16-bit field at 0x13 is 0 (FAT16 overflow fix for partitions >65535 sectors)
 
 ## Gotchas & Non-Obvious Behavior
 

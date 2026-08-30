@@ -79,6 +79,33 @@ Many standard Unix-like commands are implemented in `shell/src/shell/org/jnode/s
 
 Because all commands run in the same JVM, `System.out` and `System.in` cannot be safely redirected globally. Instead, commands use `getInput()`, `getOutput()`, and `getError()` provided by `AbstractCommand`. The `Proclet` system manages these streams per-thread-group, allowing `CommandA | CommandB` to work correctly without polluting the global `System.out`.
 
+## Install Command
+
+The `install` command provides an interactive shell-based installer:
+
+```bash
+install
+```
+
+This launches `CommandLineInstaller` (via `InstallCommand`), which:
+- Registers two actions: `GrubInstallerAction` → `CopyFilesAction`
+- Provides console-based readline I/O via `System.in`/`System.out`
+- Drives the same action sequence as the boot-time installer but from within a live JNode shell
+- Supports `Step.back` navigation during `collect()` for revisiting previous steps
+
+### GrubInstallerAction
+
+Handles device selection and GRUB installation:
+- `getInput()` collects device selection from user input
+- `execute()` installs GRUB stage1/stage1.5/stage2 on the selected device
+- Guards against no-device-selected with `IllegalStateException`
+
+### JGrub
+
+`JGrub` handles whole-disk device names (no partition suffix):
+- If `partitionSuffix` is empty, defaults `partitionNumber` to 0
+- If `parentDeviceName` is empty, uses the device itself as the parent
+
 ## Related Pages
 
 *   [[Plugin-System]] — How commands are registered via `<alias>` extensions.

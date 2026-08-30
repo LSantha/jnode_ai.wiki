@@ -33,7 +33,7 @@ Hardware interrupts and CPU exceptions (like page faults) are caught here before
 |------|------|
 | `ints.asm` | Core interrupt handling setup. Constructs the Interrupt Descriptor Table (IDT). |
 | `ints32.asm` / `ints64.asm` | 32-bit / 64-bit specific interrupt service routines (ISRs) and trap handlers. |
-| `vm-ints.asm` | Bridges the gap between raw hardware interrupts (caught in `ints.asm`) and the Java-level `org.jnode.vm.scheduler.IRQManager`. Handles context saving before jumping to Java. |
+| `vm-ints.asm` | Bridges the gap between raw hardware interrupts (caught in `ints.asm`) and the Java-level `org.jnode.vm.scheduler.IRQManager`. Handles context saving before jumping to Java. Includes `def_irq_count_eoi` for immediate EOI on legacy IDE IRQs (14/15). |
 
 ## CPU & System Details
 

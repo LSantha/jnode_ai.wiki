@@ -110,6 +110,24 @@ Floating-point values use SSE XMM registers:
 | EDI | Points to statics (reserved) |
 | R12 | Points to current VmProcessor (reserved) |
 
+## Failed Compilation Recovery
+
+The L1 compiler reuses `X86BytecodeVisitor` instances across method compilations via `ThreadLocal`. When a compilation fails (e.g., unresolvable class), registers can remain allocated and items can remain on the virtual stack. Without cleanup, the next method compilation would fail with `Error("Register(s) in use")` in `X86RegisterPool.reset()`.
+
+**Recovery chain:**
+
+1. **`NativeCodeCompiler.doCompile()`** tracks success via a `boolean compiled` flag. On failure, calls `cleanupBytecodeVisitor(bcv)` before `releaseBytecodeVisitor(bcv)`.
+2. **`X86Level1ACompiler.cleanupBytecodeVisitor()`** overrides the hook. Unwraps the visitor chain (Optimizing → Verifying → `X86BytecodeVisitor`) and calls `cleanupAfterFailedCompilation()`.
+3. **`X86BytecodeVisitor.cleanupAfterFailedCompilation()`** force-resets GPR pool, XMM pool, and virtual stack.
+4. **`X86RegisterPool.forceReset()`** releases each allocated register with a warning log, then resets the pool index (unlike `reset()` which throws on in-use registers).
+
+| Class | Method | Role |
+|-------|--------|------|
+| `NativeCodeCompiler` | `cleanupBytecodeVisitor()` | No-op hook for subclasses |
+| `X86Level1ACompiler` | `cleanupBytecodeVisitor()` | Unwraps visitor chain, triggers cleanup |
+| `X86BytecodeVisitor` | `cleanupAfterFailedCompilation()` | Resets all pools and vstack |
+| `X86RegisterPool` | `forceReset()` | Releases allocated registers with warning |
+
 ## Gotchas
 
 - **Basic block barriers**: Virtual stack resets at each basic block start. All pending items flush to real stack, limiting register utilization across branches.

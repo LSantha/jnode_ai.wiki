@@ -18,13 +18,16 @@ The Boot CD-ROM Builder is the build system component that assembles all JNode a
 
 ### Build Targets
 
-The build system exposes three CD-ROM targets:
+The build system exposes four CD-ROM targets:
 
 ```bash
-sh build.sh cd-x86        # Full distribution ISO
-sh build.sh cd-x86-lite  # Lite x86 ISO
-sh build.sh cd-x86_64-lite # Lite x86_64 ISO
+sh build.sh cd-x86                # Full distribution ISO
+sh build.sh cd-x86-lite           # Lite x86 ISO
+sh build.sh cd-x86_64-lite        # Lite x86_64 ISO
+sh build.sh cd-x86-combined-lite  # Lite combined 32+64-bit ISO
 ```
+
+The `cd-x86-combined-lite` target builds both 32-bit and 64-bit kernels (`jnode32.gz` + `jnode64.gz`) and creates one ISO with `menu-cdrom-combined.lst`. The GRUB menu offers paired 32-bit then 64-bit entries for each boot mode (default, all-plugins, shell, VESA, tests, DHCP).
 
 ### create-cdrom Macro
 
