@@ -121,14 +121,21 @@ Parameters: `-p` port, `-b` baud rate, `-a` agent mode
 
 **File:** `core/src/core/org/jnode/log4j/config/SerialAppender.java`
 
-A log4j `WriterAppender` that writes directly to COM1 UART via I/O ports:
-- **Port:** 0x3F8 (COM1), 8 bytes
-- **Baud rate:** 9600 (hardcoded divisor 0x0C)
+A log4j `WriterAppender` that writes to a serial port via `SerialPortDriver`'s API:
+- **Port:** `serial0` (COM1, 0x3F8) by default
 - **Data format:** 8N1
-- **FIFO:** Enabled, 14-byte threshold
+- **Conversion:** `\n` → `\r\n`
 - **Activation:** Requires `lkd` boot flag
+- **Lazy initialization:** Uses `DeviceUtils.getAPI()` to acquire `SerialPortAPI` — the serial port device may not be available when this appender is created (plugins start before device finders). Pending output is buffered (up to 8KB) until the device becomes available, then drained.
+- **Fallback:** If `SerialPortAppender` fails to acquire the device, falls back to `UnsafeDebugAppender` (routes through `Unsafe.debug()` which outputs to both VGA and serial at assembly level). Catches `RuntimeException` (not checked `Exception`) since device API failures are unchecked.
 
-When `lkd` is present, `Log4jConfigurePlugin` adds `SerialAppender` to the root logger, routing all Log4j output to COM1. If SerialAppender fails to claim I/O ports, falls back to `UnsafeDebugAppender` (routes through `Unsafe.debug()` which outputs to both VGA and serial at assembly level).
+When `lkd` is present, `Log4jConfigurePlugin` adds `SerialAppender` to the root logger, routing all Log4j output to COM1.
+
+### SerialPortFinder
+
+**File:** `core/src/driver/org/jnode/driver/serial/SerialPortFinder.java`
+
+Discovers and registers serial port devices at boot. Handles registration failures gracefully — if a device name is already registered or a driver cannot be set, a warning is logged but boot continues. Registers both `serial0` (0x3f8) and `serial1` (0x2f8).
 
 ## Related Pages
 

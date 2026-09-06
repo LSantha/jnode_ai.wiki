@@ -62,6 +62,10 @@ VmSystem.initialize()
        └─> BootLogInstance.set(new BootLogImpl())
 ```
 
+### Timestamp Prefix
+
+BootLogImpl formats timestamps using **kernel uptime** (`VmSystem.currentKernelMillis()`) rather than wall-clock time (`VmSystem.currentTimeMillis()`). This avoids an epoch-hours glitch where lines written after the RTC service starts would print absurd timestamps (e.g., `496697:28:26,317`). The kernel uptime counter is monotonically increasing from boot and always correct.
+
 ### Logging Levels
 
 | Level | Constant | Output Target |
@@ -127,15 +131,13 @@ This means:
 
 **File:** `core/src/core/org/jnode/log4j/config/SerialAppender.java`
 
-When the `lkd` boot flag is present, `SerialAppender` writes directly to COM1 UART:
+When the `lkd` boot flag is present, `SerialAppender` writes to COM1 via `SerialPortDriver`'s API:
 
-- **Port:** `0x3F8` (COM1), 8 bytes
-- **Baud rate:** 9600 (divisor `0x0C` = 12)
-- **Data format:** 8N1 (8 data bits, no parity, 1 stop bit)
-- **FIFO:** Enabled, 14-byte trigger level
+- **Port:** `serial0` (COM1, 0x3F8)
+- **Data format:** 8N1
 - **Conversion:** `\n` → `\r\n`
-
-If `SerialAppender` fails to claim I/O ports (e.g., already in use), falls back to `UnsafeDebugAppender` which routes through `Unsafe.debug()` (VGA + serial at assembly level).
+- **Lazy initialization:** The serial port device may not be available when this appender is created (plugins start before device finders). `SerialWriter.init()` uses `DeviceUtils.getAPI()` to acquire `SerialPortAPI`, and buffers pending output (up to 8KB) until the device becomes available. Once the device is acquired, buffered data is drained before new writes go direct.
+- **Fallback:** If `SerialAppender` fails to acquire the device after retries, falls back to `UnsafeDebugAppender` which routes through `Unsafe.debug()` (VGA + serial at assembly level).
 
 ### Runtime Control
 
@@ -219,11 +221,11 @@ log4j --setLevel INFO
 |-----------|------|-----------|---------------|
 | GRUB serial console | COM1 | 115200 | `serial --unit=0 --speed=115200` in GRUB config |
 | KDB assembly | COM1 | Inherited from BIOS/GRUB | `kdb_init` in `kdb.asm` |
-| SerialAppender | COM1 | 9600 | Hardcoded in `SerialAppender.java` |
+| SerialAppender | COM1 (serial0) | 9600 default | Via `SerialPortDriver` API |
 | SerialPortDriver | COM1-COM4 | 9600 default | `SerialPortDriver.java` |
 | SerialConsolePlugin | COM2 | 115200 | `SerialConsolePlugin.java` |
 
-**Note:** There is a baud rate mismatch between GRUB (115200), KDB (inherited), and SerialAppender (9600). If capturing serial at 115200, KDB output will be readable but SerialAppender output may be garbled.
+**Note:** There is a baud rate mismatch between GRUB (115200), KDB (inherited), and SerialAppender (9600). If capturing serial at 115200, KDB output will be readable but SerialAppender output may be garbled. The `SerialAppender` now uses the device API (`SerialPortAPI`) rather than directly programming UART registers, so the baud rate is inherited from the `SerialPortDriver`'s default.
 
 ## Gotchas
 
@@ -233,6 +235,8 @@ log4j --setLevel INFO
 - **Hardcoded DEBUG levels** — Some classes (e.g., `AbstractFontProvider`, `BDFFontContainer`) previously hardcoded `log.setLevel(Level.DEBUG)`, bypassing root logger settings. These have been removed.
 - **Single serial client** — The serial pipe (`/tmp/jnode.serial2`) supports only one client at a time.
 - **Socket not recreated** — If you delete the serial socket while VM is running, VirtualBox does not recreate it. Restart the VM.
+- **System.out routed to loggers** — `DefaultAliasManager` and `DefaultSyntaxManager` now log refresh messages at DEBUG level via Log4j instead of printing to `System.out`. This prevents shell initialization chatter from appearing on the active screen.
+- **Compiler warnings via BootLog** — `X86BytecodeVisitor` and `X86StackFrame` now report unbalanced item-factory warnings and negative slot counts via `BootLogInstance` instead of `System.out`, ensuring these diagnostics appear in the serial log.
 
 ## Related Pages
 

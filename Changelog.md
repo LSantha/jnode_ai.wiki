@@ -2,6 +2,13 @@
 
 > Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
 
+## 2026-09-06
+- **Updated Boot-CD-ROM-Builder spoke page** — Added "VESA Mode Entries" section documenting the `fb` kernel parameter, `vbematch 800 600 32` directive, and full plugin set loading for combined 32+64-bit ISO. Updated `index.md` Pages table description.
+- **Updated Serial-Port-Driver spoke page** — Rewrote "Serial Appender (Log4j)" section to document the device API refactor: `SerialAppender` now uses `DeviceUtils.getAPI()` to acquire `SerialPortAPI` via lazy initialization instead of directly claiming I/O ports. Added `SerialPortFinder` section documenting graceful registration failure handling. Updated `index.md` Pages table description.
+- **Updated Boot-Log spoke page** — Added "Timestamp Prefix" subsection documenting the switch from `VmSystem.currentTimeMillis()` to `VmSystem.currentKernelMillis()` to fix epoch-hours glitch. Updated "SerialAppender" section for device API usage and lazy init. Updated Serial Port Configuration Summary table with device API note. Added gotcha entries for `System.out` routed to loggers and compiler warnings via BootLog. Updated `index.md` Pages table description.
+- **Updated Shell-Commands spoke page** — Rewrote "Install Command" section documenting CLI argument support, device auto-discovery (single JFAT partition scan), action ordering (`CopyFilesAction` before `GrubInstallerAction`), `DEVICE_ID` context value, and mount point resolution by filesystem identity. Updated `index.md` Pages table description and "Running the installer" task routing (added `[[Device-Manager]]`).
+- **Updated index.md** — Added `CommandLineInstaller` concept entry in Concepts → Pages table. Updated 4 page descriptions (Boot-CD-ROM-Builder, Boot-Log, Serial-Port-Driver, Shell-Commands). Updated "Running the installer" task routing with `[[Device-Manager]]`.
+
 ## 2026-08-30
 - **Updated L1-Compiler spoke page** — Added "Failed Compilation Recovery" section documenting the `cleanupBytecodeVisitor`/`forceReset` mechanism that prevents cascading compilation failures when a method fails to compile. Covers `NativeCodeCompiler.doCompile()` success tracking, `X86Level1ACompiler.cleanupBytecodeVisitor()` visitor chain unwrapping, `X86BytecodeVisitor.cleanupAfterFailedCompilation()`, and `X86RegisterPool.forceReset()`. Updated `index.md` Pages table description.
 - **Updated L1-Compiler-Deep-Dive spoke page** — Added "Failed Compilation Recovery" section summarizing the cleanup chain and `forceReset()` vs `reset()` distinction.

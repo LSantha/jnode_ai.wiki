@@ -27,7 +27,20 @@ sh build.sh cd-x86_64-lite        # Lite x86_64 ISO
 sh build.sh cd-x86-combined-lite  # Lite combined 32+64-bit ISO
 ```
 
-The `cd-x86-combined-lite` target builds both 32-bit and 64-bit kernels (`jnode32.gz` + `jnode64.gz`) and creates one ISO with `menu-cdrom-combined.lst`. The GRUB menu offers paired 32-bit then 64-bit entries for each boot mode (default, all-plugins, shell, VESA, tests, DHCP).
+The `cd-x86-combined-lite` target builds both 32-bit and 64-bit kernels (`jnode32.gz` + `jnode64.gz`) and creates one ISO with `menu-disk-combined.lst`. The GRUB menu offers paired 32-bit then 64-bit entries for each boot mode (default, all-plugins, shell, VESA, tests, DHCP).
+
+### VESA Mode Entries
+
+The combined boot menu includes VESA framebuffer mode entries for both 32-bit and 64-bit kernels. These entries load the `fb` kernel parameter and use `vbematch 800 600 32` to select an 800x600x32bpp VESA mode, loading the full plugin set (`full.jgz`) instead of the minimal shell:
+
+```
+title JNode 32-bit (VESA mode)
+kernel (hd0,0)/jnode32.gz mp=no fb kdb lkd
+vbematch 800 600 32
+module (hd0,0)/full.jgz
+```
+
+VESA entries require a VBE-compatible display adapter. The `vbematch` directive is processed by GRUB's VBE module to negotiate the best matching mode.
 
 ### create-cdrom Macro
 

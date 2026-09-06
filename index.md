@@ -12,9 +12,9 @@
 | [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/` |
 | [[BJorne-Arithmetic-Evaluator]] | Arithmetic expression evaluator for shell $((expr)) syntax | `shell/src/shell/org/jnode/shell/bjorne/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
-| [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration, combined 32+64-bit | `all/build-x86.xml`, `builder/lib/` |
+| [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration, combined 32+64-bit, VESA mode entries | `all/build-x86.xml`, `builder/lib/` |
 | [[Boot-Floppy-Builder]] | GRUB-bootable FAT disk image creation, BootDiskBuilder, USB disk target, multi-arch | `builder/src/builder/org/jnode/build/BootFloppyBuilder.java`, `builder/src/builder/org/jnode/build/BootDiskBuilder.java` |
-| [[Boot-Log]] | Logging system: pre-log4j boot logging, Log4j runtime config, serial debug output, `kdb`/`lkd` flags | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/log4j/config/`, `core/src/native/x86/kdb.asm` |
+| [[Boot-Log]] | Logging system: pre-log4j boot logging, kernel-uptime timestamps, Log4j runtime config, serial debug output, `kdb`/`lkd` flags | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/log4j/config/`, `core/src/native/x86/kdb.asm` |
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Boot-Sequence]] | Full boot chain: BIOS → El Torito → GRUB → assembly → VM init → plugins | `core/src/native/x86/kernel.asm`, `core/src/native/x86/jnode.asm`, `core/src/native/x86/vm.asm`, `org/jnode/boot/`, `all/conf/x86/menu-cdrom.lst` |
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
@@ -106,8 +106,8 @@
 | [[RamDisk-Driver]] | Virtual block device using RAM as backing store, testing, initrd | `fs/src/driver/org/jnode/driver/block/ramdisk/` |
 | Resource-Management | Hardware resource allocation (IRQ/IO/DMA/memory), X86 DMA, IRQ threads | `core/src/core/org/jnode/system/resource/`, `core/src/core/org/jnode/system/x86/`, `core/src/core/org/jnode/vm/scheduler/` |
 | [[SCSI-Driver]] | SCSI disk and CDROM driver with CDB, sense data, and block device integration | `fs/src/driver/org/jnode/driver/block/scsi/`, `fs/src/driver/org/jnode/driver/bus/scsi/` |
-| [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication | `core/src/driver/org/jnode/driver/serial/` |
-| [[Shell-Commands]] | Command framework, built-in commands, install command | `shell/src/shell/`, `cli/src/`, `distr/src/install/` |
+| [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication, device API integration | `core/src/driver/org/jnode/driver/serial/` |
+| [[Shell-Commands]] | Command framework, built-in commands, install command with auto-discover and action ordering | `shell/src/shell/`, `cli/src/`, `distr/src/install/` |
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[SMBus-DIMM]] | SMBus driver for accessing DIMM SPD data | `core/src/driver/org/jnode/driver/bus/smbus/` |
 | [[Sockets-Implementation]] | Bridge between `java.net` API and JNode's native TCP stack | `net/src/net/org/jnode/net/ipv4/tcp/` |
@@ -206,6 +206,7 @@
 | ClassDecoder | [[VM-Class-Manager]] | [[VM-Classloader]], [[Type-System-Internals]] |
 | **Class Library Integration** | [[Class-Library-Integration]] | [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
 | CompiledIMT | [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |
+| **CommandLineInstaller** | [[Shell-Commands]] | [[Boot-Sequence]], [[Plugin-System]] |
 | CoreThreadScheduling | [[Core-Thread-Scheduling]] | [[TSI]], [[Yieldpoint]], [[Core-Thread-Scheduling]], [[Architecture]] |
 | Scheduler-Pump | [[Core-Thread-Scheduling]] | [[IDEDisk-Driver]], [[Isolate-Implementation]], [[Interrupt-Handling]] |
 | **DNS Resolver** | [[DNS-Resolver]] | [[Network-Stack]], [[NetAPI-Implementation]], [[IPv4-Protocol]] |
@@ -552,7 +553,7 @@
 | Creating bootable USB disks | [[Boot-Floppy-Builder]], [[Build-System]], [[Boot-Sequence]], [[FAT-Filesystem]] |
 | Creating bootable ISO images | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |
 | Building multi-architecture ISOs | [[Build-System]], [[Boot-CD-ROM-Builder]], [[Boot-Floppy-Builder]] |
-| Running the installer | [[Shell-Commands]], [[Boot-Floppy-Builder]], [[FAT-Filesystem]] |
+| Running the installer | [[Shell-Commands]], [[Boot-Floppy-Builder]], [[FAT-Filesystem]], [[Device-Manager]] |
 | Packaging third-party JARs as plugins | [[Builder-Packager]], [[Plugin-System]], [[Build-System]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |

@@ -84,19 +84,36 @@ Because all commands run in the same JVM, `System.out` and `System.in` cannot be
 The `install` command provides an interactive shell-based installer:
 
 ```bash
-install
+install [device-name]
 ```
 
 This launches `CommandLineInstaller` (via `InstallCommand`), which:
-- Registers two actions: `GrubInstallerAction` → `CopyFilesAction`
+- Accepts an optional device name argument (e.g., `install hda0`)
+- Auto-discovers a single JFAT partition if no argument is given
+- Falls back to an interactive prompt if multiple or no candidates are found
+- Registers two actions: `CopyFilesAction` → `GrubInstallerAction` (files first, then GRUB)
 - Provides console-based readline I/O via `System.in`/`System.out`
 - Drives the same action sequence as the boot-time installer but from within a live JNode shell
 - Supports `Step.back` navigation during `collect()` for revisiting previous steps
 
+### Device Auto-Discovery
+
+`CommandLineInstaller` resolves the target device via three strategies:
+1. **CLI argument** — passed directly to the constructor
+2. **Auto-discovery** — scans mounted filesystems for a single JFAT partition under `/devices/`
+3. **Interactive prompt** — asks the user to enter a device name
+
+The resolved device ID and mount point are cached in `InputContext` so downstream actions (`GrubInstallerAction`, `CopyFilesAction`) can read them without re-prompting.
+
+### Action Ordering
+
+`CopyFilesAction` runs **before** `GrubInstallerAction` so that GRUB's stage1.5 write does not corrupt the freshly written FAT filesystem. The mount point is resolved by filesystem identity (same approach as `JGrub.getMountPoint`) rather than by path substring matching.
+
 ### GrubInstallerAction
 
 Handles device selection and GRUB installation:
-- `getInput()` collects device selection from user input
+- Reads `DEVICE_ID` from the action context (set by `CommandLineInstaller`)
+- Only prompts for device input if `DEVICE_ID` is absent
 - `execute()` installs GRUB stage1/stage1.5/stage2 on the selected device
 - Guards against no-device-selected with `IllegalStateException`
 
