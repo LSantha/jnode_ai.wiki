@@ -73,6 +73,7 @@
 | [[JNAsm-Instruction-Encoding]] | Instruction encoding: emit methods, addressing modes, ModRM, operand size | `builder/src/builder/org/jnode/jnasm/assembler/x86/`, `core/src/core/org/jnode/assembler/x86/` |
 | [[JDWP-Debugging]] | Java Debug Wire Protocol remote debugging backend, JDWP test suite | `core/src/classpath/ext/gnu/classpath/jdwp/`, `tests/jdwp/` |
 | [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), double buffering, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
+| [[JNode-Serial-Skill]] | OpenCode skill for persistent single-client serial console interaction with VirtualBox JNode VMs | `.opencode/skills/jnode-serial/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
 | [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |
 | [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine, compilation recovery | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
@@ -221,6 +222,7 @@
 | **GDB Debugging Support** | [[GDB-Debugging-Support]] | [[Architecture]], [[Testing]], [[Core-Thread-Scheduling]] |
 | **JNode Graphics2D** | [[JNode-Graphics2D]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[Font-Rendering]] |
 | double buffering | [[JNode-Graphics2D]] | [[GUI-AWT]], [[Video-Driver-Architecture]] |
+| **JNode Serial Skill** | [[JNode-Serial-Skill]] | [[Serial-Port-Driver]], [[GitHub-Actions-Workflows]], [[Testing]] |
 | **FileSystemType** | [[FileSystemType]] | [[VFS-Layer]], [[Filesystem-Layer]], [[Plugin-System]] |
 | FSEntry | [[VFS-Layer]] | [[Filesystem-Layer]] |
 | GNU Classpath | [[Class-Library]] | [[Architecture]], [[Build-System]] |
@@ -438,6 +440,7 @@
 | `gui/src/thinlet/` | [[Thinlet]] |
 | `.github/workflows/` | [[GitHub-Actions-Workflows]] |
 | `.github/scripts/` | [[GitHub-Actions-Workflows]] |
+| `.opencode/skills/jnode-serial/` | [[JNode-Serial-Skill]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | `net/src/net/org/jnode/net/ipv4/` | [[IPv4-Protocol]], [[Network-Layers]], [[Network-Stack]] |
 | `net/src/net/org/jnode/net/ipv4/util/` | [[DNS-Resolver]], [[IPv4-Protocol]] |
@@ -490,6 +493,7 @@
 | Device driver development | [[Device-Manager]], [[DeviceToDriverMapper]], [[Driver-Framework]], [[Plugin-System]], [[Resource-Management]], [[DeviceException-DriverException]] |
 | Serial port driver development | [[Serial-Port-Driver]], [[Driver-Framework]], [[Device-Manager]], [[Resource-Management]] |
 | Serial port console debugging | [[Serial-Port-Driver]], [[Device-Manager]], [[Driver-Framework]] |
+| Interacting with JNode via serial console | [[JNode-Serial-Skill]], [[Serial-Port-Driver]], [[Shell-Commands]] |
 | Adding a virtual device | [[VirtualDevices]], [[Device-Manager]], [[Driver-Framework]], [[DeviceAPI]] |
 | Adding a RAM disk driver | [[RamDisk-Driver]], [[VirtualDevices]], [[Block-Device-Layer]], [[Driver-Framework]] |
 | Testing filesystems without disk hardware | [[RamDisk-Driver]], [[Block-Device-Layer]], [[Filesystem-Layer]], [[Testing]] |
@@ -534,6 +538,7 @@
 | Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]], [[VM-Class-Manager]] |
 | Understanding VM process isolation | [[VMProcessClassLoader]], [[Isolate-Implementation]], [[Architecture]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[Exception-Handler-Table]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
+| Fixing constant-folding or SSE compiler bugs | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | Debugging L1 compilation | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | Optimizing performance-critical code | [[Unboxed-Types-and-VM-Magic]], [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[VM-Magic]], [[Memory-Management]] |
 | Patching standard Java classes | [[Class-Library]], [[Class-Library-Integration]], [[Code-Conventions]] |

@@ -142,6 +142,10 @@ The L1 compiler reuses `X86BytecodeVisitor` instances across method compilations
 
 - **64-bit constants**: 64-bit instructions still take 32-bit immediates. Loading large constants requires MOV to register first.
 
+- **Constant-folding item leaks**: The `ItemFactory` tracks item creation/release balance via `CHECK_BALANCED_ITEM_FACTORY`. When folding constants (e.g., `ineg`, `i2l`, `lneg`), the old constant must be released after creating the new constant. Prior to the fix, `ineg`, `i2l`, and `lneg` constant-folding paths leaked items, causing unbalanced warnings. The fix adds `val.release(eContext)` after `ifac.createIConst()` in each constant-folding branch. The warning now includes the leak count for diagnostics.
+
+- **SSE constant folding for sub/mul/div**: `FPCompilerSSE` previously folded all SSE binary operations as addition (`fpv1 + fpv2`). The fix dispatches by operation type (`SSE_SUB`, `SSE_MUL`, `SSE_DIV`, `SSE_ADD`) and releases both operand items after folding.
+
 ## Related Pages
 
 - [[JIT-Compilers]]

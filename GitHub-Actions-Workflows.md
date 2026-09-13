@@ -15,6 +15,7 @@ All workflows use `concurrency` groups to prevent redundant runs and share commo
 | Java CI | `ant.yml` | push/PR to `master`, manual | Build ISO, run JUnit tests, QEMU boot test |
 | OpenCode | `opencode.yml` | issue/PR comment with `/oc` | AI agent resolves issues or reviews PRs |
 | Orchestrator | `orchestrator.yml` | `/orchestrate` comment, workflow completion, PR review | Multi-agent task coordination |
+| Ticket Runner | `ticket-runner.yml` | `/run` comment, opencode completion, PR review | Per-ticket multi-turn DEV→REVIEW→FEEDBACK→MERGE loop |
 | Pages | `pages.yml` | push to `master` (pages paths), manual | Deploy MkDocs documentation to GitHub Pages |
 | Wiki Update | `wiki-update.yml` | Weekly cron (Sunday 06:00 UTC), manual | Analyze commits and update wiki pages |
 
@@ -65,6 +66,39 @@ Uses `actions/github-script@v7` to call `.github/scripts/orchestrator.js`.
 
 **Concurrency:** `orchestrator-concurrency` with `cancel-in-progress: false` (runs must complete)
 
+## Ticket Runner (`ticket-runner.yml`)
+
+Per-ticket multi-turn runner that drives individual issues through DEV→REVIEW→FEEDBACK→HUMAN_REVIEW→MERGE without requiring a master issue or queue. Triggered by `/run` comments, opencode workflow completion, or PR review submission.
+
+**Flow:**
+1. Parses issue body for existing state (hidden JSON comment)
+2. On `/run`: validates not a PR, not managed by orchestrator; creates fresh state
+3. DEV phase: posts `/oc fix` to trigger the agent; agent creates PR
+4. REVIEW phase: finds PR, posts `/oc review` prompt with verdict requirement
+5. FEEDBACK phase: on `request-changes`, posts `/oc fix` to address comments
+6. HUMAN_REVIEW phase: waits for native GitHub PR review
+7. MERGE phase: squash-merges approved PR and closes the issue
+
+**State format:**
+```html
+<!-- TICKET_RUNNER_STATE:
+{ "phase": "DEV|REVIEW|FEEDBACK|HUMAN_REVIEW|MERGE",
+  "pr": 123,
+  "turn": 0, "max_turns": 3, "retries": 0,
+  "started": "2026-09-06T22:00:00.000Z",
+  "history": [] }
+-->
+```
+
+**Key features:**
+- Concurrency per issue/PR (`ticket-runner-<id>` group)
+- Guards against PR-direct triggers and orchestrator-managed issues
+- Retries up to 3 times per failed phase
+- Turn limit prevents infinite feedback loops
+- Human review gate unless `auto-merge` label is set
+
+**Commands:** `/run`, `/run --turns N`, `/run --reset`, `/run --fresh`
+
 ## Pages (`pages.yml`)
 
 Deploys MkDocs documentation to GitHub Pages.
@@ -107,6 +141,8 @@ Automated weekly wiki maintenance. Runs every Sunday at 06:00 UTC or via manual 
 | `wiki-update.yml` | `.github/workflows/wiki-update.yml` | Weekly wiki maintenance |
 | `jnode.properties` | `.github/qemu/jnode.properties` | QEMU build configuration |
 | `opencode-post-step.js` | `.github/scripts/opencode-post-step.js` | Post-agent label/close logic |
+| `ticket-runner.js` | `.github/scripts/ticket-runner.js` | Per-ticket multi-turn state machine |
+| `orchestrator-helpers.js` | `.github/scripts/orchestrator-helpers.js` | Shared GitHub REST helpers for orchestrator and ticket-runner |
 | `orchestrator.js` | `.github/scripts/orchestrator.js` | Orchestration logic |
 
 ## Gotchas

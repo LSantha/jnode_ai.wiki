@@ -2,6 +2,14 @@
 
 > Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
 
+## 2026-09-13
+- **Created JNode-Serial-Skill spoke page** — New page documenting the `jnode-serial` OpenCode skill: persistent single-client UART2 proxy via `serial_mux.py`, VirtualBox pipe stall root cause and resolution, runtime replug recovery, job control (Ctrl-C/Ctrl-Z) delivery through `RawKeyboardReader` and `AbstractConsole.enqueueKeyboardEvent()`, multi-line file writes via shell escapes and `--write` chunking, `serial_cmd.py` CLI. Updated `index.md` (Pages table, Concepts → Pages with JNode Serial Skill entry, Source Path → Pages with `.opencode/skills/jnode-serial/` mapping, Task Routing with serial console interaction route).
+- **Updated Serial-Port-Driver spoke page** — Expanded "SerialAgentConsole" section with job control documentation: `RawKeyboardReader` daemon pump thread, Ctrl-C/Ctrl-Z byte translation to `KeyboardEvent` via `enqueueKeyboardEvent()`, async dispatch bypassing focus check, `Thread.stop()` limitation for proclet workers.
+- **Updated GitHub-Actions-Workflows spoke page** — Added "Ticket Runner" section documenting `ticket-runner.yml` workflow: per-ticket multi-turn DEV→REVIEW→FEEDBACK→HUMAN_REVIEW→MERGE loop, state format, commands (`/run`, `--turns`, `--reset`), concurrency, guards, human review gate. Added `ticket-runner.js` and `orchestrator-helpers.js` to Key Components table.
+- **Updated L1-Compiler spoke page** — Added gotcha entries for constant-folding item leaks (`ineg`, `i2l`, `lneg` paths must release old constant) and SSE constant folding dispatch by operation type (sub/mul/div/add) with operand release.
+- **Updated L1-Compiler-Deep-Dive spoke page** — Updated Optimization Passes section with SSE constant folding detail (add/sub/mul/div dispatch, operand release). Added gotcha entry for constant-folding item leaks and ItemFactory balance tracking.
+- **Updated index.md** — Added JNode-Serial-Skill to Pages table, Concepts → Pages, Source Path → Pages, and Task Routing. Added "Fixing constant-folding or SSE compiler bugs" task routing entry.
+
 ## 2026-09-06
 - **Updated Boot-CD-ROM-Builder spoke page** — Added "VESA Mode Entries" section documenting the `fb` kernel parameter, `vbematch 800 600 32` directive, and full plugin set loading for combined 32+64-bit ISO. Updated `index.md` Pages table description.
 - **Updated Serial-Port-Driver spoke page** — Rewrote "Serial Appender (Log4j)" section to document the device API refactor: `SerialAppender` now uses `DeviceUtils.getAPI()` to acquire `SerialPortAPI` via lazy initialization instead of directly claiming I/O ports. Added `SerialPortFinder` section documenting graceful registration failure handling. Updated `index.md` Pages table description.

@@ -107,7 +107,7 @@ Long return values: 32-bit uses EAX:EDX, 64-bit uses RAX.
 The L1 compiler has **no IR** and no graph-coloring allocator. Optimizations are limited:
 
 1. **Register exploitation**: Delayed emission keeps values in registers
-2. **Constant folding**: `ioperation()` folds `IntItem` constants at compile time
+2. **Constant folding**: `ioperation()` folds `IntItem` constants at compile time. SSE operations (`FPCompilerSSE`) fold `float`/`double` constants for add, sub, mul, and div. Both operands are released after folding to prevent item leaks.
 3. **Operand ordering**: `prepareForOperation()` loads operands to favor register-first ordering
 4. **Store-load elimination**: `OptimizingBytecodeVisitor` emits `dup` when load immediately follows store to same local
 5. **Method inlining**: `OptimizingBytecodeVisitor` inlines small, final/private/static methods (max 32 bytecode instructions, no exception handlers)
@@ -147,6 +147,8 @@ This prevents cascading compilation failures when a single method fails to compi
 6. **64-bit constant limitations**: 64-bit instructions still take 32-bit immediates. Loading large constants requires MOV to register first.
 
 7. **Operand stack validation**: `checkOperandStack` mode verifies items are popped in LIFO order, catching stack corruption early.
+
+8. **Constant-folding item leaks**: `ineg`, `i2l`, and `lneg` constant-folding paths must release the old constant after creating the new one. The `ItemFactory` tracks balance via `CHECK_BALANCED_ITEM_FACTORY`; leaks produce warnings with the exact imbalance count. SSE constant folding in `FPCompilerSSE` also dispatches by operation type (sub/mul/div/add) instead of always folding as addition.
 
 ## Related Pages
 

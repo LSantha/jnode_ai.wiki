@@ -102,10 +102,15 @@ No manual activation needed — the plugin starts automatically.
 **File:** `core/src/driver/org/jnode/driver/serial/console/SerialAgentConsole.java`
 
 Implements agent-mode serial console with:
-- `RawKeyboardReader` — reads raw serial input bytes
-- `SerialKeyboardHandler` — translates bytes to `KeyboardEvent`
+- `RawKeyboardReader` — reads raw serial input bytes via a daemon pump thread
 - `SerialTextScreen` — text screen backed by serial I/O
 - `SerialTextScreenManager` — manages screen dimensions
+
+**Job Control (Ctrl-C / Ctrl-Z):** The agent console translates control characters into keyboard events so shell job control works over serial as on VGA. The `RawKeyboardReader` daemon pump thread drains the serial port continuously. When it sees ETX (0x03, Ctrl-C) or SUB (0x1A, Ctrl-Z), it fires a `KeyboardEvent` via `AbstractConsole.enqueueKeyboardEvent()` -- bypassing the focus check, since agent consoles are never focused. All other bytes are queued for the shell's `read()` calls.
+
+The `enqueueKeyboardEvent()` method on `AbstractConsole` adds events directly to the keyboard event processor's queue, allowing async dispatch without blocking the serial input pump. This is critical because the shell may be blocked waiting for a listener that writes to a stalled UART.
+
+**Limitation:** `Thread.stop()` remains ineffective against timer-sleeping proclet workers (JVM-level issue). The Ctrl-C/Ctrl-Z keystroke is delivered and diagnostics are printed, but the kill itself may not terminate the worker.
 
 ### SerialConsoleCommand
 
