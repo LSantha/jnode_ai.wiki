@@ -1,103 +1,143 @@
 # GitHub Actions Workflows
 
-> CI/CD automation for JNode: build, test, boot verification, agent-driven issue resolution, and wiki maintenance.
+> CI/CD automation for JNode: build, test, boot verification, the agent-driven issue pipeline, and wiki maintenance.
 
 ## Overview
 
-JNode uses GitHub Actions for continuous integration, automated testing, boot verification, AI-assisted issue resolution, and wiki maintenance. Five workflows cover the full development lifecycle from code push to documentation updates.
+JNode uses GitHub Actions for continuous integration, automated testing, boot verification, AI-assisted issue resolution, and wiki maintenance. Seven workflows cover the full development lifecycle from code push to documentation updates.
 
 All workflows use `concurrency` groups to prevent redundant runs and share common setup patterns (JDK 8, QEMU, artifact caching).
+
+The four agent workflows (`triage.yml`, `auto-triage.yml`, `ticket-runner.yml`, `orchestrator.yml`) plus the three JavaScript state machines form a single system documented separately in [[Agent-Issue-Pipeline]]. This page is the file-level reference.
 
 ## Workflows
 
 | Workflow | File | Trigger | Purpose |
 |----------|------|---------|---------|
-| Java CI | `ant.yml` | push/PR to `master`, manual | Build ISO, run JUnit tests, QEMU boot test |
-| OpenCode | `opencode.yml` | issue/PR comment with `/oc` | AI agent resolves issues or reviews PRs |
-| Orchestrator | `orchestrator.yml` | `/orchestrate` comment, workflow completion, PR review | Multi-agent task coordination |
-| Ticket Runner | `ticket-runner.yml` | `/run` comment, opencode completion, PR review | Per-ticket multi-turn DEV→REVIEW→FEEDBACK→MERGE loop |
-| Pages | `pages.yml` | push to `master` (pages paths), manual | Deploy MkDocs documentation to GitHub Pages |
+| Java CI | `ant.yml` | push/PR to `master`, manual | Build combined ISO, run JUnit tests, 32+64-bit QEMU boot, CI self-heal |
+| Auto Triage | `auto-triage.yml` | `issues: opened`, `issue_comment: created` | Receptionist: posts and re-posts `/oc triage` requests |
+| Triage | `triage.yml` | `/oc triage` issue comment | Read-only classification run |
+| OpenCode | `opencode.yml` | issue/PR comment with `/oc` (excluding `/oc triage`) | AI agent resolves issues or reviews PRs |
+| Ticket Runner | `ticket-runner.yml` | `/run` comment, `kind/` label, workflow completion, PR review | Per-ticket multi-turn DEV→REVIEW→FEEDBACK→HUMAN_REVIEW→MERGE loop |
+| Task Orchestrator | `orchestrator.yml` | `/orchestrate` comment, workflow completion, PR review | Batch coordination over a master issue |
 | Wiki Update | `wiki-update.yml` | Weekly cron (Sunday 06:00 UTC), manual | Analyze commits and update wiki pages |
+| Pages | `pages.yml` | push to `master` (pages paths), manual | Deploy MkDocs documentation to GitHub Pages |
 
 ## Java CI (`ant.yml`)
 
-Three-job pipeline: build → test → boot.
+Five-job pipeline: `build` → `test`, `boot32`, `boot64` → `heal`.
+
+**Concurrency:** `ant-${{ github.ref }}` with `cancel-in-progress: true`.
 
 ### Build Job
 
-1. Checkout code, set up JDK 8 (Zulu), install `nasm` and `qemu-system-x86`
-2. Run `./build.sh clean -Dbuild.properties.file=../.github/qemu/jnode.properties cd-x86-lite regression-tests`
-3. Upload `*/build/**` and `all/lib/classlib.jar` as artifacts (1-day retention)
+1. `actions/checkout@v4`, JDK 8 (Zulu), `apt-get install nasm yasm`
+2. `./build.sh clean -Dbuild.properties.file=../.github/qemu/jnode.properties cd-x86-combined-lite regression-tests`
+3. Upload `*/build/**` and `all/lib/classlib.jar` as artifact `jnode-build` (1-day retention, `if-no-files-found: error`)
 
 ### Test Job
 
-Downloads build artifacts, runs `./test.sh all` (invokes `ant -f <project>/build-tests.xml` for each subproject). Publishes JUnit XML results via `test-summary/action@v2`.
+Downloads the artifact, runs `./test.sh all`, publishes JUnit XML via `test-summary/action@v2` (`show: all`) on `**/build/reports/junit/*.xml`, and uploads `jnode_test_results.zip`. Both steps are `if: always()`.
 
-### Boot Job
+### Boot Jobs
 
-Downloads build artifacts, starts QEMU with the ISO, waits up to 120s for "System has finished" on serial console. Uploads boot log as artifact.
+`boot32` and `boot64` both `needs: build`. Each downloads the artifact, uses `xorriso` to extract `all/build/cdroms/jnode-x86-combined-lite.iso`, installs its own GRUB menu (`.github/qemu/menu-ci-32.lst` / `menu-ci-64.lst` as `boot/grub/menu.lst`) and remuxes, then boots with a 120s timeout polling serial output for a case-insensitive `System has finished`.
 
-**Key details:**
-- QEMU: `qemu-system-x86_64 -cdrom jnode-x86-lite.iso -m 1024 -M pc -cpu pentium -boot once=d,menu=off -net none -serial file:/tmp/com1.txt -display none`
-- Concurrency: `ant-${{ github.ref }}` with `cancel-in-progress: true`
+```
+# 32-bit
+qemu-system-x86_64 -cdrom /tmp/jnode-ci-32.iso -m 1024 -M pc -cpu pentium \
+  -boot once=d,menu=off -net none -serial file:/tmp/com1.txt -display none
+# 64-bit
+qemu-system-x86_64 -cdrom /tmp/jnode-ci-64.iso -m 1024 -M pc -cpu qemu64 \
+  -boot once=d,menu=off -net none -serial file:/tmp/com1_64.txt -display none
+```
+
+Artifacts: `jnode_boot_log_32bit` / `jnode_boot_log_64bit`. The two jobs are separate because the 32-bit VM must use `-cpu pentium` and its own GRUB menu; a single job cannot exercise both entry paths.
+
+### Heal Job
+
+`needs: [build, test, boot32, boot64]`, `if: failure() && github.event_name == 'pull_request'`, permissions `issues: write` + `pull-requests: write`, token `secrets.GH_PAT || secrets.GITHUB_TOKEN`.
+
+Posts `/oc fix CI failed for <sha7> (jobs: <failed>): <runUrl>` to the PR, guarded by a `<!-- CI-HEAL:<sha7> -->` marker so at most one heal is attempted per SHA, and skipped when the PR carries `no-auto` or `agent/in-progress`. The failed job list comes from `toJSON(needs)`. `ticket-runner.js postCiFixOnce` is the second, independent producer of the same marker-deduped comment. See [[Agent-Issue-Pipeline]].
+
+## Auto Triage (`auto-triage.yml`)
+
+Workflow `Auto Triage`, job `triage`, `permissions: issues: write` only — **no checkout at all**.
+
+- `issues: opened` gate: not a PR, author is not a bot, no `no-auto`/`kind/orchestrator`, no `ORCHESTRATOR_STATE` in the body, and no triage has happened yet.
+- `issue_comment: created` gate: not a PR, author not a bot, body does not start with `/oc|/run|/orchestrate`, does not contain `opencode.ai/s/` (agent results post via PAT so the session link is the only tell), no `no-auto`/`kind/orchestrator`/orchestrator state, no `agent/in-progress`, the comment carries `agent/needs-info`, and `triageCount` is `> 0` and `< 3`.
+- Message builders `NEW_ISSUE_MSG(n)` and `RE_TRIAGE_MSG(n)` both carry the same "Triage run ONLY … FORBIDDEN: git checkout -b, git push, gh pr create, any branch, any PR" clause.
+
+## Triage (`triage.yml`)
+
+Workflow `Triage`, `run-name: "Triage #${{ github.event.issue.number }} - ${{ github.event.issue.title }}"`. Trigger: `issue_comment: types: [created]` only. Concurrency `triage-<n>`, `cancel-in-progress: false`, `timeout-minutes: 20`.
+
+**Permissions: `contents: read`, `pull-requests: read`, `issues: write`.** No `id-token`, no `contents: write` — committing, pushing and opening PRs are structurally impossible, which is why the skill's "no branches" rule is defence in depth rather than the enforcement mechanism.
+
+Job `if`: not a PR, body starts with or contains ` /oc triage`, does not contain `opencode.ai/s/`, and `author_association` is COLLABORATOR/MEMBER/OWNER.
+
+Steps: checkout with `persist-credentials: true` → git identity (`opencode-agent` / `opencode-agent@users.noreply.github.com`) → `gh repo clone LSantha/jnode_ai.wiki .wiki` with `secrets.GH_PAT` → JDK 8 zulu → **lock the checkout** `chmod -R a-w .` then `chmod -R u+w .git` → run the agent → `opencode-post-step.js` (`if: success() || failure() || cancelled()`) → cleanup.
+
+The **deterministic prompt** is supplied via `with: prompt:` as a single line rather than relying on skill discovery. It mandates loading `jnode-triage-issue`, auditing `kind/*` and `area/*` labels first, exactly one report opening `## Triage`, then the body addendum, and returning the report as the final response (`Do not call gh issue comment for the report; return the report as your final response and the GitHub action will post it`), with no preamble, no branches/commits/pushes/PRs and no completion summary.
+
+Cleanup (`if: always()`): `git checkout -q master` **first** (the lockdown can leave HEAD detached or on an agent branch), then `git branch --list 'opencode/*' | xargs -r git branch -D`, then `rm -rf /tmp/triage-* /tmp/oc-triage-*`.
+
+No QEMU, no ISO build, no cache — unlike `opencode.yml`. JDK is present so `git log` / `gh` / jar inspection work, but building is explicitly banned by the skill.
 
 ## OpenCode (`opencode.yml`)
 
-Triggered by issue or PR comments containing `/oc`. Only collaborators, members, or owners can trigger.
+Triggered by issue or PR comments containing `/oc`; only collaborators, members, or owners can trigger. The trigger comment **is** the prompt — there is no `prompt:` override, and `/oc triage` is excluded so triage never falls through into a build run. The `opencode.ai/s/` session link is also excluded (the agent self-retrigger guard).
 
 **Flow:**
-1. Checkout, clone wiki, set up JDK 8, install QEMU
+1. Checkout, clone the wiki with `secrets.GH_PAT`, set up JDK 8, install `qemu-system-x86` and `socat`
 2. Copy `.github/qemu/jnode.properties` for build config
-3. Cache ISO build (keyed on `*.java`, `build.xml`, `build.sh` hash)
-4. Build ISO if not cached
-5. Run OpenCode agent with `opencode/mimo-v2.5-free` model
-6. Post-step: apply `agent/*` label, close issue if work-product is the comment
+3. Cache the ISO (`actions/cache@v4`, key `jnode-iso-${{ hashFiles('**/*.java','**/build.xml','build.sh') }}`), build `sh build.sh cd-x86-lite` if needed
+4. Run the OpenCode agent with `opencode/space-bunny-free`, `variant: high`, `use_github_token: true`
+5. Post-step: apply an `agent/*` label, and close the issue only when the evidence gate allows it
 
-**Permissions:** `id-token: write`, `contents: write`, `pull-requests: write`, `issues: write`
+**Permissions:** `id-token: write`, `contents: write`, `pull-requests: write`, `issues: write`. `timeout-minutes: 45`.
 
 ## Orchestrator (`orchestrator.yml`)
 
-Coordinates multi-agent workflows. Triggered by:
-- `/orchestrate` issue comment
-- `opencode` workflow completion
-- PR review submission
+Workflow `Task Orchestrator`. Coordinates a batch of tasks under a `kind/orchestrator` master issue, with state hidden in an `<!-- ORCHESTRATOR_STATE: … -->` JSON block in the master body. Triggered by `/orchestrate`, workflow completion, and PR review submission. Uses `actions/github-script@v7` to call `.github/scripts/orchestrator.js`.
 
-Uses `actions/github-script@v7` to call `.github/scripts/orchestrator.js`.
-
-**Concurrency:** `orchestrator-concurrency` with `cancel-in-progress: false` (runs must complete)
+**Concurrency:** `orchestrator-concurrency` with `cancel-in-progress: false` (runs must complete).
 
 ## Ticket Runner (`ticket-runner.yml`)
 
-Per-ticket multi-turn runner that drives individual issues through DEV→REVIEW→FEEDBACK→HUMAN_REVIEW→MERGE without requiring a master issue or queue. Triggered by `/run` comments, opencode workflow completion, or PR review submission.
+Workflow `Ticket Runner`, single job `run-ticket` calling `.github/scripts/ticket-runner.js`. Triggers: `issue_comment:[created]`, `issues:[labeled]`, `workflow_run:[opencode, Java CI, Triage]/[completed]`, `pull_request_review:[submitted]`.
 
 **Flow:**
-1. Parses issue body for existing state (hidden JSON comment)
-2. On `/run`: validates not a PR, not managed by orchestrator; creates fresh state
-3. DEV phase: posts `/oc fix` to trigger the agent; agent creates PR
-4. REVIEW phase: finds PR, posts `/oc review` prompt with verdict requirement
-5. FEEDBACK phase: on `request-changes`, posts `/oc fix` to address comments
-6. HUMAN_REVIEW phase: waits for native GitHub PR review
-7. MERGE phase: squash-merges approved PR and closes the issue
+1. Parses the issue body for existing state (hidden JSON comment)
+2. On `/run`: validates not a PR, not orchestrator-managed; creates fresh state
+3. DEV phase: posts `/oc fix` to trigger the agent; agent creates a PR
+4. On completion, **checks for a PR first** — if one exists, advances to REVIEW unconditionally
+5. REVIEW phase: posts the `/oc review` prompt with the verdict requirement
+6. FEEDBACK phase: on `request-changes`, posts `/oc fix Address review feedback.`
+7. HUMAN_REVIEW phase: waits for native GitHub PR review
+8. MERGE phase: squash-merges the approved PR (with verification) and closes the issue
 
 **State format:**
 ```html
 <!-- TICKET_RUNNER_STATE:
-{ "phase": "DEV|REVIEW|FEEDBACK|HUMAN_REVIEW|MERGE",
+{ "phase": "DEV|REVIEW|FEEDBACK|HUMAN_REVIEW|MERGE|DONE|FAILED",
   "pr": 123,
   "turn": 0, "max_turns": 3, "retries": 0,
+  "review_in_progress": false,
   "started": "2026-09-06T22:00:00.000Z",
   "history": [] }
 -->
 ```
 
 **Key features:**
-- Concurrency per issue/PR (`ticket-runner-<id>` group)
+- Concurrency per issue/PR/run (`ticket-runner-<id>` group, `cancel-in-progress: false`)
 - Guards against PR-direct triggers and orchestrator-managed issues
-- Retries up to 3 times per failed phase
-- Turn limit prevents infinite feedback loops
-- Human review gate unless `auto-merge` label is set
+- Retries up to 3 times per failed phase; turn limit prevents infinite feedback loops
+- Human review gate unless the merge-safety gate is satisfied
+- `review_in_progress` prevents a green CI run and a completing review racing into two reviews
+- A manual `/run` bypasses all auto-start guards
 
-**Commands:** `/run`, `/run --turns N`, `/run --reset`, `/run --fresh`
+**Commands:** `/run`, `/run --turns N`, `/run --max-turns N`, `/run --reset`, `/run --fresh`
 
 ## Pages (`pages.yml`)
 
@@ -112,50 +152,66 @@ Deploys MkDocs documentation to GitHub Pages.
 
 ## Wiki Update (`wiki-update.yml`)
 
-Automated weekly wiki maintenance. Runs every Sunday at 06:00 UTC or via manual dispatch.
+Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0'`) or via manual dispatch.
 
 **Flow:**
-1. Checkout, clone wiki
-2. Determine commit range (from `.last-wiki-update` marker or 7 days ago)
-3. List commits in range; skip if none
-4. Run OpenCode agent with prompt to analyze commits and update wiki
-5. Update `.last-wiki-update` marker
+1. Checkout (`persist-credentials: false`, `fetch-depth: 0`) and clone the wiki
+2. Determine the commit range: `github.event.inputs.since` → `.wiki/.last-wiki-update` → `date -d '7 days ago'`; `until=$(date +%Y-%m-%d)`
+3. `git log --oneline --since=… --reverse`; write `commit_count` and `skip=true|false`
+4. Run the OpenCode agent with a prompt to analyze the commits and follow the `update-wiki` skill
+5. Update the `.wiki/.last-wiki-update` marker and push it (`|| true`)
 
-**Inputs:**
-- `since` (optional): Override start date (YYYY-MM-DD)
+**Inputs:** `since` (optional) — override the start date (YYYY-MM-DD)
 
 **Key features:**
-- Concurrency group `wiki-update` with cancel-in-progress
+- Concurrency group `wiki-update` with `cancel-in-progress: true`
 - Reads `.wiki/.last-wiki-update` for incremental updates
-- Agent follows `update-wiki` skill workflow
-- Creates and closes issue with update summary
+- Agent step is gated on `skip != 'true'`, so a no-commit week costs one job
+- The agent must push to the wiki repo manually, then create and close an issue titled `Weekly Wiki Update: <since> to <until>`
+- `Report results` writes to `$GITHUB_STEP_SUMMARY`
+
+**Permissions:** `id-token: write`, `contents: write`, `issues: write`. `timeout-minutes: 30`.
 
 ## Key Components
 
 | Component | File | Purpose |
 |-----------|------|---------|
-| `ant.yml` | `.github/workflows/ant.yml` | Build, test, boot pipeline |
-| `opencode.yml` | `.github/workflows/opencode.yml` | AI agent issue/PR handler |
-| `orchestrator.yml` | `.github/workflows/orchestrator.yml` | Multi-agent coordination |
+| `ant.yml` | `.github/workflows/ant.yml` | `Java CI` — build, test, boot32, boot64, heal |
+| `auto-triage.yml` | `.github/workflows/auto-triage.yml` | `Auto Triage` — receptionist |
+| `triage.yml` | `.github/workflows/triage.yml` | `Triage` — read-only classification run |
+| `opencode.yml` | `.github/workflows/opencode.yml` | `opencode` — the build agent |
+| `ticket-runner.yml` | `.github/workflows/ticket-runner.yml` | `Ticket Runner` — per-ticket state machine |
+| `orchestrator.yml` | `.github/workflows/orchestrator.yml` | `Task Orchestrator` — batch coordination |
 | `pages.yml` | `.github/workflows/pages.yml` | MkDocs deployment |
 | `wiki-update.yml` | `.github/workflows/wiki-update.yml` | Weekly wiki maintenance |
 | `jnode.properties` | `.github/qemu/jnode.properties` | QEMU build configuration |
-| `opencode-post-step.js` | `.github/scripts/opencode-post-step.js` | Post-agent label/close logic |
+| `menu-cdrom.lst` | `.github/qemu/menu-cdrom.lst` | Local GRUB menu for manual QEMU boots (no `cmd=halt`) |
+| `menu-ci-32.lst` / `menu-ci-64.lst` | `.github/qemu/` | GRUB menus injected by the CI boot jobs |
+| `opencode-post-step.js` | `.github/scripts/opencode-post-step.js` | Report scanners, `agent/*` label decision, evidence-gated closure |
 | `ticket-runner.js` | `.github/scripts/ticket-runner.js` | Per-ticket multi-turn state machine |
-| `orchestrator-helpers.js` | `.github/scripts/orchestrator-helpers.js` | Shared GitHub REST helpers for orchestrator and ticket-runner |
-| `orchestrator.js` | `.github/scripts/orchestrator.js` | Orchestration logic |
+| `orchestrator-helpers.js` | `.github/scripts/orchestrator-helpers.js` | Shared REST helpers, verdict parsing, merge-safety gate, verified `mergePR` |
+| `orchestrator.js` | `.github/scripts/orchestrator.js` | Batch orchestration logic |
+| `sync-labels.js` | `.github/scripts/sync-labels.js` | Label bootstrap CLI |
+| `tests/*.test.js` | `.github/scripts/tests/` | 105 `node:test` unit tests for the three state machines |
+| `AGENTS.md` | `.github/AGENTS.md` | 274-line pipeline spec |
 
 ## Gotchas
 
-- **ISO caching** — The `opencode.yml` workflow caches the ISO build. If build scripts or Java files change, the cache key hash changes and a rebuild occurs. Stale caches can cause boot failures.
-- **QEMU boot timeout** — The boot job uses a 120s timeout. Slow CI runners may need this increased.
-- **Wiki auto-push** — The wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push.
-- **Concurrency groups** — `ant.yml` cancels in-progress runs for the same ref; `orchestrator.yml` does NOT cancel (runs must complete). Choose carefully when adding new workflows.
-- **Permissions** — Agent workflows need `id-token: write` for OIDC and `contents: write` for wiki cloning. New workflows should follow the same pattern.
+- **ISO caching** — `opencode.yml` caches the ISO build. If build scripts or Java files change, the cache key hash changes and a rebuild occurs. Stale caches can cause boot failures.
+- **QEMU boot timeout** — the boot jobs use a 120s timeout. Slow CI runners may need this increased.
+- **Wiki auto-push** — the wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push. See [[Changelog]].
+- **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml` and `orchestrator.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
+- **Permissions** — agent workflows need `id-token: write` for OIDC and `contents: write` for wiki cloning. `triage.yml` deliberately has neither, which is what makes a push impossible.
+- **Workflow run names are load-bearing** — `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `workflow_run.display_title`. Renaming the workflow breaks auto-start after triage.
+- **A merge that returns 204 or an unparseable body is not a failure** — `mergePR` re-fetches the PR and requires `merged === true`. See [[Agent-Issue-Pipeline]].
+- **US-ASCII everywhere.** The only exception is the em dash (`—`, U+2014) in the `opencode.yml` run name; `.github/AGENTS.md` renders it as a plain hyphen. See [[Code-Conventions]].
+- **Two CI-heal producers share one marker.** `ant.yml heal` and `ticket-runner.js postCiFixOnce` both post, deduped by `<!-- CI-HEAL:<sha7> -->`.
 
 ## Related Pages
 
+- [[Agent-Issue-Pipeline]] — Deep dive on the triage/ticket-runner/orchestrator state machines, labels, and gates
 - [[Build-System]] — Ant build targets and BootImageBuilder
-- [[Testing]] — JUnit tests and boot testing
+- [[Testing]] — JUnit tests, black-box command tests, and boot testing
 - [[Boot-Log]] — Serial output used by boot job verification
+- [[Boot-CD-ROM-Builder]] — The combined 32+64-bit ISO the boot jobs consume
 - [[Architecture]] — System layers and CI integration points

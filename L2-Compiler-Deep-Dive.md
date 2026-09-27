@@ -134,6 +134,24 @@ Live ranges are built by iterating over quads in program order and tracking vari
 
 The stack frame layout follows the standard x86 convention: `[EBP + offset]` for locals, `[EBP]` for saved EBP, `[EBP + 4]` for return address, and `[EBP - offset]` for spilled locals.
 
+## Float-to-Int Quad Handling
+
+`GenericX86CodeGenerator<X86Register>` dispatches conversion quads in a `switch` on the operation. The `F2I` cases (`:433, :512, :592, :676`, covering reg→reg, mem→reg, mem→mem and mem→mem with different displacements) all delegate to `X86CompilerHelper.emitF2I(os, destReg, destDisp)`:
+
+```java
+case F2I:
+    os.writePUSH((GPR) rhsReg);
+    os.writeFLD32(X86Register.ESP, 0);
+    X86CompilerHelper.emitF2I(os, X86Register.ESP, 0);
+    os.writePOP((GPR) lhsReg);
+```
+
+That call exercises the helper's **SP-relative destination fixup**: because the helper does `lea sp,[sp-reserve]`, an `ESP`-relative destination is re-based to `sp+reserve` internally (both `ESP` and `RSP` have `nr == 4` in `X86Register`). Without the fixup the `FISTP` would store over the helper's own saved-double scratch and the pushed source value.
+
+The `F2L`, `D2I` and `D2L` cases in the same switch still `throw new IllegalArgumentException("Unknown operation: …")` — `D2I`/`D2L` reach the JLS-correct conversion through `IntItem.popFromFPU` / `LongItem.popFromFPU` instead of through these switch arms.
+
+See [[X87-FPU-Support]] for the emitted byte sequence, the sentinel classification, and why a raw `FISTP` is not enough.
+
 ## Gotchas
 
 - **Phi function placement**: Phi functions are placed at the *dominance frontier*, not at merge points directly. This requires accurate dominance computation first.
@@ -141,11 +159,14 @@ The stack frame layout follows the standard x86 convention: `[EBP + offset]` for
 - **SSA deconstruction ordering**: After phi removal, the move from the *earliest* predecessor block is selected as the canonical assignment. This is intentional — it preserves the value from the entry path when control flow first reaches the phi block.
 - **Dead code vs. unreachable code**: `removeUnusedVars()` removes variables (SSA versions) with zero uses, but does not remove unreachable basic blocks. Unreachable blocks are detected by liveness analysis in later passes.
 - **Register pool constraints**: `X86RegisterPool` manages caller-saved registers only. Callee-saved registers (EBX, ESI, EDI, EBP) are handled by the stack frame prologue/epilogue.
+- **`F2I` is the only conversion quad routed through `X86CompilerHelper`** on `master`. The `D2I`/`F2L`/`D2L` arms still throw; adding them requires a matching lint in `core/src/test/org/jnode/vm/x86/compiler/ir/L2Census.java` to catch any raw `FLD`+`FISTP` pair that bypasses the helper.
+- **An `ESP`-relative destination is re-based by the helper.** Passing a displacement that already accounts for the helper's own `lea` will corrupt the scratch frame.
 
 ## Related Pages
 
 - [[JIT-Compilers]] — High-level overview of the L1/L2 pipeline
 - [[L1-Compiler-Deep-Dive]] — The fast, non-optimizing compiler with VirtualStack
+- [[X87-FPU-Support]] — x87 control word, `emitF2I`/`emitF2L`, JLS float→int conversion
 - [[Stack-Frame-Layout]] — x86 stack frame structure used during code generation
 - [[VM-Magic]] — Compiler interaction with unboxed types
 - [[Code-Conventions]] — `@Inline` and `@NoOptCompilePragma` annotations

@@ -39,7 +39,7 @@ Hardware interrupts and CPU exceptions (like page faults) are caught here before
 
 | File | Role |
 |------|------|
-| `cpu.asm` / `cpu32.asm` | Detects CPU features using the `CPUID` instruction and handles basic CPU control register manipulation. |
+| `cpu.asm` / `cpu32.asm` | Detects CPU features using the `CPUID` instruction, handles basic CPU control register manipulation, and runs `init_fpu` to set the global x87 control word to Java `strictfp` semantics (PC=10 double, RC=00 nearest-even, `CW = 0x027F`). See [[X87-FPU-Support]]. |
 | `syscall.asm` | Fast system call entry point (`SYSENTER` / `SYSCALL`). Currently experimental or reserved for future use. |
 | `kdb.asm` | Very low-level kernel debugger stubs. |
 | `jnode.asm` / `version.asm` | Macros and version strings baked into the binary. |

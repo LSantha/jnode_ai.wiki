@@ -45,8 +45,44 @@ JNode supports multiple presentation layers:
 *   **Swing Console:** A graphical terminal emulator that draws text onto the graphical framebuffer, allowing for higher resolutions and custom fonts while presenting a traditional CLI.
 *   **[[Thinlet]]:** A lightweight GUI framework supported by JNode for simple desktop applications.
 
+## Window Management
+
+The `SwingToolkit` / `Desktop` layer manages window stacking, activation and repainting. Two independent mechanisms keep the framebuffer consistent:
+
+*   **Window paint clipping** — an occluded `JInternalFrame` still repaints its full bounds (there is no damage tracking), so `SwingToolkit.getWindowPaintRegions(JInternalFrame)` computes the visible regions from the `JDesktopPane` z-order and `SwingComponentPeer.getGraphics()` installs them via `SurfaceGraphics2D.setPaintClip(List<Rectangle>)`. `null` means unrestricted; an empty list means fully covered. See [[JNode-Graphics2D]].
+*   **Activation and taskbar stacking** — because a JNode window *is* a `JInternalFrame`, `isSelected()` is not a reliable "frontmost" test. `SwingToolkit.activateWindow` raises explicitly, `Desktop.DesktopManagerImpl` overrides `dragFrame`/`activateFrame` (the Swing defaults are no-ops), and `WindowBar.isTopFrame` gates iconification on real z-order. See [[AWT-Peer-Implementation]] and [[DesktopFrame]].
+
+Swing's z-order is index-based with **lower index on top**, so "in front of me" is `otherZ < myZ`.
+
+## Surface Integrity
+
+Because `VESACore` maps a claimed `MemoryResource` straight onto VRAM with no page flip and a stub `updateScreen()`, any unclipped or unsynchronized write is instantly visible corruption. Three layers defend the framebuffer:
+
+*   `AbstractBitmapGraphics.drawPixels`/`fillRect` clamp `count` against the surface width — `MemoryResourceImpl` only bounds-checks the *end* of a bulk write, so an unclamped run silently overwrites the next scanline.
+*   `VESACore` makes every drawing entry point `synchronized` and `fillRect` clamps all four edges before delegating.
+*   `SoftwareCursor` hides the sprite around every operation with a `cursorDrawn` flag, row-wise bulk save, run-length blitting, and source *and* destination intersection checks in `copyArea`.
+
+See [[Video-Driver-Architecture]].
+
+## GUI Testing
+
+`gui/build-tests.xml` is the sixth `build-tests.xml` in the tree (alongside `core`, `fs`, `net`, `shell`, `cli`) and is picked up automatically by `all/build.xml`'s `tests` target via `<subant><fileset dir="${root.dir}" includes="**/build-tests.xml"/></subant>`.
+
+```bash
+sh build.sh tests                                # runs all subprojects including gui
+sh build.sh -f gui/build-tests.xml all-junit     # GUI suite only
+```
+
+`gui/src/test/org/jnode/awt/swingpeers/GuiTestSuite.java` is a `@RunWith(Suite.class)` over `SwingToolkitClippingTest`. The test runs in a **forked host JVM** (`<junit fork="on" haltonfailure="on">`, classpath `refid="cp-test"`, reports to `gui/build/reports/junit`), compiled by the host JDK against the JNode core jar via the `jnode.compile.test` preset. It is headless-safe: the fixture uses a plain `JInternalFrame("source")` on an 800×600 `JDesktopPane`, not a real `java.awt.Frame`. `SwingToolkitClippingTest` lives in the same package as `SwingToolkit` so it can call the package-private `getWindowPaintRegions`, and covers: `null` when fully visible, one uncovered band for a single occluder, region collapse for two occluders (`subtract` chain 1 → 2 → 1), and the empty-list "paint nothing" contract.
+
+Everything else under `gui/src/test/org/jnode/test/gui/*.java` (`JInternalFrameTest`, `JDPTest`, `SwingTest`, `AWTFrameTest`, …) is a manual `main()` demo app, not part of any suite. See [[Testing]].
+
 ## Related Pages
 
 *   [[Driver-Framework]] — How video and input drivers are registered.
 *   [[Font-Rendering]] — TrueType and BDF font rendering system.
+*   [[Video-Driver-Architecture]] — Surface/FrameBuffer abstractions, hardware acceleration, software cursor, bitmap clipping.
+*   [[JNode-Graphics2D]] — Graphics2D implementations and window paint clipping.
+*   [[AWT-Peer-Implementation]] — Peer classes, window activation, taskbar stacking.
+*   [[DesktopFrame]] — Desktop window manager and application launching.
 *   [[Architecture]] — Where the GUI layer sits in the overall OS structure.

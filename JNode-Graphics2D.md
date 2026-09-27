@@ -96,6 +96,121 @@ The video driver layer supports multiple bit-depths (8bpp indexed, 16bpp, 24bpp,
 | `BufferedImageSurface` | In-memory surface wrapping `BufferedImage` |
 | `GraphicsFactory` | Factory for creating appropriate Graphics2D instances per component type |
 
+## Window Paint Clipping
+
+When a `JInternalFrame` is occluded, Swing still repaints its full bounds — JNode has no per-component damage tracking. Without clipping, the lower frame's pixels are painted over the frames stacked above it, which is what users see as windows "bleeding" through each other.
+
+JNode fixes this with a list of visible regions in desktop coordinates, computed per window from the `JDesktopPane` z-order and intersected with each image blit. `null` means *no restriction* (the fast path); an **empty** list means *fully covered — draw nothing*.
+
+### Computing the Regions — `SwingToolkit`
+
+`gui/src/awt/org/jnode/awt/swingpeers/SwingToolkit.java:437-487`:
+
+```java
+List<Rectangle> getWindowPaintRegions(JInternalFrame source) {
+    if (source == null || source instanceof SwingWindow) return null;   // :438-440
+    final JDesktopPane desktop = source.getDesktopPane();
+    if (desktop == null) return null;                                    // :441-444
+    final int sourceZ = desktop.getComponentZOrder(source);
+    if (sourceZ < 0) return null;                                        // :445-448
+    final List<Rectangle> occlusions = new ArrayList<Rectangle>();
+    for (JInternalFrame frame : desktop.getAllFrames()) {                // :450-459
+        if (frame == source || !frame.isVisible() || frame.isIcon()) continue;
+        final int frameZ = desktop.getComponentZOrder(frame);
+        if (frameZ >= 0 && frameZ < sourceZ) occlusions.add(frame.getBounds());
+    }
+    ...
+}
+```
+
+Swing's z-order is **index-based with lower index on top**, so `frameZ < sourceZ` is the "in front of me" test. Iconified and invisible frames are excluded. The source bounds are then clipped to the desktop pane (`:460-466`); an empty intersection returns an empty list. With no occluders and no desktop clipping the method returns `null` (`:467-476`).
+
+`private static void subtract(Rectangle region, Rectangle occlusion, List<Rectangle> result)` (`:489-512`) does the region algebra: non-intersecting regions pass through unchanged; an intersecting region is decomposed into at most four rectangles (top band, bottom band, left band, right band) from `left/right/top/bottom` intersection bounds. Applied iteratively at `:477-486`:
+
+```java
+List<Rectangle> regions = new ArrayList<Rectangle>();
+regions.add(sourceBounds);
+for (Rectangle occlusion : occlusions) {
+    final List<Rectangle> remaining = new ArrayList<Rectangle>();
+    for (Rectangle region : regions) { subtract(region, occlusion, remaining); }
+    regions = remaining;
+}
+return regions;
+```
+
+The parameter type is `JInternalFrame`, not `SwingBaseWindow` — `SwingBaseWindow<awtT, …> extends JInternalFrame` (`SwingBaseWindow.java:52-53`), so the narrower type is legal and lets tests pass a plain `JInternalFrame` with no display.
+
+### Plumbing It In — `SwingComponentPeer`
+
+`gui/src/awt/org/jnode/awt/swingpeers/SwingComponentPeer.java`:
+
+- New `private SwingBaseWindow getWindowAncestor()` (`:156-162`) walks `peerComponent.getParent()` until it hits a `SwingBaseWindow`.
+- `getGraphics()` (`:164-207`) applies the clip after the existing translate/clipRect:
+  ```java
+  g.translate(x, y);
+  g.clipRect(0, 0, width, height);
+  if (g instanceof SurfaceGraphics2D) {
+      final SwingBaseWindow window = getWindowAncestor();
+      if (window != null) {
+          ((SurfaceGraphics2D) g).setPaintClip(toolkit.getWindowPaintRegions(window));
+      }
+  }
+  ```
+- The `instanceof SurfaceGraphics2D` guard matters. `getGraphics()` builds the graphics as (`:182-183`):
+  ```java
+  Graphics g = SystemProperties.getProperty("gnu.javax.swing.noGraphics2D") == null ?
+      new JNodeGraphics2D(this) : GraphicsFactory.getInstance().createGraphics(this);
+  ```
+  `JNodeGraphics2D extends AbstractSurfaceGraphics2D extends AbstractGraphics2D` — **not** a `SurfaceGraphics2D`, so the clip is silently dropped on that branch. But JNode sets `res.put("gnu.javax.swing.noGraphics2D", "true")` at `core/src/core/org/jnode/vm/VmSystem.java:339`, so on JNode the factory always returns a `JNodeSurfaceGraphics2D` and the clip is live in production.
+- `DesktopFramePeer.getGraphics()` (`DesktopFramePeer.java:320-323`) is **not** given a paint clip.
+
+### Storing and Consuming It — `BasicSurfaceGraphics`
+
+`gui/src/awt/org/jnode/awt/util/BasicSurfaceGraphics.java`:
+
+| Member | Line | Role |
+|--------|------|------|
+| `private List<Rectangle> paintClip` | `:59` | the region list; `null` = unrestricted |
+| copy constructor `BasicSurfaceGraphics(BasicSurfaceGraphics g)` | `:65-75` | deep-copies the regions so `Graphics.create()` preserves the clip |
+| `public void setPaintClip(List<Rectangle> regions)` | `:77-88` | `null` → unrestricted; empty list → paint nothing; otherwise defensive copy dropping null/zero-area regions |
+| `private List<Rectangle> clipToPaint(Rectangle bounds)` | `:90-103` | `paintClip == null` → `[bounds]`; else `region.intersection(bounds)` for each non-empty result |
+
+`SurfaceGraphics2D.setPaintClip(List<Rectangle>)` (`:990-992`) just forwards. It is applied in exactly **two** places — `drawImage(Image, int, int, Color, ImageObserver)` at `:513-535` and `drawImage(Image, int, int, ImageObserver)` at `:570-592`:
+
+```java
+if (!r.isEmpty()) {
+    final List<Rectangle> regions = clipToPaint(r);
+    for (Rectangle region : regions) {
+        surface.drawCompatibleRaster(rast, region.x - tx, region.y - ty,
+            region.x, region.y, region.width, region.height, bgcolor);
+        surface.update(region.x, region.y, region.width, region.height);
+    }
+}
+```
+
+`tx`/`ty` are the pre-clip transformed origin captured at `:519` / `:576`, so each sub-rectangle's source offset stays correct. All `drawImage` overloads funnel into these two — the scaled ones at `:636` / `:684` delegate after `AreaAveragingScaleFilter`, the sub-rectangle ones at `:273` / `:336-408` after `CropImageFilter`.
+
+**`paintClip` is not consulted by `clearRect` (`:125`), `copyArea` (`:155`), `fillRect`, or `SurfaceGraphics2D`'s own `drawImage`/`draw`/`fill`.** Only image blitting is clipped.
+
+## Opaque `Color` Fast Path in `fillRect`
+
+`SurfaceGraphics2D.fillRect` (`:1002-1055`):
+
+```java
+public void fillRect(int x, int y, int width, int height) {
+    if (paint == null || (paint instanceof Color && ((Color) paint).getAlpha() == 255)) {
+        simpleGraphics.fillRect(x, y, width, height);        // fast: direct surface fillRect
+    } else {
+        x = x + simpleGraphics.origin.x;
+        y = y + simpleGraphics.origin.y;
+        BufferedImage img = getFillerImage(x, y, width, height);
+        drawImage(img, x, y, background, null);              // slow: PaintContext -> image -> blit
+    }
+}
+```
+
+Previously only `paint == null` took the fast path, so any `setPaint(new Color(r,g,b))` — which also propagates to `simpleGraphics.setColor` at `:766-774` — took the slow route: `getFillerImage` (`:1057-1081`) builds a `PaintContext` over a **hardcoded 800×600** device rect, rasterises per-pixel in Java, allocates a `BufferedImage`, and blits it. Now an opaque `Color` is treated as a solid fill. `getFillerImage` is still used for gradients and `TexturePaint`.
+
 ## Gotchas
 
 - **Deprecated path**: `JNodeGraphics2D` / `AbstractSurfaceGraphics2D` are marked `@deprecated` and may be removed
@@ -103,11 +218,19 @@ The video driver layer supports multiple bit-depths (8bpp indexed, 16bpp, 24bpp,
 - **`getDeviceConfiguration()`** returns `null` in `JNodeSurfaceGraphics2D`
 - **Double buffering overhead**: The current implementation renders to a `BufferedImage` then blits to the surface, adding a copy per update cycle
 - **Clip transformation**: `BasicSurfaceGraphics` handles origin translation; `JNodeSurfaceGraphics2D` applies an `AffineTransform` from the graphics origin for shape operations
+- **Lower z-order index means on top** — the opposite of the usual intuition. Every occlusion test in `SwingToolkit` and `WindowBar` uses `otherZ < frameZ` to mean "in front"
+- **Paint clipping only applies to `SurfaceGraphics2D`** — the `JNodeGraphics2D` branch silently drops `setPaintClip`
+- **Paint clipping only applies to `drawImage`** — `fillRect`, `draw`, `clearRect` and `copyArea` are not clipped
+- **`getFillerImage` assumes 800×600** — a hardcoded device rect that is wrong at any other resolution
+- **Unclamped `drawPixels`/`fillRect` corrupts neighbouring scanlines** — see [[Video-Driver-Architecture]]
 
 ## Related Classes
 
-- `gui/src/awt/org/jnode/awt/JNodeGenericPeer` — the AWT peer base; creates Graphics2D instances via `GraphicsFactory`
-- `gui/src/awt/org/jnode/awt/JNodeToolkit` — provides `getGraphics()` returning the `AbstractSurface`, color model, and font metrics
-- `gui/src/awt/org/jnode/awt/util/BasicSurfaceGraphics` — simple Graphics implementation underlying both Graphics2D classes
-- `gui/src/awt/org/jnode/awt/util/AbstractSurfaceGraphics2D` — deprecated base with direct surface rendering
+- `gui/src/awt/org/jnode/awt/swingpeers/SwingToolkit.java` — `getWindowPaintRegions()`, `activateWindow()`, AWT root repaint
+- `gui/src/awt/org/jnode/awt/swingpeers/SwingComponentPeer.java` — per-component `getGraphics()` that installs the paint clip
+- `gui/src/awt/org/jnode/awt/util/AbstractBitmapGraphics.java` — `drawPixels`/`fillRect` clipping that prevents framebuffer corruption
+- `gui/src/awt/org/jnode/awt/JNodeGenericPeer.java` — the AWT peer base; creates Graphics2D instances via `GraphicsFactory`
+- `gui/src/awt/org/jnode/awt/JNodeToolkit.java` — provides `getGraphics()` returning the `AbstractSurface`, color model, and font metrics
+- `gui/src/awt/org/jnode/awt/util/BasicSurfaceGraphics.java` — simple Graphics implementation underlying both Graphics2D classes, and the owner of `paintClip`
+- `gui/src/awt/org/jnode/awt/util/AbstractSurfaceGraphics2D.java` — deprecated base with direct surface rendering
 - `gui/src/driver/org/jnode/driver/video/` — video driver layer with `Surface` interface and implementations

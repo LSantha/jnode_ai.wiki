@@ -74,12 +74,15 @@ The same `MuParser` operates in completion mode when `completions` is non-null. 
 - **Backtracking modifies argument state** — MuParser records which arguments were modified and calls `undoLastValue()` when backtracking; do not perform side effects in `doAccept()`
 - **Step limit prevents infinite loops** — grammars with complex alternations can exhaust the DEFAULT_STEP_LIMIT; adjust via the `stepLimit` parameter if needed
 - **EXISTING and NONEXISTENT are not logical negations** — they check different validation properties; a file can be non-existent for creation but inaccessible for reading
+- **EXISTING and NONEXISTENT affect completion only** — neither performs runtime validation. `MkdirCommand` dropped `NONEXISTENT` from its `FileArgument` purely so tab-completion would still suggest an already-existing directory (see [[Shell-Commands]])
 - **Labels must be unique** within an `ArgumentBundle`; the parser matches labels across syntax tree nodes to argument instances
 - **SharedStack avoids copying** — `SharedStack` is used instead of `LinkedList` for the syntax stack to reduce allocation overhead during backtracking
+- **Command *sequencing* is not part of this framework** — `&&`, `||`, `;`, `|`, `<` and `>` are handled earlier by the interpreters, in [[Shell-Interpreter]]
 
 ## Related Pages
 
 - [[Syntax]] — Deep-dive documentation of the full syntax framework, Argument types, and parsing internals
 - [[Shell-Commands]] — Parent hub for the command framework
+- [[Shell-Interpreter]] — Command sequences, pipelines, redirection, and the shared tokenizer
 - [[Plugin-System]] — How commands and syntaxes are registered via extensions
 - [[CLI]] — Command-line interface concepts

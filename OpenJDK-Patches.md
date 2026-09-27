@@ -47,12 +47,31 @@ The `NativeUnsafe.java` patch provides:
 - Object field offset calculations
 - Thread park/unpark using JNode's scheduler
 
+### Example: NativeStrictMath — the `sin` Hang
+
+`core/src/openjdk/vm/java/lang/NativeStrictMath.java` is JNode's fdlibm-derived `java.lang.StrictMath`. It is explicitly excluded from the JNode `header-fix` target (`all/build.xml:830`) because it retains its GNU Classpath headers. An identical copy lives at `core/src/test/org/jnode/test/StrictMathTest.java` so the functions can be exercised on a normal JVM.
+
+The kernel `remPiOver2(double[] x, double[] y, int e0, int nx)` multi-precision argument-reduction loop declares a `boolean recompute` flag, sets it to `true` when the 24-bit chunk distillation of `x * 2/pi` needs more `TWO_OVER_PI` terms, and loops with `while (recompute)`. The flag was set but never cleared, so the first time the recomputation branch fired the method never returned — a pure livelock at 100% CPU with no exception and no allocation growth.
+
+```diff
+  do {
++     recompute = false;
+      // Distill q[] into iq[] reversingly.
+```
+
+`remPiOver2(double, double[])` is only entered for `|x| > TWO_20 * PI/2 ≈ 1.647e6`; `sin`, `cos` and `tan` all call it, and `java.lang.Math` delegates to `StrictMath`. So a single guest `Math.sin(x)` with a triggering `x` froze the whole VM. For exact powers of two the condition holds when `e0 ∈ {23,24,25,26}` — `sin(2^46)` was the minimal reproducer. This is **not** the OpenJDK `haveTan`/`takeTan` static cache; JNode's fdlibm port has no such cache.
+
+Because `StrictMath` is a *VM-side* class, the livelock happens in Java code inside the kernel's address space, so timer threads stop progressing and the machine appears completely dead. See [[X87-FPU-Support]] for the full control-word and conversion story that StrictMath's results depend on.
+
 ## Gotchas & Non-Obvious Behavior
 
 - **No JNI**: All native methods use VM Magic instead of JNI, requiring special compiler support.
 - **Package Identity**: Patches must match the exact package of the class they replace.
 - **Version Sensitivity**: Patches must track the version of OpenJDK used in classlib.jar.
 - **Incomplete Coverage**: Not all OpenJDK classes are patched—some use GNU Classpath equivalents.
+- **Some files are excluded from `header-fix`**: `all/build.xml:830` lists `core/src/openjdk/**/*.java` but excludes `java/lang/NativeStrictMath.java`, so editing it does not require touching license headers. Editing a non-excluded file does.
+- **Patched library code is VM code**: a bug in a class like `StrictMath` is a VM livelock or crash, not an application-level exception. It cannot be caught and it starves the scheduler.
+- **`X86CompilerHelper.emitF2I`/`emitF2L` fix conversions for *all* patched library code.** Every `d2i`/`f2l` inside `classlib.jar` benefits; that is why the JLS conversion fix could not be scoped to the JIT.
 
 ## Related Pages
 
@@ -61,3 +80,4 @@ The `NativeUnsafe.java` patch provides:
 - [[VM-Magic]] - Magic annotations for VM integration
 - [[OpenJDK]] - OpenJDK project context
 - [[Java-API]] - Java API coverage in JNode
+- [[X87-FPU-Support]] - The x87 control word and JLS float→int conversion the patched library depends on

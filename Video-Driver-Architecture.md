@@ -149,6 +149,98 @@ public interface HardwareCursorAPI extends DeviceAPI {
 - `SoftwareCursor` wraps `BitmapGraphics` with software cursor rendering (sprite over surface)
 - Hardware cursor support is provided by `NVidiaHardwareCursor`, `RadeonHardwareCursor` which program the GPU's cursor sprite registers
 
+### `SoftwareCursor` — Save/Restore Decorator
+
+`VESACore extends AbstractSurface implements HardwareCursorAPI` (`VESACore.java:57`) **never programs a VBE hardware cursor**. It wraps the real per-bpp `BitmapGraphics` in a `SoftwareCursor` (`VESACore.java:79`, constructed at `:162`, rebound per bpp by `setMode()` at `:227/233/239/245`, and forwarded to at `:589/606/570`).
+
+`SoftwareCursor extends BitmapGraphics` (`SoftwareCursor.java:34`) and wraps *another* `BitmapGraphics`, so it is a decorator: every mutator hides the cursor, delegates, and re-shows it in a `finally`. `HardwareCursorImage.T = 0x00000000` (`HardwareCursorImage.java:36`) is the transparency sentinel.
+
+The framebuffer is a claimed `MemoryResource` mapped straight onto VRAM and `updateScreen(...)` is a stub (`VESACore.java:271-273`), so **every write is immediately visible** — no page flip, no back buffer, no vblank sync. Any stray write is instantly on-screen corruption, which is why the cursor save/restore has to be exact.
+
+#### The Corruption Bugs (fixed 2026-09-24)
+
+| Defect | Mechanism |
+|--------|-----------|
+| **Stale right-edge pixels** (primary) | When the cursor hangs off the right edge, only the prefix `cursorX..maxX` of each `width`-wide row was saved; the remaining slots retained values from a *previous* position or image size, and `hideCursor()` restored that garbage permanently. |
+| **No "is drawn" state** | `showCursor()`/`hideCursor()` were not idempotent. `hideCursor()` restored a backup even when the cursor had never been drawn (e.g. right after `setCursorImage`). |
+| **Cursor drawn while hidden** | `setBitmapGraphics`, `setCursorImage` and `setCursorPosition` all called `showCursor()` unconditionally, so moving the mouse with the cursor hidden blitted the sprite and never restored it. |
+| **Wrong-size save buffer** | `if (screenBackup == null)` never reallocated for a new `HardwareCursorImage` size → `ArrayIndexOutOfBoundsException` swallowed by `setCursorImage`'s `catch (Throwable)`. |
+| **No negative-coordinate handling** | Only `maxX`/`maxY` were clamped; a cursor at `x<0` drove `drawPixels` with negative coordinates. |
+| **One `drawPixels` per pixel** | 400 calls per show and per hide for a 20×20 arrow, 800 per mouse move. |
+| **Reads returned cursor pixels** | `doGetPixel`/`doGetPixels` delegated straight through (the literal comments said `// TODO don't take cursor pixels`). |
+| **`copyArea` checked only the destination** | `intersectsCursor` was passed *source* coordinates, so the cursor bitmap itself was copied as source data and smeared. |
+| **`fillRect` not overridden at all** | The inherited `BitmapGraphics.fillRect` (`BitmapGraphics.java:144-149`, commented *"this method is not used because it makes JNode unstable"*) looped `drawPixels` on the *wrapped* graphics with no hide/show, baking the cursor into the framebuffer. |
+| **Hotspot drift** | `setCursorPosition` compared `cursorArea.getX()/getY()` (sprite top-left) against incoming hotspot coordinates. |
+| **No mutual exclusion** | `MouseHandler.pointerStateChanged` (`:315`) and `setCursor` (`:293`) call `setCursorPosition` from the pointer-driver thread while the AWT paint thread mutates the same `BitmapGraphics`; interleaving inside a hide→draw→show sequence restored over freshly-painted pixels. |
+
+#### The Fix
+
+- New `private boolean cursorDrawn` (`:39`). `showCursor()` (`:306-337`) opens with `if (!cursorVisible || (cursorImage == null) || cursorDrawn) return;` and sets the flag at `:336`; `hideCursor()` (`:339-344`) only restores when the flag is set. Both are now idempotent.
+- **Correct row-wise save** (`:320-333`): per image row, clamp to the screen, then one bulk read with a reused `private Rectangle readArea` field (`:42`):
+  ```java
+  readArea.setBounds(firstX, y, lastX - firstX, 1);
+  final int[] row = graphics.doGetPixels(readArea);
+  System.arraycopy(row, 0, screenBackup, imageY * width + firstX - cursorX, row.length);
+  ```
+  The `imageY * width + firstX - cursorX` offset now covers *every* slot of the clipped row, which kills the stale-edge bug.
+- **Correct buffer sizing** (`:313-315`): reallocate whenever `screenBackup.length != width * height`.
+- **Visibility gate**: `if (cursorVisible) { showCursor(); }` at `:64-66`, `:241-243`, `:270-272`.
+- **Hotspot-aware change detection** (`:255-259`) using `cursorArea.getX() + cursorImage.getHotSpotX()`.
+- **New `private void drawRun(int x, int y, int count, int color)`** (`:346-350`) — the new blit primitive, guarded by `if (count > 0)`.
+- **Rewritten `putPixels(int[] pixels, int[] background)`** (`:352-389`) — clamps each row/column, flushes on out-of-screen columns, and **run-length batches** contiguous same-colour pixels into a single `drawPixels` call. This is the change that turned 800 calls per mouse move into a handful.
+- **Source *and* destination intersection in `copyArea`** (`:71-85`), with `try { ... } finally { ... }` around the delegate.
+- **Reads now hide first** — `doGetPixel` (`:88-100`) and `doGetPixels(Rectangle)` (`:103-115`).
+- **New `fillRect` override** (`:196-208`) — the previously missing member.
+- **Every method is `synchronized`** (`:48, 71, 88, 103, 118, 134, 150, 166, 181, 196, 210, 214, 218, 250, 279`), and all bodies use `try { ... } finally { showCursor(); }` so an exception mid-blit still restores the cursor.
+
+### `VESACore` Synchronization and `fillRect`
+
+All drawing and pixel entry points were made `synchronized`: `copyArea:293`, `drawCompatibleRaster:311`, `fillRectangle:335`, `fillRect:350`, `drawPixel:395`, `drawLine:409`, `drawHorizontalLine:423`, `setCursorImage:589`, `setCursorVisible:606`, `drawAlphaRaster:601`, `getRGBPixel:609`, `getRGBPixels:614` (`draw:282` and `fill:325` already were). Pairing the surface lock with the `SoftwareCursor` lock makes blit + cursor save/restore atomic.
+
+`fillRect` (`:350-370`) was rewritten with full four-edge clipping and delegation:
+
+```java
+public final synchronized void fillRect(int x, int y, int width, int height, int color, int mode) {
+    if (width <= 0 || height <= 0) return;
+    if (x < 0) { width += x; x = 0; }
+    if (y < 0) { height += y; y = 0; }
+    if (x >= this.width || y >= this.height) return;
+    width  = Math.min(width,  this.width  - x);
+    height = Math.min(height, this.height - y);
+    if (width > 0 && height > 0) { bitmapGraphics.fillRect(x, y, width, height, color, mode); }
+}
+```
+
+Previously only the left/top edges were clipped (`width = Math.max(0, x + width)`) and a **bottom-up** per-line `drawPixels` loop ran with the comment `// TODO optimize it like in VMWareCore ?`. The far/right and far/bottom edges were never clamped, so a rect overflowing the screen wrote into neighbouring scanlines and, on the last row, past the end of the claimed `MemoryResource`. Right/bottom clamping plus delegation to `AbstractBitmapGraphics.fillRect` (a per-row `doDrawPixels` → single `mem.setShort/setInt` run) removes the smear and resolves the TODO.
+
+## Bitmap Rendering Paths
+
+`gui/src/awt/org/jnode/awt/util/AbstractBitmapGraphics.java` is the base for every per-bpp graphics class (see [[JNode-Graphics2D]]).
+
+### `drawPixels` Count Clamping
+
+```java
+// :275-289 (post-fix)
+public final void drawPixels(int x, int y, int count, int color, int mode) {
+    if (count <= 0) { return; }
+    if (x < 0) { count += x; x = 0; }
+    if ((x >= 0) && (x < width) && (y >= 0) && (y < height)) {
+        count = Math.min(count, width - x);
+        if (count > 0) { doDrawPixels(x, y, count, color, mode); }
+    }
+}
+```
+
+This is the core framebuffer-corruption fix on the bitmap side. Pre-fix, `count` was passed through unclamped and the only safety net was `catch (IndexOutOfBoundsException) { log.error(...) }`, which is now **removed**. `doDrawPixels` in each bpp class ends in `mem.setShort(ofs, (short) color, count)` / `mem.setInt(...)` / `xorShort(...)`, and `MemoryResourceImpl.setShort(int,short,int)` (`MemoryResourceImpl.java:929-932`) only bounds-checks via `testMemPtr(memPtr, count * 2)` (`:766-774`). An unclamped `count` therefore wrote **silently** into the next scanline — pure visual corruption with no exception — and only raised at the very end of VRAM.
+
+### `fillRect` Became a Real Clipper
+
+Pre-fix it drew only when the rect was *fully* inside the surface (`x + width < this.width && y + height < this.height`); otherwise it fell through to a commented-out `super.fillRect(...)` and drew **nothing**, so any partially-offscreen rect (a window dragged past the screen edge) silently vanished. Post-fix (`:291-315`) it clamps all four edges exactly like `drawPixels`, then emits one `doDrawPixels` run per row.
+
+### `BitmapGraphics16bpp` Hot Path Cleanup
+
+`gui/src/awt/org/jnode/awt/util/BitmapGraphics16bpp.java` dropped its `org.jnode.vm.Unsafe` import and removed `Unsafe.debug(...)` calls from the constructor (`:37-40`), `doDrawImage` (`:47`), `doGetPixel` (`:89`), `doGetPixels` (`:93`), `doDrawLine` (`:117`) and `doDrawPixels` (`:127`), plus the `log.error("Wrong image colors…")` in `doDrawImage` (`:70`) and the `log.error("Not implemented")` in the `doDrawImage(…, bgColor)` overload (`:83-87`). `doDrawAlphaRaster` keeps its `log.error("Not implemented")` (`:79`). Remaining hot primitives: `doDrawPixels:127-136` → `mem.setShort`/`mem.xorShort`; `doDrawLine:117-125`; `doGetPixels:93-115`; `getBytesForWidth:139-141` = `width << 1`; `getOffset:43-45` = `offset + y * bytesPerLine + (x << 1)`.
+
 ## Gotchas
 
 1. **VESA driver requires GRUB to set the video mode** — if GRUB hasn't switched to a VBE mode, `VESADriver.startDevice()` throws `"grub haven't switched to graphic mode"`.
@@ -163,10 +255,21 @@ public interface HardwareCursorAPI extends DeviceAPI {
 
 6. **FrameBufferConfiguration equality** — `VESADriver.open()` compares configs by reference (`config.equals(configs[i])`); a new `VESAConfiguration` instance won't match the stored one.
 
+7. **There is no page flip.** `VESACore` writes directly into a claimed `MemoryResource` and `updateScreen()` is a stub, so every write is instantly visible. Cursor save/restore and edge clipping are the *only* defence against on-screen corruption — hence the `synchronized` surface and the `cursorDrawn` flag.
+
+8. **Clipping a `count` is not optional.** `MemoryResourceImpl` only bounds-checks the *end* of a bulk write, so a `drawPixels` run that overflows a scanline corrupts the next row with no exception. Clamp in `AbstractBitmapGraphics.drawPixels` / `fillRect`, not in each `doDrawPixels`.
+
+9. **`SoftwareCursor` is a `BitmapGraphics` decorator, not a separate surface.** Anything that must not be captured by the cursor backup (`copyArea` source, reads, `fillRect`) has to hide it first; forgetting that is the classic bug.
+
+10. **The mouse thread and the AWT paint thread share the graphics.** `MouseHandler` calls `setCursorPosition` from the pointer-driver thread, so any non-atomic hide→draw→show sequence needs `synchronized` on both `VESACore` and `SoftwareCursor`.
+
+11. **`jnode-cli.jar` shadows `ant.jar` by plugin-list order, not by descriptor.** See [[Shell-Commands]] — the same ordering caveat applies to any source-level class override.
+
 ## Related Pages
 
 - [[GUI-AWT]] — The overall GUI subsystem and AWT implementation
-- [[JNode-Graphics2D]] — Graphics2D implementations bridging AWT to Surface
+- [[JNode-Graphics2D]] — Graphics2D implementations bridging AWT to Surface, paint clipping
 - [[Driver-Framework]] — How video drivers are registered and bound to devices
 - [[Device-Manager]] — Device discovery and API registration
 - [[Resource-Management]] — How video RAM is allocated via ResourceManager
+- [[DesktopFrame]] — The desktop window manager and taskbar that drive surface repaints

@@ -49,8 +49,22 @@ The JIT compilers are written entirely in Java and run within the JNode VM itsel
 
 The compilers interact deeply with JNode's `VmMagic` framework. `MagicHelper` classes within the compiler packages intercept calls to magic methods (like `Unsafe.getAddress()`) and directly emit the corresponding native instructions instead of emitting an actual method call. This is crucial for low-level performance.
 
+## Floating-Point Emission
+
+`core/src/core/org/jnode/vm/x86/compiler/X86CompilerHelper.java` (1219 lines) is the shared emitter for x86 instruction sequences. Its most intricate part is the float→int conversion pair:
+
+| Method | Line | Purpose |
+|--------|------|---------|
+| `emitF2I(X86Assembler os, GPR destReg, int destDisp)` | `:988` | `float`/`double` → `int`, JLS §5.1.3 correct (NaN→0, ±Inf→MAX/MIN, truncate toward zero) |
+| `emitF2L(X86Assembler os, GPR destReg, int destDisp)` | `:1108` | `float`/`double` → `long`, same rules |
+
+Both wrap a single `FISTP` in a temporary *truncate* x87 control word (the global one is round-to-nearest for `strictfp`), then classify the x87 "integer indefinite" sentinel `0x80000000` / `0x8000000000000000` and patch in the JLS-mandated constant. Both are called from `l1a`/`l1b` `IntItem.popFromFPU` / `LongItem.popFromFPU`, from `X86BytecodeVisitor` store-to-local sites, and from the `l2` `GenericX86CodeGenerator` `F2I` cases.
+
+The global x87 control word is set once by `init_fpu` in `core/src/native/x86/cpu.asm` to PC=`10` (53-bit double) and RC=`00` (nearest-even), giving `CW = 0x027F`. See [[X87-FPU-Support]] for the full bit layout, the emitted sequence, the SP-relative displacement fixup, and the label-uniquification rules.
+
 ## Related Pages
 
+- [[X87-FPU-Support]] — x87 control word, `emitF2I`/`emitF2L`, JLS conversion, `StrictMath` argument reduction
 - [[L1-Compiler-Deep-Dive]] — Detailed walkthrough of the VirtualStack, Item state machine, register allocation, and optimization limits
 - [[L2-Compiler-Deep-Dive]] — SSA-based IR, linear-scan register allocator, optimization pipeline, and x86 code generation
 - [[VM-Magic]] — How magic annotations interact with the JIT.

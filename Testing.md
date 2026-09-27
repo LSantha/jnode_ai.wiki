@@ -27,6 +27,67 @@ Because unit tests run on the *host* JVM (the JVM you use to build JNode, usuall
 
 For these, developers use mocks, or rely on Boot Testing.
 
+### The `build-tests.xml` Convention
+
+Every subproject that has tests ships a `build-tests.xml` with an `all-junit` target. `all/build.xml`'s `tests` target discovers them automatically:
+
+```xml
+<target name="tests" depends="assemble">
+  <subant><fileset dir="${root.dir}" includes="**/build-tests.xml"/></subant>
+  <antcall target="check-plugins"/>
+</target>
+```
+
+```bash
+sh build.sh tests                                # every subproject
+sh build.sh -f <subproject>/build-tests.xml all-junit   # one subproject
+```
+
+Currently: `core`, `fs`, `net`, `shell`, `cli`, `gui`. Each uses `<junit fork="on" haltonfailure="on">` with `<classpath refid="cp-test"/>`, compiling via the `jnode.compile.test` preset (host JDK against the JNode core jar) into `<subproject>/build/testclasses` and writing JUnit XML into `<subproject>/build/reports/junit`.
+
+### The Two `shell` Test Tiers
+
+`shell` is unusual in having **two** independent host-JVM tiers:
+
+| Tier | Entry point | Target | What it runs |
+|------|-------------|--------|--------------|
+| JUnit | `org.jnode.test.shell.AllTests` | `all-junit` | `@Test` classes, e.g. `DefaultInterpreterSequenceTest`, `DefaultTokenizerTest`, `ExecuteJavaPackagePrivateTest` |
+| Black-box XML | `TestHarness` (`shell/src/test/org/jnode/shell/harness/TestHarness.java`) | `all-blackbox`, `bjorne` | XML `testSpec` scripts run in `AS_SCRIPT`/`INTERACTIVE` modes |
+
+Neither tier runs on JNode itself. `TestEmu.initEmu` (`TestEmu.java:50-77`) picks `org.jnode.emu.Emu` on the host vs `ShellUtils.getCurrentShell()` on JNode. See [[Shell-Commands]] for the harness's temp-directory lifecycle and fixture semantics.
+
+### The `gui` Subproject
+
+`gui/build-tests.xml` is the newest `build-tests.xml` (added 2026-09-24) and the first host-JVM unit-test infrastructure for `gui`. Everything previously under `gui/src/test/org/jnode/test/gui/*.java` (`JInternalFrameTest`, `JDPTest`, `SwingTest`, `AWTFrameTest`, …) is a manual `main()` demo app in no suite.
+
+`gui/src/test/org/jnode/awt/swingpeers/GuiTestSuite.java` is a `@RunWith(Suite.class)` over `SwingToolkitClippingTest`, which lives in the same package as `SwingToolkit` so it can call the package-private `getWindowPaintRegions`. It is **headless-safe**: the fixture uses a plain `JInternalFrame("source")` on an 800×600 `JDesktopPane`, because constructing a real `java.awt.Frame` (or `SwingBaseWindow`, whose constructor chain is `super(title, true, true, true, true)`) requires a display the forked test JVM does not have. That is why `getWindowPaintRegions` takes a `JInternalFrame` rather than a `SwingBaseWindow`.
+
+The four tests cover: `null` when the window is fully visible, one uncovered band for a single occluder, region collapse for two occluders (the `subtract` chain 1 → 2 → 1), and the empty-list "paint nothing" contract. The desktop-bounds intersection branch and the `SwingWindow`/null/`z < 0` early returns are not covered. See [[GUI-AWT]] and [[JNode-Graphics2D]].
+
+### Guest Test Programs
+
+Some VM-side tests are `main()`-style programs in the guest rather than JUnit classes, in `core/src/test/org/jnode/test/bugs/` (same style as `bug778001.java`):
+
+| Program | Covers |
+|----------|--------|
+| `ConversionTest` | 19 assertions on JLS §5.1.3 `float`/`double` → `int`/`long` for NaN, ±Infinity, `±1.5`, `±0.0`, `1e20`, `-1e20`, `Long.MAX_VALUE`/`MIN_VALUE` |
+| `RintTest` | `strictfp Math.rint` ties-to-even and the `twoToThe52` trick, which depend on the x87 control word |
+| `StrictMathTest` | In-VM `sin`/`cos`/`tan`, including the large-argument path that used to livelock |
+
+See [[X87-FPU-Support]].
+
+### `VersionTest` as the Reference Example
+
+`core/src/test/org/jnode/test/util/VersionTest.java` went from 41 to 95 `@Test` methods (282 → 772 lines) with **no production change**, and is the best template for a well-organised expansion. The 54 new tests are grouped by comment banners:
+
+| Lines | Banner | Tests | Pins down |
+|-------|--------|-------|-----------|
+| 289-400 | Expanded assertions: getters | 11 | all four constructors with/without a tag; `getMinor()` is `Math.max(0, minor)` so the internal `Undefined = -1` sentinel surfaces as `0`; tag parsing from `"1.2-foo-bar"`, `"1.2.3-foo.bar"`, `"5-foo"`, `"4.3.2.1-rel"` |
+| 401-554 | Expanded assertions: compareTo | 19 | lexicographic ordering per field, untagged `<` tagged, numeric-dominates-tag, reflexive, symmetric, `String`-vs-`int` equivalence, `"5" < "5.0"` because `Undefined` sorts below a defined value |
+| 555-626 | Expanded assertions: toString / parsing | 8 | `"0.0.0.0"`, `"0.0"`, 10-sample round trip, tag-with-hyphen vs tag-with-dot |
+| 627-694 | Expanded assertions: hashCode / equals | 8 | the exact formula `16909060 == new Version(1,2,3,4).hashCode()` (i.e. `0x01020304`); `equals` is **not** overridden, so `testEqualsDistinctEqualValue` asserts `compareTo == 0` **and** `equals == false` |
+| 695-772 | Expanded assertions: error cases | 8 | `@Test(expected=IllegalArgumentException.class)` for empty tags and >4 parts, `@Test(expected=NullPointerException.class)` for `new Version((String) null)`, per-field negative-int checks, and `isCompatibleViaCompareTo` (the idiom plugins use to check a minimum version) |
+
 ## Boot Testing
 
 Boot testing involves actually building the JNode ISO and booting it.
@@ -98,3 +159,8 @@ The test suite includes 52 tests covering:
 
 *   [[Build-System]] — Details on how the tests integrate into the Ant build pipeline.
 *   [[Boot-Sequence]] — Understanding the boot process helps diagnose boot test failures.
+*   [[GitHub-Actions-Workflows]] — The `Java CI` workflow that runs `build.sh`, `./test.sh all`, and the QEMU boot jobs.
+*   [[Agent-Issue-Pipeline]] — The `heal` job and `postCiFixOnce` that react to a red CI run.
+*   [[Shell-Commands]] — `TestHarness` temp-directory lifecycle and black-box spec semantics.
+*   [[GUI-AWT]] — The `gui` JUnit suite and headless-safety constraints.
+*   [[X87-FPU-Support]] — Guest test programs covering float→int conversion, `rint`, and `StrictMath`.
