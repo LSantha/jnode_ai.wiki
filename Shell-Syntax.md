@@ -78,6 +78,8 @@ The same `MuParser` operates in completion mode when `completions` is non-null. 
 - **Labels must be unique** within an `ArgumentBundle`; the parser matches labels across syntax tree nodes to argument instances
 - **SharedStack avoids copying** — `SharedStack` is used instead of `LinkedList` for the syntax stack to reduce allocation overhead during backtracking
 - **Command *sequencing* is not part of this framework** — `&&`, `||`, `;`, `|`, `<` and `>` are handled earlier by the interpreters, in [[Shell-Interpreter]]
+- **`GroupSyntax.childLabels()` holds labels of direct children only** — `Syntax.childLabels()` returns `Collections.emptySet()`; `GroupSyntax`'s constructor (`shell/src/shell/org/jnode/shell/syntax/GroupSyntax.java`) adds `child.getLabel()` for each labelled child and unions the child sets, so nesting is one level deep, not transitive. Unlabelled leaves such as `new ArgumentSyntax("fileArg")` contribute nothing (that constructor sets `label = null`)
+- **A `null` child is tolerated only for XML serialization** — the constructor skips `null` children and `basicElement()` substitutes a shared `EmptySyntax`; `prepare()` / `format()` in `AlternativesSyntax`, `OptionalSyntax` etc. still dereference every child, so `null` children are only safe in the XML path
 
 ## Related Pages
 
