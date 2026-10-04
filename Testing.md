@@ -17,6 +17,7 @@ JNode uses **JUnit 4.5**, along with **JMock** and **Mockito** for mocking depen
 *   **Execution:**
     *   To run all tests across the entire project: `sh build.sh tests`
     *   To run tests for a specific subproject: `cd <subproject> && ant test`
+*   **A test class that no suite references never runs.** Every `build-tests.xml` `<batchtest>` fileset names one or two classes and nothing else; everything else is compiled into `<subproject>/build/testclasses` and silently ignored. See [[Core-Test-Suite]].
 
 ### Limitations of Unit Testing
 
@@ -45,6 +46,22 @@ sh build.sh -f <subproject>/build-tests.xml all-junit   # one subproject
 
 Currently: `core`, `fs`, `net`, `shell`, `cli`, `gui`. Each uses `<junit fork="on" haltonfailure="on">` with `<classpath refid="cp-test"/>`, compiling via the `jnode.compile.test` preset (host JDK against the JNode core jar) into `<subproject>/build/testclasses` and writing JUnit XML into `<subproject>/build/reports/junit`.
 
+### The `core` Suite
+
+`core/build-tests.xml`'s `all-junit` batchtest names exactly one class, `core/src/test/org/jnode/test/CoreTestSuite.java`. Between 2026-09-27 and 2026-10-03 that suite grew from **8 classes / 203 tests to 14 classes / 272 runnable tests** with no production change:
+
+| Added to the suite | Was | Now |
+|--------------------|-----|-----|
+| `ResourceTest` | JUnit 3 `TestCase`, excluded because `PluginUtils.getLocalizedMessage` NPEs off-VM | JUnit 4, 25 tests, the `PluginUtils` case dropped |
+| `X86StreamTest` | `main()` that dumped `test.bin` | JUnit 4, 22 tests over `X86BinaryAssembler` (pure Java, so host-runnable) |
+| `ForEachTest` | `TestCase` + `main()` | JUnit 4, 7 tests |
+| `ViewMethodTest` | `main()` dumping through `VmType` | JUnit 4, 6 tests, one behind `Assume.assumeTrue(isInsideJNodeVm())` |
+| `DoubleTest` | `main()` that printed narrowing results | JUnit 4, 9 tests |
+| `WaitTest` | `main()` stress loop sequenced by `Thread.sleep(2000)` | JUnit 4, 6 deterministic tests |
+| `NumberUtilsTest` | 13 tests, one assertion each | 33 tests, ~155 assertions |
+
+Full details, including the two latent `NumberUtils` production bugs the expansion deliberately did **not** assert, are in [[Core-Test-Suite]].
+
 ### The Two `shell` Test Tiers
 
 `shell` is unusual in having **two** independent host-JVM tiers:
@@ -55,6 +72,27 @@ Currently: `core`, `fs`, `net`, `shell`, `cli`, `gui`. Each uses `<junit fork="o
 | Black-box XML | `TestHarness` (`shell/src/test/org/jnode/shell/harness/TestHarness.java`) | `all-blackbox`, `bjorne` | XML `testSpec` scripts run in `AS_SCRIPT`/`INTERACTIVE` modes |
 
 Neither tier runs on JNode itself. `TestEmu.initEmu` (`TestEmu.java:50-77`) picks `org.jnode.emu.Emu` on the host vs `ShellUtils.getCurrentShell()` on JNode. See [[Shell-Commands]] for the harness's temp-directory lifecycle and fixture semantics.
+
+Full details, including the two latent `NumberUtils` production bugs the expansion deliberately did **not** assert, are in [[Core-Test-Suite]].
+
+### The `shell` Suite Topology
+
+`shell/src/test/org/jnode/test/shell/AllTests.java` is the only entry point named by `shell/build-tests.xml`, and it composes three package suites plus six top-level classes:
+
+```
+org.jnode.test.shell.AllTests
+├── CompletionInfoTest, PathnamePatternTest, CompletionTest,
+│   DefaultSyntaxCompletionTest, help.DefaultHelpTest, ExecuteJavaPackagePrivateTest
+├── bjorne.AllTests   → BjorneArithmeticEvaluator/Completion/Context/Parser/TokenizerTest
+├── syntax.AllTests   → ArgumentTypes/ArgumentBundle/DefaultTokenizer/DefaultInterpreterSequence/
+│                        MuSyntax/MuParser/MuParser2/ArgumentMultiplicity/CommandLine
+│                        + 6 fixture-only syntax classes that contribute 0 tests
+└── io.AllTests       → PipelineTest, ReaderInputStreamTest, WriterOutputStreamTest   ← added 2026-10-04
+```
+
+The `io` package suite was missing until 2026-10-04 (issue #698), so `all-junit` had been skipping 36 passing cases; the reported shell JUnit total went from 211 to 247. `io/AllTests.java` follows the same `@RunWith(Suite.class)` pattern as `bjorne` and `syntax`. Note that `shell/descriptors/org.jnode.test.shell.xml` registers the top-level suite plus `syntax.AllTests` and `help.DefaultHelpTest` under the `org.jnode.testrunner.tests` extension point — it omits `bjorne.AllTests` and `io.AllTests`, but the top-level suite nests them so host-JUnit runs are unaffected.
+
+Note also that `MuParserTest` inherits from `MuParserTest2`, which is why the reported test count exceeds the raw `@Test` annotation count.
 
 ### The `gui` Subproject
 
@@ -78,7 +116,7 @@ See [[X87-FPU-Support]].
 
 ### `VersionTest` as the Reference Example
 
-`core/src/test/org/jnode/test/util/VersionTest.java` went from 41 to 95 `@Test` methods (282 → 772 lines) with **no production change**, and is the best template for a well-organised expansion. The 54 new tests are grouped by comment banners:
+`core/src/test/org/jnode/test/util/VersionTest.java` went from 41 to 95 `@Test` methods (282 → 772 lines) with **no production change**, and is the best template for a well-organised expansion (see also `NumberUtilsTest`, 13 → 33, below). The 54 new tests are grouped by comment banners:
 
 | Lines | Banner | Tests | Pins down |
 |-------|--------|-------|-----------|
@@ -159,6 +197,7 @@ The test suite includes 52 tests covering:
 
 *   [[Build-System]] — Details on how the tests integrate into the Ant build pipeline.
 *   [[Boot-Sequence]] — Understanding the boot process helps diagnose boot test failures.
+*   [[Core-Test-Suite]] — The `core` JUnit suite, the host-vs-guest `Assume` split, and the assembler regression tests.
 *   [[GitHub-Actions-Workflows]] — The `Java CI` workflow that runs `build.sh`, `./test.sh all`, and the QEMU boot jobs.
 *   [[Agent-Issue-Pipeline]] — The `heal` job and `postCiFixOnce` that react to a red CI run.
 *   [[Shell-Commands]] — `TestHarness` temp-directory lifecycle and black-box spec semantics.

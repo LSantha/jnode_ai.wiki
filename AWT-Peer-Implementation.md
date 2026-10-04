@@ -151,83 +151,76 @@ This ensures AWT operations execute on the Event Dispatch Thread (EDT) while han
 
 ## Window Activation and Taskbar Stacking
 
-JNode's `SwingBaseWindow` **is** a `JInternalFrame` (`SwingBaseWindow.java:52-53`), so `isSelected()` is frequently `true` for windows that are not actually on top. A cluster of bugs followed from treating `isSelected()` as "frontmost".
+JNode's `SwingBaseWindow` **is** a `JInternalFrame` (`SwingBaseWindow.java:52-53`), so `isSelected()` is frequently `true` for windows that are not actually on top. This is a live source of bugs — an attempted fix for the resulting "clicking a background window does not raise it" / "clicking the taskbar button of a background-but-selected window iconifies it" cluster was written, documented here, and then **reverted** (see the timeline below).
 
-### `SwingToolkit.activateWindow`
+### Timeline
 
-`gui/src/awt/org/jnode/awt/swingpeers/SwingToolkit.java:585-621`:
+| Commit | Date | Effect |
+|--------|------|--------|
+| `2a712bf8` | 2026-09-26 | Explicit-raise rewrite of `activateWindow`, `DesktopManagerImpl.dragFrame`/`activateFrame` overrides, `WindowBar.isTopFrame`, `FrameWrapper` `toFront()` + repaint chain |
+| `50c7b00be` | 2026-10-01 | **Revert** of the above (3 files, −57/+3). Only the rate-limited activation-failure logging survived |
+
+What survives today is the *logging* half, which was orthogonal to the stacking behaviour and is not part of the revert.
+
+### `SwingToolkit.activateWindow` (current state)
+
+`gui/src/awt/org/jnode/awt/swingpeers/SwingToolkit.java:585-615`:
 
 ```java
-if (f.isShowing()) {                       // was: f.isShowing() && !f.isSelected()
+if (f.isShowing() && !f.isSelected()) {
     try {
         f.setSelected(true);
-        f.getDesktopPane().setSelectedFrame(f);
-        f.toFront();
-        f.getDesktopPane().repaint();
-        if (f.getDesktopPane().getParent() != null) { f.getDesktopPane().getParent().repaint(); }
         activationWarningCount = 0;
     } catch (PropertyVetoException e) { ... } catch (RuntimeException e) { ... }
 }
 ```
 
-Dropping the `!f.isSelected()` guard is what makes clicking a background window raise it; the explicit `toFront()` + `setSelectedFrame()` + repaint chain is what actually changes the z-order and repaints the stack.
+The `!f.isSelected()` guard is back, and there is no `toFront()`, no `getDesktopPane().setSelectedFrame(f)`, and no repaint chain — so activating an already-"selected" background window is still a no-op. That is the pre-`2a712bf8` behaviour, and it is deliberate: the revert restored it.
 
-### Rate-Limited Activation Failure Logging
+### Rate-Limited Activation Failure Logging (survived the revert)
 
-A `JInternalFrame`'s `setSelected(true)` can throw a plain `RuntimeException` when the frame's UI/peer state is inconsistent. Previously that propagated out of the activation path and aborted the rest of AWT event handling. Now it is logged and swallowed, at most a few times:
+A `JInternalFrame`'s `setSelected(true)` can throw a plain `RuntimeException` when the frame's UI/peer state is inconsistent. That is logged and swallowed, at most a few times:
 
 - `private static final int MAX_ACTIVATION_WARNINGS = 3;` and `private int activationWarningCount;` (`:118-120`)
-- `PropertyVetoException` → `log.debug("Internal frame refused selection", e)` (`:604-607`)
-- `RuntimeException` → up to 2 `log.warn("Unable to activate internal frame", e)`, then one `log.warn("Further internal-frame activation failures suppressed", e)`, then silence (only `log.debug` afterwards) (`:608-618`)
-- A successful activation resets the counter to 0 (`:603`)
+- `PropertyVetoException` → `log.debug("Internal frame refused selection", e)` (`:598-601`)
+- `RuntimeException` → up to 2 `log.warn("Unable to activate internal frame", e)`, then one `log.warn("Further internal-frame activation failures suppressed", e)`, then silence (only `log.debug` afterwards) (`:602-611`)
+- A successful activation resets the counter to 0 (`:597`)
 
-### `Desktop.DesktopManagerImpl` Overrides
+The counter is incremented *past* the threshold (to `MAX + 1`) so the "further failures suppressed" message is emitted exactly once.
 
-`gui/src/desktop/org/jnode/desktop/classic/Desktop.java:267-314`. `DefaultDesktopManager.dragFrame` is a no-op, so dragging a window used to do nothing visible.
+### `Desktop.DesktopManagerImpl` (current state)
+
+`gui/src/desktop/org/jnode/desktop/classic/Desktop.java:267-293`. The `activateFrame` override **does not exist** any more, and `dragFrame` is back to a bare bounds update:
 
 ```java
 @Override
-public void dragFrame(JComponent frame, int newX, int newY) {          // :270-279
-    if (frame instanceof JInternalFrame) { ((JInternalFrame) frame).toFront(); }
+public void dragFrame(JComponent frame, int newX, int newY) {   // :270-273
     setBoundsForFrame(frame, newX, newY, frame.getWidth(), frame.getHeight());
-    desktopPane.repaint();
-    taskBar.repaint();
-    desktopFrame.getAwtRoot().repaint();
-}
-
-@Override
-public void activateFrame(JInternalFrame frame) {                     // :281-291
-    super.activateFrame(frame);
-    frame.toFront();
-    frame.getDesktopPane().setSelectedFrame(frame);
-    frame.repaint(0, 0, frame.getWidth(), frame.getHeight());
-    frame.getContentPane().repaint();
-    desktopPane.repaint();
-    taskBar.repaint();
-    desktopFrame.getAwtRoot().repaint();
 }
 ```
 
-Fields: `taskBar` (`:69`), `desktopPane` (`:71`), `desktopFrame` (`:74`, a `JNodeAwtContext`). Neighbouring pre-existing overrides: `deiconifyFrame` `:296-302`, `iconifyFrame` `:307-313`.
+`DefaultDesktopManager.dragFrame` is a no-op, so this override exists at all purely to make dragging move the window; there is no `toFront()` and no repaint. Fields: `taskBar` (`:69`), `desktopPane` (`:71`), `desktopFrame` (`:74`, a `JNodeAwtContext`). Neighbouring pre-existing overrides: `deiconifyFrame` `:278-284`, `iconifyFrame` `:289-295`.
 
-### `WindowBar` Top-Frame Detection
+### `WindowBar` (current state)
 
-`gui/src/desktop/org/jnode/desktop/classic/WindowBar.java`. Because `isSelected()` is true for several windows at once, clicking the taskbar button of a background-but-"selected" window **iconified** it instead of raising it.
-
-New `private boolean isTopFrame(JInternalFrame frame)` (`:138-156`):
+`gui/src/desktop/org/jnode/desktop/classic/WindowBar.java`. `isTopFrame` **does not exist any more**, and `FrameWrapper` has no `toFront()` and no repaint chain:
 
 ```java
-final int frameZ = desktop.getComponentZOrder(frame);
-if (frameZ < 0) return false;
-for (JInternalFrame other : desktop.getAllFrames())
-    if (other != frame && other.isVisible() && !other.isIcon()
-        && desktop.getComponentZOrder(other) >= 0
-        && desktop.getComponentZOrder(other) < frameZ) return false;
-return true;
+if (frame.isIcon()) {
+    frame.setIcon(false);
+    frame.setSelected(true);
+} else if (frame.isSelected()) {          // was: frame.isSelected() && isTopFrame(frame)
+    frame.setSelected(false);
+    frame.setIcon(true);
+    selectNextFrame(frame.getDesktopPane());
+} else {
+    frame.setSelected(true);
+}
 ```
 
-- `FrameWrapper`'s `ActionListener.actionPerformed` (`:168-190`) — the toggle branch changed from `else if (frame.isSelected())` to `else if (frame.isSelected() && isTopFrame(frame))` (`:175`), so iconification only fires for the genuinely topmost window. `toFront()` was added to the deiconify branch (`:174`) and the plain-raise branch (`:181`), each followed by `frame.getDesktopPane().repaint(); …getAwtRoot().repaint(); repaint();` (`:183-185`).
-- `selectNextFrame(JDesktopPane)` (`:111-136`) now raises the topmost remaining frame — the one with the **lowest** non-negative `getComponentZOrder` among visible non-iconified frames (`:114-124`) — and repaints the whole stack.
+Consequence, unchanged from before the fix attempt: because `isSelected()` can be true for several windows at once, clicking the taskbar button of a background-but-"selected" window iconifies it instead of raising it. This is the open half of the bug the revert exposed.
+
+`selectNextFrame(JDesktopPane)` (`:111-131`) is unchanged and still picks the topmost remaining frame — the one with the **lowest** non-negative `getComponentZOrder` among visible non-iconified frames (`:114-124`) — but it only calls `sel.setSelected(true)`, with no `toFront()` or repaint.
 
 See [[DesktopFrame]] for the wider window-manager picture and [[JNode-Graphics2D]] for the paint-clipping half of the same bug family.
 
@@ -238,7 +231,8 @@ See [[DesktopFrame]] for the wider window-manager picture and [[JNode-Graphics2D
 - **AppContext isolation**: Peers must be created in the same `AppContext` as the desktop frame to ensure event dispatch works correctly
 - **Look and feel**: `SwingToolkit` sets `MetalLookAndFeel` with `OceanTheme` as default
 - **Desktop ownership**: The first `Frame` created becomes the desktop; subsequent frames become internal frames
-- **`isSelected()` is not "frontmost"** — because a JNode window *is* a `JInternalFrame`, several windows report selected at once. Use `getComponentZOrder` comparisons (lowest index wins) via `isTopFrame`.
+- **`isSelected()` is not "frontmost"** — because a JNode window *is* a `JInternalFrame`, several windows report selected at once. There is no z-order-aware "am I on top" helper in the tree any more: `WindowBar.isTopFrame` was added on 2026-09-26 and reverted on 2026-10-01. Use `getComponentZOrder` comparisons directly (lowest index wins).
+- **The 2026-09-26 stacking fix was reverted** — `toFront()`, `DesktopManagerImpl.activateFrame` and the `isTopFrame` iconify gate are all gone. If you are chasing "taskbar click iconifies the wrong window" or "background window does not come forward", you are looking at pre-existing behaviour, not a regression.
 - **Swing z-order is inverted**: lower `getComponentZOrder` index is *on top*. `otherZ < frameZ` means "in front of me".
 - **Occluded frames still repaint in full** — there is no damage tracking, so window paint clipping ([[JNode-Graphics2D]]) is what prevents lower windows from painting over higher ones.
 - **GUI tests must be headless-safe** — constructing a real `java.awt.Frame` (or `SwingBaseWindow`, whose constructor chain is `super(title, true, true, true, true)`) requires a display that a forked test JVM does not have. Use a plain `JInternalFrame`.

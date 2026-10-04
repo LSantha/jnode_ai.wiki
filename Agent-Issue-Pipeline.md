@@ -39,8 +39,26 @@ issue opened
 | `.github/scripts/sync-labels.js` | Label bootstrap CLI; owns the `PRESERVE` set. |
 | `.github/scripts/tests/*.test.js` | 105 `node:test` unit tests for the three state machines. |
 | `.github/AGENTS.md` | 274-line spec of the pipeline: triggers, labels, decision tree, state format. |
+| `opencode.json` | Repo-level OpenCode config; grants the agent `allow` on `/tmp/*` external-directory access. |
 | `.opencode/skills/jnode-triage-issue/SKILL.md` | v0.2.0 triage behaviour contract. |
 | `.opencode/skills/jnode-issue-resolver/SKILL.md` | v0.1.0 worker behaviour contract. |
+
+### `opencode.json` — Scratch Space
+
+Added 2026-10-03 (`a373767`) so the agent can use `/tmp` for scratch files without a per-run prompt:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "external_directory": {
+      "/tmp/*": "allow"
+    }
+  }
+}
+```
+
+The pattern matters: it is `"/tmp/*"`, so only paths **under** `/tmp` are allowed. `/tmp` itself and `/etc` are still gated. This is what makes the `filesystem-debug` and `jnode-interact` skills able to stage repro scripts and serial logs.
 
 ## Labels
 
@@ -165,6 +183,24 @@ Two layers:
 
 The flag is set on every `/oc review` schedule: `handleDevCompletion:633`, `handleFeedbackCompletion:790`, the CI-green path `:438`, and the manual orchestrator retrigger `orchestrator.js:415-417`.
 
+### Finding Severity and the Untracked-🟡 Rule
+
+The resolver skill's review contract (`.opencode/skills/jnode-issue-resolver/SKILL.md`) uses three markers, and the 🟡 row changed on 2026-10-03 (`c50a38d`):
+
+| Marker | Meaning | Required action |
+|--------|---------|-----------------|
+| 🔴 | Must-fix: bug, license violation, Java 1.6 violation, missing test | request changes |
+| 🟡 | Should-fix: correctness, test validity, maintainability, or a tracked follow-up | request changes; a deferred 🟡 requires a follow-up issue created in the same review |
+| 🟢 | Nit: typo, formatting, optional refactor | comment, do not block |
+
+Previously 🟡 was explicitly "comment, do not block". It is now a **blocking** severity, with exactly one escape hatch: the review may proceed to `approve` only if a follow-up issue was created and linked in the summary. This is stated twice, in the skill's marker table and in its review-instructions paragraph, and mirrored in `.github/AGENTS.md`'s REVIEW phase:
+
+> A review must not approve with an untracked 🟡 finding: request changes or create and link a follow-up issue.
+
+The motivation is visible in the same week's commits: two latent `NumberUtils` production bugs (`getSizeUnit("1KB")` returning `B`, and `toString(f, Integer.MAX_VALUE)` overflowing an `int`) were discovered while writing tests, and documented in the commit message but deliberately **not** turned into assertions. Without the untracked-🟡 rule that is an approval with a known unfixed defect and no tracking. See [[Core-Test-Suite]].
+
+### REVIEW, FEEDBACK, Merge (`handleReviewCompletion` `:678`, `handleFeedbackCompletion` `:767`)
+
 ### REVIEW, FEEDBACK, Merge (`handleReviewCompletion` `:678`, `handleFeedbackCompletion` `:767`)
 
 - `review_in_progress = false`; `phaseFailed → retryOrFail`.
@@ -247,8 +283,48 @@ Auto-merge requires **all** of:
 | Gate | Rule |
 |------|------|
 | `isAutoMergeEligible(issue, pr)` | explicit `auto-merge` on the issue or PR, **or** implicit `kind/chore`/`kind/wiki`/`kind/test` |
-| `isDiffSafe(pr)` | ≤ 5 files, ≤ 100 added lines, and no path matching `/(^\|\/)(core\/src\/native\/x86\/\|jnode\.properties$\|all\/build\.xml$\|all\/conf\/)/`; also false if the file list is empty or hits the 100-file pagination cap |
+| `isDiffSafe(pr)` | ≤ 5 files, no path matching `/(^\|\/)(core\/src\/native\/x86\/\|jnode\.properties$\|all\/build\.xml$\|all\/conf\/)/`, and ≤ **600** added lines when *every* changed path matches `/(^\|\/)(src\/test\/\|tests\/)/`, otherwise ≤ **100**; also false if the file list is empty or hits the 100-file pagination cap |
 | `isCIGreen(pr)` | `checks.listForRef` on the head SHA: at least one success, none in `failure`/`cancelled`/`timed_out`/`action_required` |
+
+### Test-Only Diff Allowance
+
+```js
+var FORBIDDEN_DIFF_RE = /(^|\/)(core\/src\/native\/x86\/|jnode\.properties$|all\/build\.xml$|all\/conf\/)/;
+var TEST_PATH_RE     = /(^|\/)(src\/test\/|tests\/)/;                  // orchestrator-helpers.js:94
+
+// ...
+var additions = 0;
+var testOnly = true;
+for (var i = 0; i < list.length; i++) {
+    var filename = list[i].filename || "";
+    additions += list[i].additions || 0;
+    if (FORBIDDEN_DIFF_RE.test(filename)) return false;
+    if (!TEST_PATH_RE.test(filename)) testOnly = false;
+}
+return additions <= (testOnly ? 600 : 100);                            // :118
+```
+
+The allowance is **all-or-nothing**: `testOnly` starts `true` and is cleared by the *first* non-test path, so one production file collapses the whole diff back to the 100-line cap. `TEST_PATH_RE` matches the **directory** `src/test/` or `tests/`, not the filename, so `core/src/test/NumberUtilsTest.java` qualifies and `core/src/core/NumberUtils.java` does not.
+
+The cap was raised three times in one day as the suite-wiring issues (#489, #695, #696, #697) landed: **100 → 300** (`950b022`, after `NumberUtilsTest`'s +244) → **400** (`718680e`) → **600** (`842b6d7`, after `WaitTest`/`ViewMethodTest`/`DoubleTest`/`ForEachTest` together added 506 lines). The file-count cap stays at 5 and the forbidden-path check stays unconditional, so ASM, `jnode.properties`, `all/build.xml` and `all/conf/` can never ride the allowance.
+
+`.github/scripts/tests/ticket-runner.test.js` has one sub-test pinning this triple:
+
+```js
+await t.test("isDiffSafe: allows large test-only diffs but not production diffs", async (t) => {
+    const hTest = makeHelpers({ files: [{ filename: "core/src/test/NumberUtilsTest.java", additions: 601 }] });
+    assert.strictEqual(await hTest.isDiffSafe(99), false);
+    const hTestOk = makeHelpers({ files: [{ filename: "core/src/test/NumberUtilsTest.java", additions: 600 }] });
+    assert.strictEqual(await hTestOk.isDiffSafe(99), true);
+    const hMixed = makeHelpers({ files: [
+        { filename: "core/src/test/NumberUtilsTest.java", additions: 200 },
+        { filename: "core/src/core/NumberUtils.java", additions: 1 }
+    ] });
+    assert.strictEqual(await hMixed.isDiffSafe(99), false);
+});
+```
+
+Note that raising the cap requires editing three files in lockstep: the constant in `orchestrator-helpers.js`, the matching sentence in `.github/AGENTS.md`'s REVIEW phase description, and the test boundaries. Getting that wrong is what makes the raise a three-commit sequence rather than one.
 
 `mergePR` (`:155-188`) squash-merges and then **verifies**:
 

@@ -50,7 +50,7 @@ JNode supports multiple presentation layers:
 The `SwingToolkit` / `Desktop` layer manages window stacking, activation and repainting. Two independent mechanisms keep the framebuffer consistent:
 
 *   **Window paint clipping** — an occluded `JInternalFrame` still repaints its full bounds (there is no damage tracking), so `SwingToolkit.getWindowPaintRegions(JInternalFrame)` computes the visible regions from the `JDesktopPane` z-order and `SwingComponentPeer.getGraphics()` installs them via `SurfaceGraphics2D.setPaintClip(List<Rectangle>)`. `null` means unrestricted; an empty list means fully covered. See [[JNode-Graphics2D]].
-*   **Activation and taskbar stacking** — because a JNode window *is* a `JInternalFrame`, `isSelected()` is not a reliable "frontmost" test. `SwingToolkit.activateWindow` raises explicitly, `Desktop.DesktopManagerImpl` overrides `dragFrame`/`activateFrame` (the Swing defaults are no-ops), and `WindowBar.isTopFrame` gates iconification on real z-order. See [[AWT-Peer-Implementation]] and [[DesktopFrame]].
+*   **Activation and taskbar stacking** — because a JNode window *is* a `JInternalFrame`, `isSelected()` is not a reliable "frontmost" test. `SwingToolkit.activateWindow` only calls `setSelected(true)` behind an `!f.isSelected()` guard, `Desktop.DesktopManagerImpl` overrides `dragFrame` but **not** `activateFrame`, and `WindowBar` iconifies on plain `isSelected()`. A full fix (explicit `toFront()`, an `activateFrame` override, and a `WindowBar.isTopFrame` z-order gate) landed on 2026-09-26 and was **reverted** on 2026-10-01, so "taskbar click iconifies the wrong window" and "a background window does not come forward" are pre-existing behaviour. See [[AWT-Peer-Implementation]] and [[DesktopFrame]].
 
 Swing's z-order is index-based with **lower index on top**, so "in front of me" is `otherZ < myZ`.
 
@@ -83,6 +83,6 @@ Everything else under `gui/src/test/org/jnode/test/gui/*.java` (`JInternalFrameT
 *   [[Font-Rendering]] — TrueType and BDF font rendering system.
 *   [[Video-Driver-Architecture]] — Surface/FrameBuffer abstractions, hardware acceleration, software cursor, bitmap clipping.
 *   [[JNode-Graphics2D]] — Graphics2D implementations and window paint clipping.
-*   [[AWT-Peer-Implementation]] — Peer classes, window activation, taskbar stacking.
+*   [[AWT-Peer-Implementation]] — Peer classes, window activation, taskbar stacking (including the 2026-10-01 revert).
 *   [[DesktopFrame]] — Desktop window manager and application launching.
 *   [[Architecture]] — Where the GUI layer sits in the overall OS structure.

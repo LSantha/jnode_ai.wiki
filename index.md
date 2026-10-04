@@ -6,11 +6,11 @@
 
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
-| [[Agent-Issue-Pipeline]] | Agent issue automation: receptionist triage, per-ticket DEV/REVIEW loop, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md` |
+| [[Agent-Issue-Pipeline]] | Agent issue automation: receptionist triage, per-ticket DEV/REVIEW loop, merge-safety gate with test-only diff allowance, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
-| [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, window activation, taskbar stacking, input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/`, `gui/src/desktop/org/jnode/desktop/classic/` |
+| [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, window activation and rate-limited failure logging, taskbar stacking (2026-09-26 fix reverted 2026-10-01), input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/`, `gui/src/desktop/org/jnode/desktop/classic/` |
 | [[BJorne-Arithmetic-Evaluator]] | Arithmetic expression evaluator for shell $((expr)) syntax | `shell/src/shell/org/jnode/shell/bjorne/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration, combined 32+64-bit, VESA mode entries | `all/build-x86.xml`, `builder/lib/` |
@@ -28,7 +28,8 @@
 | [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid, scheduler-pump | `core/src/core/org/jnode/vm/scheduler/` |
-| [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/` |
+| [[Core-Test-Suite]] | `core`'s single JUnit suite: host-runnable conversions, `Assume` guest split, `X86BinaryAssembler` regression tests, latent `NumberUtils` bugs | `core/src/test/org/jnode/test/CoreTestSuite.java`, `core/src/test/org/jnode/test/` |
+| [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/classic/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
 | [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
@@ -117,7 +118,7 @@
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[TCP-Protocol]] | TCP state machine, connection lifecycle, reliable data transfer | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[TCP-Socket-Impl]] | Bridge between `java.net.SocketImpl` and native TCP stack, lazy streams, socket options | `net/src/net/org/jnode/net/ipv4/tcp/` |
-| [[Testing]] | JUnit tests, black-box command tests, guest test programs, boot testing, QEMU | `*/src/test/`, `*/build-tests.xml` |
+| [[Testing]] | JUnit tests, per-subproject suite topology, black-box command tests, guest test programs, boot testing, QEMU | `*/src/test/`, `*/build-tests.xml` |
 | [[Thinlet]] | Lightweight pure-Java GUI toolkit with XML markup UI definition, custom AWT rendering | `gui/src/thinlet/` |
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[TSI]] | Per-processor atomic flags word, thread switch coordination, assembly TSI manipulation | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm`, `core/src/native/x86/unsafe.asm` |
@@ -186,7 +187,9 @@
 | **DesktopFrame** | [[DesktopFrame]] | [[GUI-AWT]], [[AWT-Peer-Implementation]] |
 | ControlBar | [[DesktopFrame]] | [[GUI-AWT]] |
 | ApplicationBar | [[DesktopFrame]] | [[GUI-AWT]] |
-| WindowBar | [[DesktopFrame]] | [[GUI-AWT]] |
+| WindowBar | [[DesktopFrame]] | [[GUI-AWT]], [[AWT-Peer-Implementation]] |
+| isTopFrame (reverted) | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[DesktopFrame]] |
+| taskbar stacking | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[DesktopFrame]] |
 | Exception handler table | [[Exception-Handler-Table]] | [[JIT-Compilers]], [[Architecture]] |
 | **Ethernet Driver** | [[Ethernet-Driver]] | [[Network-Stack]], [[Network-Layers]], [[Driver-Framework]] |
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
@@ -218,6 +221,16 @@
 | CompiledIMT | [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |
 | **CommandLineInstaller** | [[Shell-Commands]] | [[Boot-Sequence]], [[Plugin-System]] |
 | CoreThreadScheduling | [[Core-Thread-Scheduling]] | [[TSI]], [[Yieldpoint]], [[Core-Thread-Scheduling]], [[Architecture]] |
+| **CoreTestSuite** | [[Core-Test-Suite]] | [[Testing]], [[Agent-Issue-Pipeline]] |
+| JUnit suite wiring | [[Core-Test-Suite]] | [[Testing]] |
+| host-runnable test | [[Core-Test-Suite]] | [[Testing]], [[Core-Test-Suite]] |
+| `No runnable methods` | [[Core-Test-Suite]] | [[Testing]] |
+| X86BinaryAssembler | [[Core-Test-Suite]] | [[JNAsm-Instruction-Encoding]], [[JNasm-Assembler-Design]] |
+| NumberUtils | [[Core-Test-Suite]] | [[JNAsm-Dual-Assembler]], [[Network-Layer-Manager]] |
+| SizeUnit | [[Core-Test-Suite]] | — |
+| test-only diff allowance | [[Agent-Issue-Pipeline]] | [[Core-Test-Suite]] |
+| untracked 🟡 finding | [[Agent-Issue-Pipeline]] | [[Core-Test-Suite]] |
+| opencode.json | [[Agent-Issue-Pipeline]] | — |
 | Scheduler-Pump | [[Core-Thread-Scheduling]] | [[IDEDisk-Driver]], [[Isolate-Implementation]], [[Interrupt-Handling]] |
 | **DNS Resolver** | [[DNS-Resolver]] | [[Network-Stack]], [[NetAPI-Implementation]], [[IPv4-Protocol]] |
 | DNS | [[DNS-Resolver]] | [[Network-Stack]] |
@@ -374,8 +387,14 @@
 | Path Pattern | Relevant Pages |
 |-------------|---------------|
 | `*/descriptors/*.xml` | [[Plugin-System]], [[Plugin-Descriptor-Schema]], [[Build-System]], [[Shell-Commands]] |
-| `*/src/test/` | [[Testing]] |
+| `*/src/test/` | [[Testing]], [[Core-Test-Suite]] |
 | `*/build-tests.xml` | [[Testing]] |
+| `core/src/test/org/jnode/test/CoreTestSuite.java` | [[Core-Test-Suite]] |
+| `core/src/test/org/jnode/test/{ResourceTest,X86StreamTest,WaitTest,ViewMethodTest,DoubleTest,ForEachTest}.java` | [[Core-Test-Suite]] |
+| `core/src/test/org/jnode/test/util/NumberUtilsTest.java` | [[Core-Test-Suite]] |
+| `core/src/core/org/jnode/util/NumberUtils.java`, `core/src/core/org/jnode/util/SizeUnit.java` | [[Core-Test-Suite]] |
+| `core/src/core/org/jnode/assembler/x86/X86BinaryAssembler.java` | [[Core-Test-Suite]], [[JNAsm-Instruction-Encoding]] |
+| `opencode.json` | [[Agent-Issue-Pipeline]] |
 | `all/build.xml` | [[Build-System]] |
 | `all/build-x86.xml` | [[Boot-CD-ROM-Builder]], [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
@@ -488,6 +507,8 @@
 | `shell/src/shell/org/jnode/shell/` | [[Shell-Commands]], [[Shell-Interpreter]] |
 | `shell/src/shell/org/jnode/shell/bjorne/` | [[BJorne-Arithmetic-Evaluator]], [[Shell-Interpreter]] |
 | `shell/src/test/org/jnode/shell/harness/` | [[Shell-Commands]], [[Testing]] |
+| `shell/src/test/org/jnode/test/shell/AllTests.java` | [[Testing]] |
+| `shell/src/test/org/jnode/test/shell/io/` | [[Testing]] |
 | `cli/src/` | [[Shell-Commands]] |
 
 ## Task Routing
@@ -522,6 +543,12 @@
 | Command sequencing, pipelines or redirection | [[Shell-Interpreter]], [[Shell-Commands]], [[JNode-Serial-Skill]] |
 | Shell tab completion | [[Shell-Interpreter]], [[Syntax]], [[Shell-Syntax]] |
 | Writing black-box command tests | [[Shell-Commands]], [[Testing]] |
+| Writing or wiring a JUnit test class | [[Core-Test-Suite]], [[Testing]] |
+| A test class exists but never runs | [[Core-Test-Suite]], [[Testing]] |
+| Converting a `main()`/JUnit 3 test to JUnit 4 | [[Core-Test-Suite]], [[Testing]] |
+| Writing host-runnable tests for VM-side code | [[Core-Test-Suite]], [[Testing]], [[X87-FPU-Support]] |
+| Testing instruction encoding | [[Core-Test-Suite]], [[JNAsm-Instruction-Encoding]] |
+| Debugging `getSize`/`toDecimalByte`/`toBinaryByte` or hex formatting | [[Core-Test-Suite]] |
 | Expression evaluation | [[Shell-Syntax]], [[Syntax]], [[BJorne-Arithmetic-Evaluator]] |
 | Adding a video/input driver | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Input-Drivers]], [[Driver-Framework]], [[Device-Manager]], [[Plugin-System]] |
 | Input device debugging | [[Input-Drivers]], [[GUI-AWT]], [[Driver-Framework]], [[Bus-Drivers]] |
@@ -545,7 +572,7 @@
 | Debugging hardware resource conflicts | [[Resource-Management]], [[PCI-Capability-Structure]], [[Bus-Drivers]], [[Interrupt-Handling]] |
 | GUI development | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]], [[DesktopFrame]] |
 | Debugging window overlap or painting corruption | [[JNode-Graphics2D]], [[AWT-Peer-Implementation]], [[GUI-AWT]], [[Video-Driver-Architecture]] |
-| Debugging window activation or taskbar stacking | [[AWT-Peer-Implementation]], [[DesktopFrame]], [[GUI-AWT]] |
+| Debugging window activation or taskbar stacking | [[AWT-Peer-Implementation]], [[DesktopFrame]], [[GUI-AWT]] — the 2026-09-26 stacking fix was reverted on 2026-10-01, so the symptom is pre-existing |
 | Debugging mouse cursor artifacts or framebuffer corruption | [[Video-Driver-Architecture]], [[GUI-AWT]] |
 | Writing headless-safe GUI tests | [[Testing]], [[GUI-AWT]] |
 | Window management | [[DesktopFrame]], [[AWT-Peer-Implementation]], [[GUI-AWT]] |
@@ -607,6 +634,8 @@
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |
 | Working with CI/CD workflows | [[GitHub-Actions-Workflows]], [[Build-System]], [[Testing]] |
 | Working with the agent issue pipeline or triage | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Changing the auto-merge diff limits | [[Agent-Issue-Pipeline]] — `isDiffSafe`, `TEST_PATH_RE`, plus the matching `.github/AGENTS.md` sentence and `ticket-runner.test.js` boundaries |
+| Changing review finding severity rules | [[Agent-Issue-Pipeline]] — resolver skill marker table + `.github/AGENTS.md` REVIEW phase |
 | Debugging a stalled or wrongly-closed issue | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Understanding or changing the merge-safety gate | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Writing automated scripts for JNode | [[Shell-Commands]] |

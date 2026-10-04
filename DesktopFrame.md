@@ -17,11 +17,14 @@ This dual-layer approach allows JNode to simulate a complete windowing system us
 |-------|----------|---------|
 | `DesktopFrame` | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java` | Root JFrame containing the JDesktopPane; implements JNodeAwtContext |
 | `DesktopFramePeer` | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFramePeer.java` | AWT peer for DesktopFrame |
-| `Desktop` | `gui/src/desktop/org/jnode/desktop/Desktop.java` | Runnable that initializes the control bar and integrates with the AWT context |
-| `ControlBar` | `gui/src/desktop/org/jnode/desktop/ControlBar.java` | Bottom panel containing ApplicationBar and WindowBar |
-| `ApplicationBar` | `gui/src/desktop/org/jnode/desktop/ApplicationBar.java` | Application launcher with plugin extension point |
-| `WindowBar` | `gui/src/desktop/org/jnode/desktop/WindowBar.java` | Window list showing active internal frames |
+| `Desktop` | `gui/src/desktop/org/jnode/desktop/classic/Desktop.java` | Runnable that initializes the control bar and integrates with the AWT context |
+| `ControlBar` | `gui/src/desktop/org/jnode/desktop/classic/ControlBar.java` | Bottom panel containing ApplicationBar and WindowBar |
+| `ApplicationBar` | `gui/src/desktop/org/jnode/desktop/classic/ApplicationBar.java` | Application launcher with plugin extension point |
+| `WindowBar` | `gui/src/desktop/org/jnode/desktop/classic/WindowBar.java` | Button bar showing open internal frames; also owns `selectNextFrame` |
+| `TaskBar` | `gui/src/desktop/org/jnode/desktop/classic/TaskBar.java` | Container holding the `WindowBar` (and the clock) |
 | `DesktopPlugin` | `gui/src/desktop/org/jnode/desktop/DesktopPlugin.java` | Plugin descriptor for desktop subsystem |
+
+There are **two** generations of these classes: the older `org.jnode.desktop.*` (`Desktop.java`, `WindowBar.java`, `ControlBar.java`, `ApplicationBar.java`) and the live `org.jnode.desktop.classic.*` (`Desktop.java`, `WindowBar.java`, `TaskBar.java`). The descriptor `gui/descriptors/org.jnode.desktop.xml` exports both (`:38-39`) but only instantiates `org.jnode.desktop.DesktopPlugin`, and every recent change lands in the `classic` package. Always check the `classic/` path.
 
 ## Architecture
 
@@ -80,28 +83,47 @@ All AWT `Window` and `Frame` objects are rendered as `JInternalFrame` instances 
 
 1. When a new AWT `Window` is created, `SwingToolkit` creates a corresponding `SwingBaseWindow`
 2. `SwingBaseWindow` wraps a `JInternalFrame` that handles native-looking decorations
-3. The `WindowBar` tracks all open internal frames in a `JList`
+3. The `WindowBar` tracks all open internal frames as `FrameWrapper` buttons in a `HashMap`
 
 ### WindowBar Functionality
 
-The `WindowBar` provides window switching:
+The `WindowBar` provides window switching. It is a `JPanel` with a `FlowLayout(LEFT, 1, 1)` and a lowered `BevelBorder`, holding one `FrameWrapper` (`JButton`) per tracked frame in a `HashMap<JInternalFrame, FrameWrapper>` — **not** a `JList` with a selection listener:
 
 ```java
 // From WindowBar.java
 public void addFrame(final JInternalFrame frame) {
+    ...
     final FrameWrapper wrapper = new FrameWrapper(frame);
-    model.addElement(wrapper);
+    SwingUtilities.invokeLater(new Runnable() {
+        public void run() {
+            wrappers.put(frame, wrapper);
+            add(wrapper);
+            revalidate();
+            repaint();
+        }
+    });
 }
 
-// Selecting a window activates it
-private class SelectionListener implements ListSelectionListener {
-    public void valueChanged(ListSelectionEvent e) {
-        JInternalFrame frame = wrappers.get(list.getSelectedValue()).getFrame();
-        frame.toFront();
+// FrameWrapper's toggle: raise, or iconify if it is already "selected"
+public void actionPerformed(ActionEvent event) {
+    if (frame.isIcon()) {
+        frame.setIcon(false);
+        frame.setSelected(true);
+    } else if (frame.isSelected()) {          // was: ... && isTopFrame(frame), reverted 2026-10-01
+        frame.setSelected(false);
+        frame.setIcon(true);
+        selectNextFrame(frame.getDesktopPane());
+    } else {
         frame.setSelected(true);
     }
 }
 ```
+
+`addFrame` skips frames whose `ISwingPeer` AWT component is a `Frame` that is **not** undecorated, and for undecorated/other components installs a `componentHidden` listener that calls `selectNextFrame` instead of adding a button. `selectNextFrame` picks the visible, non-iconified frame with the lowest non-negative `getComponentZOrder` — Swing's inverted z-order means lowest index is on top.
+
+`FrameWrapper` also registers an `InternalFrameListener` that paints the button white on `internalFrameActivated`, light gray on `internalFrameDeactivated`, and removes the wrapper on `internalFrameClosing`.
+
+Since `isSelected()` can be true for several windows at once and there is no z-order gate (see [[AWT-Peer-Implementation]] for the reverted `isTopFrame`), clicking the button of a background-but-selected window iconifies it rather than raising it.
 
 ## Application Launching
 
