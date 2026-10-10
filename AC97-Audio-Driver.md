@@ -128,6 +128,9 @@ When `CIV` catches up with `LVI` the engine halts itself (`SR_DCH`); the next `L
 - **Always allocate all 32 BDL entries.** A shorter list is prefetched past its end (CIV/PIV
   are 5-bit and walk modulo 32), which silently plays JNode heap memory as PCM. The 32 x 1024
   frame default ring is 128 KB of DMA memory and ~341 ms of audio.
+- **Prebuffer before starting the engine.** Starting the DMA on the first filled descriptor
+  turns JVM warm-up time into an audible silent gap at the start of every first stream after
+  boot; queue a few descriptors first.
 - **Do not rewrite `CR_RPBM` while the engine is running.** It restarts the descriptor walk
   from the prefetched index; advance `LVI` instead and only re-write the control register when
   `SR_DCH` says the engine halted.
@@ -180,6 +183,13 @@ Validated 2026-10-10 on QEMU 10.2.1 (`-accel tcg`, `-device AC97,audiodev=snd0`,
    the descriptor walk from the prefetched index, so this discarded buffered position every
    ~21 ms and caused drops/repeats. The control register is now written only when the engine
    is stopped: at stream start, and after `SR_DCH` shows it halted itself.
+4. **The engine was started on the first filled descriptor.** On a cold JVM (class loading,
+   JIT warm up) the producer needs tens of milliseconds to generate the *next* chunk, and the
+   controller turns that into a silent gap at the start of the first tone of every boot. Fixed
+   with prebuffering: the control register is only written once `PREBUFFER_DESCRIPTORS` (4,
+   about 85 ms of audio) are queued, or when the stream has no data left to queue. Every real
+   audio driver prebuffers for exactly this reason; the symptom only appears on the first
+   stream after boot because the JVM is warm by then.
 
 **Observations that are hardware/emulator behaviour, not driver bugs:**
 
@@ -194,6 +204,14 @@ Validated 2026-10-10 on QEMU 10.2.1 (`-accel tcg`, `-device AC97,audiodev=snd0`,
 - After the fixes, a 7-note arpeggio (`ac97play 523 220` ... `ac97play 1046 500` ...) captures
   as 7 clean bursts, each ~2% sharp as above, with both channels identical and no garbage at
   any ring wrap - the melody outlives the 341 ms ring three times over.
+- The first activation of the PCM out voice warps the first milliseconds of a stream (the codec
+  backend warms up its rate converter), which is audible as a chirp on the opening note.
+  `playTone` therefore prepends 30 ms of digital silence and uses a 15 ms attack / 20 ms release
+  envelope; with the prebuffering above, the captured first note is 30 ms of silence, then a
+  clean linear ramp, then a steady square - no warp, no gap.
+- QEMU's `wav` backend records at 44100 Hz and resamples the 48 kHz AC'97 voice, so square edges
+  show one interpolated sample at each transition (a single 91 or -3437 next to 4471). That is
+  the capture path, not the DMA data.
 
 ## Related Pages
 
