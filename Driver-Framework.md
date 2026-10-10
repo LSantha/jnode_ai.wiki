@@ -77,6 +77,8 @@ The driver framework contains standard APIs for various hardware types:
 | `org.jnode.driver.input` | Keyboards, mice, pointer devices — see [[Input-Drivers]] |
 | `org.jnode.driver.serial` | Serial ports (COM1, etc.) |
 | `org.jnode.driver.video` | Video cards and framebuffers |
+| `org.jnode.driver.sound` | *Found in `gui/src/driver/`* - PC speaker and Intel AC'97 audio drivers — see [[AC97-Audio-Driver]] |
+
 | `org.jnode.driver.block` | *Found in `fs/src/driver/`* - Block devices (HDDs) |
 | `org.jnode.driver.net` | *Found in `net/src/driver/`* - Network interfaces |
 
@@ -110,4 +112,5 @@ IOResource io = rm.claimIOResource(owner, startPort, length);
 * [[DMA]] — x86 ISA DMA controller abstraction for hardware-initiated transfers
 * [[Code-Conventions]] — Conventions for managing resources (always `try...finally`).
 * [[DriverPermission]] — Security permission class for driver resource access.
+* [[AC97-Audio-Driver]] - Intel AC'97 audio driver (NAM/NABM registers, Buffer Descriptor List DMA, PCM output)
 * [[DeviceException-DriverException]] — Exception hierarchy for device and driver errors (DeviceException, DriverException, and subclasses)

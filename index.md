@@ -6,6 +6,7 @@
 
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
+| [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver: PCI/NAM/NABM setup, Buffer Descriptor List DMA memory, PCM playback pipeline, `ac97play` | `gui/src/driver/org/jnode/driver/sound/ac97/`, `gui/descriptors/org.jnode.driver.sound.ac97*.xml` |
 | [[Agent-Issue-Pipeline]] | Agent issue automation: receptionist triage, per-ticket DEV/REVIEW loop, merge-safety gate with test-only diff allowance, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
@@ -145,6 +146,15 @@
 
 | Concept | Defined In | Related |
 |---------|-----------|---------|
+| **AC'97** | [[AC97-Audio-Driver]] | [[Driver-Framework]], [[Bus-Drivers]], [[Resource-Management]] |
+| AC'97 audio | [[AC97-Audio-Driver]] | [[Driver-Framework]], [[Bus-Drivers]], [[Resource-Management]] |
+| NAM (Native Audio Mixer) | [[AC97-Audio-Driver]] | [[Bus-Drivers]], [[Resource-Management]] |
+| NABM (Native Audio Bus Master) | [[AC97-Audio-Driver]] | [[Bus-Drivers]], [[DMA]] |
+| BDL (Buffer Descriptor List) | [[AC97-Audio-Driver]] | [[DMA]], [[Memory-Management]] |
+| BD_IOC / BD_BUP | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| VRA (Variable Rate Audio) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| GLOB_CNT / GLOB_STA | [[AC97-Audio-Driver]] | [[Bus-Drivers]] |
+| PCM out engine (PCM_OUT_*) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]], [[DMA]] |
 | Address (unboxed) | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]] |
 | **ARP** | [[ARP]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | ARP cache | [[ARP]] | [[Network-Stack]] |
@@ -472,6 +482,7 @@
 | `fs/src/fs/org/jnode/fs/ntfs/` | [[NTFS-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
 | `fs/src/fs/org/jnode/fs/FileSystemType.java` | [[FileSystemType]], [[VFS-Layer]] |
+| `gui/src/driver/org/jnode/driver/sound/` | [[AC97-Audio-Driver]], [[Driver-Framework]] |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `gui/src/awt/org/jnode/awt/font/` | [[Font-Rendering]], [[GUI-AWT]] |
 | `gui/src/font/` | [[Font-Rendering]] |
@@ -519,6 +530,9 @@
 | Working with file handles | [[FileHandle-Implementation]], [[VFS-Layer]], [[Filesystem-Layer]] |
 | Optimizing filesystem performance | [[FSEntry-Cache]], [[FSEntry-Table]], [[VFS-Layer]], [[Filesystem-Layer]], [[Block-Device-Layer]] |
 | Adding a block device driver | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]], [[Driver-Framework]], [[Resource-Management]], [[Plugin-System]] |
+| Writing or debugging an audio (AC'97) driver | [[AC97-Audio-Driver]], [[Driver-Framework]], [[Resource-Management]], [[DMA]], [[Bus-Drivers]] |
+| Playing sound / no sound output from the AC'97 codec | [[AC97-Audio-Driver]], [[Driver-Framework]] |
+| Audio output stuck or stalled, codec silent, IRQ not firing | [[AC97-Audio-Driver]], [[Interrupt-Handling]] |
 | Understanding block alignment | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]] |
 | Disk management and partitioning | [[Partition-Tables]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
 | Boot issues related to partitions | [[Partition-Tables]], [[Boot-Sequence]], [[Block-Device-Layer]], [[Boot-Log]] |
