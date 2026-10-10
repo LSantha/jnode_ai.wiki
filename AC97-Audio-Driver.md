@@ -125,6 +125,12 @@ When `CIV` catches up with `LVI` the engine halts itself (`SR_DCH`); the next `L
 - **The DMA engine stops when it runs out of descriptors.** `SR_DCH` is set. Advancing `LVI` or re-writing `CR_RPBM` resumes it; the driver does the latter after every refill so it works on both real hardware and emulators.
 - **Never modify a descriptor the controller may have prefetched.** Only the slot at `(lastValidIndex + 1) % n` is safe to write; the engine prefetches up to `LVI` (`PIV`).
 - **Writing NAM register 0x00 resets every mixer register** (on real hardware *and* on QEMU, which implements `mixer_reset`). Program volumes, power and VRA afterwards, not before.
+- **Always allocate all 32 BDL entries.** A shorter list is prefetched past its end (CIV/PIV
+  are 5-bit and walk modulo 32), which silently plays JNode heap memory as PCM. The 32 x 1024
+  frame default ring is 128 KB of DMA memory and ~341 ms of audio.
+- **Do not rewrite `CR_RPBM` while the engine is running.** It restarts the descriptor walk
+  from the prefetched index; advance `LVI` instead and only re-write the control register when
+  `SR_DCH` says the engine halted.
 - **`ACC_SEMA` (NABM + 0x34) is not used** by this driver; the ICH mixer registers are plain I/O port accesses and the semaphore is only needed for read-modify-write sequences on some chipsets.
 - **The IRQ handler runs on a dedicated high-priority thread**, not on an interrupt stack, but it should still stay short: read status, acknowledge, update `currentIndex`, `notifyAll`.
 - **Cold reset on QEMU is a no-op** (the emulator ignores `GLOB_CNT` reset writes, `/* TODO: Handle WR or CR */`), but `GLOB_STA` already reports the primary codec ready, so the driver's wait succeeds immediately. Real ICH hardware needs the full sequence.
@@ -155,11 +161,25 @@ Validated 2026-10-10 on QEMU 10.2.1 (`-accel tcg`, `-device AC97,audiodev=snd0`,
 | `plugin --unload org.jnode.driver.sound.ac97` | clean stop, resources released, no errors |
 | Boot log after all commands | zero driver exceptions |
 
-**Bug found by this run:** `BufferDescriptorList.setDescriptor` originally validated the
-buffer address with `(address & BD_LENGTH_MASK) != address`, which is a "below 64 KB" test, not
-a "below 4 GB" test. It threw `IllegalStateException` on the first ring wrap (buffer at
-`0x00010080`) *after* one full ring had played. Now a real check on `Address.toLong()`, plus
-the same check for the BDL itself in the constructor.
+**Bugs found by these runs:**
+
+1. `BufferDescriptorList.setDescriptor` originally validated the buffer address with
+   `(address & BD_LENGTH_MASK) != address`, which is a "below 64 KB" test, not a "below 4 GB"
+   test. It threw `IllegalStateException` on the first ring wrap (buffer at `0x00010080`)
+   *after* one full ring had played. Now a real check on `Address.toLong()`, plus the same
+   check for the BDL itself in the constructor.
+2. **The BDL was allocated with only 16 entries.** The CIV and PIV index registers are 5 bit
+   wide, and the controller walks them modulo 32 regardless of the last valid index, so the
+   prefetch ran past the end of a 16-descriptor list into the first sample buffer. Sample PCM
+   data reinterpreted as a descriptor yields a pointer into the JNode heap (1-2 MB), which is
+   then played as audio: sustained garbage with peaks around 24000 where the tone itself peaks
+   at ~4500. Notes shorter than the ring (16 x 1024 frames = 341 ms) played clean, which is
+   what hid it at first. Fixed by always allocating the full `BDL_MAX_ENTRIES` (32) - exactly
+   what Linux does (`lvi = ICH_REG_LVI_MASK`). Cost: 128 KB of DMA memory instead of 64 KB.
+3. `ensureRunning()` re-wrote `CR_RPBM` after every ring refill. Writing the run bit restarts
+   the descriptor walk from the prefetched index, so this discarded buffered position every
+   ~21 ms and caused drops/repeats. The control register is now written only when the engine
+   is stopped: at stream start, and after `SR_DCH` shows it halted itself.
 
 **Observations that are hardware/emulator behaviour, not driver bugs:**
 
@@ -169,6 +189,11 @@ the same check for the BDL itself in the constructor.
   policy and repeats the last sample: capture continues for a couple of seconds past the tone.
 - QEMU logs `audio: Could not create a backend for voice 'ac97.pi'/'ac97.mc'` with the `wav`
   backend - it only supports playback; this driver only uses the PCM out engine.
+- `AC97Utils.playTone` rounds the half period with `rate / (2 * f)`, so a requested 523 Hz
+  comes out as 533 Hz (~2% sharp). Pitch-accurate rounding needs `(rate + f) / (2 * f)`.
+- After the fixes, a 7-note arpeggio (`ac97play 523 220` ... `ac97play 1046 500` ...) captures
+  as 7 clean bursts, each ~2% sharp as above, with both channels identical and no garbage at
+  any ring wrap - the melody outlives the 341 ms ring three times over.
 
 ## Related Pages
 
