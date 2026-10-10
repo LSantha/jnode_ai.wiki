@@ -131,6 +131,45 @@ When `CIV` catches up with `LVI` the engine halts itself (`SR_DCH`); the next `L
 - **The dormant `sound/` subproject is not part of the build.** `jnode.antall` in `all/lib/jnode.xml` only builds core/shell/net/fs/builder/gui/textui/distr/cli, and nothing defines `${jnode-sound.jar}`. AC'97 therefore lives in the `gui` project next to the existing speaker drivers; wiring the `sound/` skeleton requires adding it to the macrodef and defining its jar property.
 - **`AC97Core` claims and releases in strict order** (IRQ, NAM, NABM, BDL memory) and releases in reverse on any constructor failure, mirroring `DefaultFDC`'s documented claim order discipline.
 
+
+## Validation
+
+Validated 2026-10-10 on QEMU 10.2.1 (`-accel tcg`, `-device AC97,audiodev=snd0`,
+`-audiodev wav,id=snd0,path=...`), ISO from `sh build.sh cd-x86-lite`:
+
+```
+00:00:54,093 INFO  [AC97Core]: AC'97 at 0,4,0 NAM=0x0000C000 NABM=0x0000C400
+                            IRQ=11 BufferDescriptorList addr=0x00004000 entries=16 framesPerBuffer=1024
+00:00:54,198 INFO  [AC97Core]: AC'97 codec 8384:7600 VRA=true
+```
+
+| Check | Result |
+|---|---|
+| Build `sh build.sh cd-x86-lite` | OK, both plugins packaged into `all/build/plugins/` |
+| `plugin org.jnode.driver.sound.ac97` | `state active` |
+| `device` | `pci(0,4,0) started driver:org.jnode.driver.sound.ac97.AC97Driver` |
+| BDL address | `0x00004000` - low DMA memory, as designed |
+| `ac97play 440 500` | 696 KB of PCM captured on the `wav` backend |
+| Tone analysis | square wave on **both** L and R, 444.4 Hz as programmed (half period 54 samples; measured 49.5 samples on the 44100 Hz `wav` stream - QEMU resamples the 48 kHz voice to the backend rate) |
+| `ac97play 880 300` | OK, second tone captured after the first |
+| `plugin --unload org.jnode.driver.sound.ac97` | clean stop, resources released, no errors |
+| Boot log after all commands | zero driver exceptions |
+
+**Bug found by this run:** `BufferDescriptorList.setDescriptor` originally validated the
+buffer address with `(address & BD_LENGTH_MASK) != address`, which is a "below 64 KB" test, not
+a "below 4 GB" test. It threw `IllegalStateException` on the first ring wrap (buffer at
+`0x00010080`) *after* one full ring had played. Now a real check on `Address.toLong()`, plus
+the same check for the BDL itself in the constructor.
+
+**Observations that are hardware/emulator behaviour, not driver bugs:**
+
+- QEMU's `wav` backend records at 44100 Hz and resamples the 48 kHz AC'97 voice; a written
+  frequency appears in the file multiplied by 44100/48000.
+- After the ring drains, the engine halts with `RPBM` still set, so QEMU emulates the `BD_BUP`
+  policy and repeats the last sample: capture continues for a couple of seconds past the tone.
+- QEMU logs `audio: Could not create a backend for voice 'ac97.pi'/'ac97.mc'` with the `wav`
+  backend - it only supports playback; this driver only uses the PCM out engine.
+
 ## Related Pages
 
 - [[Driver-Framework]] — hub for the driver/device/API model this driver plugs into
