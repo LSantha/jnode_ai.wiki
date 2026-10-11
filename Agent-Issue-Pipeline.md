@@ -61,7 +61,7 @@ Added 2026-10-03 (`a373767`) so the agent can use `/tmp` for scratch files witho
 }
 ```
 
-The pattern matters: it is `"/tmp/*"`, so only paths **under** `/tmp` are allowed. `/tmp` itself and `/etc` are still gated. This is what makes the `filesystem-debug` and `jnode-interact` skills able to stage repro scripts and serial logs.
+The pattern matters: it is `"/tmp/*"`, so only paths **under** `/tmp` are allowed. `/tmp` itself and `/etc` are still gated. This is what makes the `filesystem-debug` and `jnode-qemu` skills able to stage repro scripts and serial logs.
 
 ## Labels
 

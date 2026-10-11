@@ -76,7 +76,7 @@
 | [[JNAsm-Dual-Assembler]] | Dual assembler: text listing + binary output via proxy factory, NASM compatibility | `builder/src/builder/org/jnode/jnasm/util/X86DualAssemblerFactory.java` |
 | [[JNAsm-Instruction-Encoding]] | Instruction encoding: emit methods, addressing modes, ModRM, operand size | `builder/src/builder/org/jnode/jnasm/assembler/x86/`, `core/src/core/org/jnode/assembler/x86/` |
 | [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), double buffering, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
-| [[JNode-Serial-Skill]] | OpenCode skill for persistent single-client serial console interaction with VirtualBox JNode VMs | `.opencode/skills/jnode-serial/` |
+| [[JNode-Serial-Skill]] | OpenCode skill for the JNode serial transport: agent console, boot log, KDB over serial for QEMU/VirtualBox, instance-namespaced paths, persistent mux | `.opencode/skills/jnode-serial/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
 | [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |
 | [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine, compilation recovery | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
