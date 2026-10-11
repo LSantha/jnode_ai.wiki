@@ -31,8 +31,8 @@ The codebase contains ~3,300 Java files and 24 assembly files, organized into su
 | **CLI** | `cli/` | Additional command-line commands |
 | **Builder** | `builder/` | Build tools: JNasm assembler, BootImageBuilder |
 | **Textui** | `textui/` | Text-based AWT interface |
-| **Sound** | `sound/` | Sound support (future work) |
-| **Distr** | `distr/` | Distribution tools and apps |
+| **Sound** | `sound/` | Audio drivers: the Intel AC'97 DMA driver and its shell commands |
+| **Distr** | `distr/` | Distribution tools and apps (including the `nanocode` agentic CLI) |
 | **All** | `all/` | Master build: configuration, plugin lists, build.xml |
 
 ## Wiki Sections

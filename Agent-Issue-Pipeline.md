@@ -12,11 +12,13 @@ issue opened
   -> triage.yml        Triage runs, read-only checkout, posts report   ["/oc triage" comment]
   -> ticket-runner.js  auto-starts DEV                                 [Triage workflow_run]
   -> opencode.yml      agent works the ticket, opens a PR              ["/oc Please proceed…"]
-  -> ticket-runner.js  DEV -> REVIEW, posts "/oc review" on the PR    [opencode workflow_run]
+  -> ant.yml Java CI   the four jobs must all be green before review
+  -> ticket-runner.js  DEV -> REVIEW, posts "/oc review" on the PR    [opencode workflow_run + green CI]
   -> agent review      "Verdict: approve" | "Verdict: request-changes"
        request-changes -> FEEDBACK -> "/oc fix Address review feedback." -> REVIEW
        approve + !auto-merge-eligible -> HUMAN_REVIEW (native GitHub PR Review UI)
        approve + eligible + safe diff + green CI -> MERGE -> DONE + close
+       red CI -> stay REVIEW; forbidden path or over-budget -> HUMAN_REVIEW
   -> ant.yml Java CI   green re-reviews a deferred PR; red posts CI-heal
   -> wiki-update.yml   weekly documentation pass
 ```
@@ -34,10 +36,11 @@ issue opened
 | `.github/workflows/opencode.yml` | The build agent itself: ISO build + QEMU, then the OpenCode agent. |
 | `.github/scripts/ticket-runner.js` | Per-ticket state machine (DEV/REVIEW/FEEDBACK/HUMAN_REVIEW/MERGE/DONE/FAILED). |
 | `.github/scripts/orchestrator.js` | Batch state machine over a master issue's `queue`/`current_task`. |
-| `.github/scripts/orchestrator-helpers.js` | Shared REST helpers: trigger, verdict parsing, merge-safety gate, `mergePR`. |
+| `.github/scripts/orchestrator-helpers.js` | Shared REST helpers: trigger, verdict parsing, merge-safety gate, `isCIGreen`, `MAX_HISTORY_ENTRIES`, `mergePR`. |
+| `.github/scripts/report-signals.js` | The five shared report predicates (`isRefusalComment`, `isNeedsInfoComment`, `isTriageComment`, `isTriageClearComment`, `isTriggerComment`) imported by both runners. |
 | `.github/scripts/opencode-post-step.js` | Turns the agent's report into an `agent/*` label and (sometimes) a close. |
 | `.github/scripts/sync-labels.js` | Label bootstrap CLI; owns the `PRESERVE` set. |
-| `.github/scripts/tests/*.test.js` | 105 `node:test` unit tests for the three state machines. |
+| `.github/scripts/tests/*.test.js` | 130 `node:test` unit tests for the three state machines (`orchestrator` 29, `ticket-runner` 79, `opencode-post-step` 22). |
 | `.github/AGENTS.md` | 274-line spec of the pipeline: triggers, labels, decision tree, state format. |
 | `opencode.json` | Repo-level OpenCode config; grants the agent `allow` on `/tmp/*` external-directory access. |
 | `.opencode/skills/jnode-triage-issue/SKILL.md` | v0.2.0 triage behaviour contract. |
@@ -120,9 +123,11 @@ Hidden comment `<!-- TICKET_RUNNER_STATE: {...} -->` matched by `STATE_RE`. `ini
 
 ```json
 { "phase": "DEV", "pr": null, "turn": 0, "max_turns": 3, "retries": 0,
-  "review_in_progress": false,
+  "review_in_progress": false, "review_pending_ci": false,
   "started": "2026-09-06T22:00:00.000Z", "history": [] }
 ```
+
+`history` is capped to the most recent `MAX_HISTORY_ENTRIES` (200) entries when persisted — diagnostic only, nothing reads it, and the issue body has a 65536-character limit.
 
 A rendered status block precedes it (`renderStatusSection` `:59`, CRLF-tolerant matcher `STATUS_SECTION_RE` `:83`) with rows `Phase`, `Turn`, `Retries`, `PR`, **`Review in progress`**, `Started`. Phase emoji: DEV `🔨`, REVIEW `🔍`, FEEDBACK `🔧`, HUMAN_REVIEW `👤`, MERGE `🚀`, DONE `✅`, FAILED `❌`, fallback `⏳`.
 
@@ -152,9 +157,9 @@ Fails, in order, on: fetch error, `pull_request`, `no-auto`, `kind/orchestrator`
 
 `triageStatus` (`:306`) returns `{present, clear, count, requested}` from the comment history:
 - `requested` — any comment matching `/(^|\s)\/oc\s+triage(?:\s|$)/i`.
-- comments matching `/(^|\s)\/(oc|run|orchestrate)(\s|$)/` are skipped so the slash command itself is never mistaken for a report.
-- `count` — comments matching `/## .*Triage/i`.
-- `clear` — evaluated on the **last** triage comment only: `!VAGUE_RE.test(b) && !REFUSAL_RE.test(b)`, where `VAGUE_RE = /needs more info from reporter|needs the following|suggested next:\s*needs-info/i` and `REFUSAL_RE = /refusal|out of scope/i`.
+- comments matching `isTriggerComment` are skipped so the slash command itself is never mistaken for a report.
+- `count` — comments matching `isTriageComment` (`/## .*Triage/i`).
+- `clear` — evaluated on the **last** triage comment only: `!isNeedsInfoComment(b) && !isRefusalComment(b)`, both imported from `report-signals.js`.
 
 `handleIssuesLabeled` (`:341`) reacts to a newly added actionable kind label:
 - triage requested but no report yet → wait, do not double-request.
@@ -169,7 +174,7 @@ Fails, in order, on: fetch error, `pull_request`, `no-auto`, `kind/orchestrator`
 This is the most important ordering rule in the whole pipeline:
 
 1. `findPRForIssueWithComment(issueNumber)` (`:607`) — first `h.findPRForIssue(n)` (open PRs whose head ref is `opencode/issue<n>-*` or whose body matches `Closes|Fixes|Resolves #n`); fall back to scanning comments newest-first for `/\b(?:Created|Opened) PR #(\d+)\b/i` to survive API index lag.
-2. **If a PR exists: unconditionally** set `pr`, `phase = "REVIEW"`, `retries = 0`, `review_in_progress = true`, then `h.triggerTask(prNumber, h.getReviewPrompt())`. This happens *before* the `phaseFailed` check and *before* any label inspection.
+2. **If a PR exists: unconditionally** set `pr`, `phase = "REVIEW"`, `retries = 0`, then **check `isCIGreen`**: green → `requestReview(state, prNumber)` then persist; red → `parkForCI(...)` and post nothing. This happens *before* the `phaseFailed` check and *before* any label inspection.
 3. Only when no PR exists does `phaseFailed → retryOrFail`, then `SHORT_CIRCUIT_LABELS → DONE`, then the `agent/done` branch (`kind/feature`/`kind/bug` with no PR → retry), then fallback `retryOrFail`.
 
 A PR is the authoritative completion signal. A stale `agent/needs-info` or `agent/skip` cannot short-circuit a ticket whose agent already opened a PR, and even a failed run advances if a PR exists. `orchestrator.js:488-521` mirrors this for `case 'DEV'`.
@@ -178,10 +183,12 @@ A PR is the authoritative completion signal. A stale `agent/needs-info` or `agen
 
 Two layers:
 
-1. `handleJavaCICompletion` (`:415`) only acts on `conclusion === 'success'`, and requires `st.phase === "REVIEW"` **and** `!st.review_in_progress`. On eligibility it sets the flag, records `{event: "ci_green_rereview"}`, persists, then triggers the review. The orchestrator mirror is `orchestrator.js:202`.
-2. The flag is cleared only in `handleReviewCompletion` (`:679`), as its first statement — so it stays set for the whole duration of an opencode review run.
+1. `handleJavaCICompletion` (`:415`) only acts on `conclusion === 'success'`, and requires `st.phase === "REVIEW"` **and** `!st.review_in_progress`. On eligibility it calls `requestReview` (post, then set both flags) and persists. The orchestrator mirror is `orchestrator.js:202`.
+2. `review_in_progress` is cleared only in `handleReviewCompletion` (`:679`), as its first statement — so it stays set for the whole duration of an opencode review run.
 
-The flag is set on every `/oc review` schedule: `handleDevCompletion:633`, `handleFeedbackCompletion:790`, the CI-green path `:438`, and the manual orchestrator retrigger `orchestrator.js:415-417`.
+`review_pending_ci` is the companion: set when a review is parked on red CI **with no prompt posted**, cleared by `requestReview`. It stops the Java-CI success wakeup from firing on a ticket that is already mid-review, and stops `phaseMessage()` from re-prompting one that is merely waiting.
+
+The flag is set on every `/oc review` schedule: `handleDevCompletion`, `handleFeedbackCompletion`, the CI-green wakeup, `recoverLostState`, and the manual orchestrator retrigger.
 
 ### Finding Severity and the Untracked-🟡 Rule
 
@@ -201,16 +208,14 @@ The motivation is visible in the same week's commits: two latent `NumberUtils` p
 
 ### REVIEW, FEEDBACK, Merge (`handleReviewCompletion` `:678`, `handleFeedbackCompletion` `:767`)
 
-### REVIEW, FEEDBACK, Merge (`handleReviewCompletion` `:678`, `handleFeedbackCompletion` `:767`)
-
 - `review_in_progress = false`; `phaseFailed → retryOrFail`.
 - PR labels in `SHORT_CIRCUIT_LABELS` → `DONE` with `review_short_circuit` / `feedback_short_circuit`.
 - `h.getAgentReviewVerdict(pr)` returns `'approve'`, `'request-changes'` or `null`.
   - **approve** + `!isAutoMergeEligible` → `HUMAN_REVIEW`, `retries = 0`, PR comment "Awaiting human approval via native GitHub PR Review UI."
   - **approve** + eligible + `isDiffSafe` + `isCIGreen` → `MERGE`, `h.mergePR(pr)`, then `DONE` + `merged` + `closeIssueWithLabel`. On throw: `merge_failed` + a ⚠️ PR comment.
-  - **approve** + eligible but diff unsafe or CI not green → stay in `REVIEW` with `merge_deferred`; CI completion will retry.
+  - **approve** + eligible but the gate refuses → follow the merge-gate ordering above (`ci_not_green` stays in `REVIEW`; forbidden path or over-budget routes to `HUMAN_REVIEW`).
   - **request-changes** → `turn += 1`; over `max_turns` → `FAILED` + `max_turns_exceeded` + `agent/failed`; else `FEEDBACK`, `retries = 0`, trigger `/oc fix Address review feedback.`
-  - **null** → `retryOrFail` ("no verdict found for PR #N. Retrying review.").
+  - **null** → if `review_pending_ci && !isCIGreen(state.pr)`, do nothing at all (a verdict-less completion while parked must not consume a retry); otherwise `retryOrFail` ("no verdict found for PR #N. Retrying review.").
 
 ### Turn and Retry Budgets
 
@@ -225,7 +230,7 @@ The motivation is visible in the same week's commits: two latent `NumberUtils` p
 
 Skips bot reviewers and non-collaborator associations. Resolves the owning issue via `findIssueByPR` (`:870`, head ref `^opencode/issue(\d+)-` or a closing keyword, then a scan of recently-updated open issues for `st.pr === prNumber`). Requires `state.phase === "HUMAN_REVIEW"`.
 
-- `approved` → `MERGE` → `mergePR` → `DONE` → close.
+- `approved` → re-check `isCIGreen(pr)`. Green → `MERGE` → `mergePR` → `DONE` → close. Red → back to `REVIEW`, `review_in_progress = false`, `review_pending_ci = true`, `retries = 0`, history `human_approved_ci_red`, and the comment "Human approval recorded, but Java CI is not green yet. Not merging. Will re-check and merge when CI completes."
 - `changes_requested` → `turn += 1`; over limit → `FAILED`; else `FEEDBACK` with `/oc fix Address human review feedback.`
 
 ## Post-Step (`opencode-post-step.js`)
@@ -236,12 +241,12 @@ Runs in both `opencode.yml` and `triage.yml`, `if: success() || failure() || can
 
 | Function | Test | Meaning |
 |----------|------|---------|
-| `isRefusalComment` | `/^\s*##\s*(?:🤖\s*)?Refusal\b/im` | out-of-scope refusal **heading** |
+| `isRefusalComment` | `/^\s*##\s*(?:🤖\s*)?Refusal\b/im` | out-of-scope refusal **heading** — shared with `ticket-runner.js` via `report-signals.js` |
 | `isNeedsInfoComment` | content match on the three needs-info literals | "needs more info from reporter" / "needs the following" / "Suggested next: needs-info" |
 | `isTriageComment` | `/## .*Triage/i` | any `## … Triage` heading |
 | `isTriageClearComment` | triage ∧ ¬needs-info ∧ ¬refusal | actionable triage |
 | `isTriggerComment` | `/(^\|\s)\/(oc\|run\|orchestrate)(\s\|$)/` | a slash command, never a report |
-| `isDuplicateSignal` | `/duplicate-of-#\d+/i` | `Suggested next: duplicate-of-#M` |
+| `isDuplicateSignal` | `/duplicate-of-#\d+/i` | `Suggested next: duplicate-of-#M` (private to the post-step) |
 | `isPRCreationComment` | `/\b(?:Created\|Opened) PR #\d+\b/i` | PR work product |
 | `isInvestigationReport` | `/## .*Investigation Report/i` | investigation work product |
 
@@ -283,48 +288,128 @@ Auto-merge requires **all** of:
 | Gate | Rule |
 |------|------|
 | `isAutoMergeEligible(issue, pr)` | explicit `auto-merge` on the issue or PR, **or** implicit `kind/chore`/`kind/wiki`/`kind/test` |
-| `isDiffSafe(pr)` | ≤ 5 files, no path matching `/(^\|\/)(core\/src\/native\/x86\/\|jnode\.properties$\|all\/build\.xml$\|all\/conf\/)/`, and ≤ **600** added lines when *every* changed path matches `/(^\|\/)(src\/test\/\|tests\/)/`, otherwise ≤ **100**; also false if the file list is empty or hits the 100-file pagination cap |
-| `isCIGreen(pr)` | `checks.listForRef` on the head SHA: at least one success, none in `failure`/`cancelled`/`timed_out`/`action_required` |
-
-### Test-Only Diff Allowance
+| `isDiffSafe(pr)` | no path matching `FORBIDDEN_DIFF_RE`; **per-category** budgets — ≤ **100** added lines / ≤ **5** files for production, ≤ **2000** added lines / ≤ **20** files for test paths; false if the file list is not an array or hits the 100-file pagination cap |
+| `touchesForbiddenPath(pr)` | any path matching `FORBIDDEN_DIFF_RE` — a hard wall no approval can pass |
+| `isCIGreen(pr)` | all **four** ant.yml job ids (`build`, `test`, `boot32`, `boot64`) present in `checks.listForRef`, all `status === "completed"`, none in `failure`/`cancelled`/`timed_out`/`action_required` |
 
 ```js
 var FORBIDDEN_DIFF_RE = /(^|\/)(core\/src\/native\/x86\/|jnode\.properties$|all\/build\.xml$|all\/conf\/)/;
-var TEST_PATH_RE     = /(^|\/)(src\/test\/|tests\/)/;                  // orchestrator-helpers.js:94
+var TEST_PATH_RE     = /(^|\/)(src\/test\/|tests\/)/;
+
+var MAX_PROD_ADDITIONS = 100;   var MAX_TEST_ADDITIONS = 2000;
+var MAX_PROD_FILES     =   5;   var MAX_TEST_FILES     =   20;
+var MAX_HISTORY_ENTRIES = 200;
 
 // ...
-var additions = 0;
-var testOnly = true;
+var prodAdditions = 0, testAdditions = 0, prodFiles = 0, testFiles = 0;
 for (var i = 0; i < list.length; i++) {
     var filename = list[i].filename || "";
-    additions += list[i].additions || 0;
-    if (FORBIDDEN_DIFF_RE.test(filename)) return false;
-    if (!TEST_PATH_RE.test(filename)) testOnly = false;
+    if (FORBIDDEN_DIFF_RE.test(filename)) return false;      // unconditional
+    var additions = list[i].additions || 0;
+    if (TEST_PATH_RE.test(filename)) { testAdditions += additions; testFiles += 1; }
+    else                              { prodAdditions += additions; prodFiles += 1; }
 }
-return additions <= (testOnly ? 600 : 100);                            // :118
+return prodAdditions <= MAX_PROD_ADDITIONS && testAdditions <= MAX_TEST_ADDITIONS
+    && prodFiles     <= MAX_PROD_FILES     && testFiles     <= MAX_TEST_FILES;
 ```
 
-The allowance is **all-or-nothing**: `testOnly` starts `true` and is cleared by the *first* non-test path, so one production file collapses the whole diff back to the 100-line cap. `TEST_PATH_RE` matches the **directory** `src/test/` or `tests/`, not the filename, so `core/src/test/NumberUtilsTest.java` qualifies and `core/src/core/NumberUtils.java` does not.
+The budgets are **independent per category**. The previous rule was all-or-nothing — `testOnly` started `true` and was cleared by the first non-test path, so a 7-line production fix bundled with its own 140-line regression test was rejected because the test counted against the 100-line *production* cap. That blocked PRs #717, #721 and #722; seven test files tripping the flat 5-file cap blocked #720. `TEST_PATH_RE` matches the **directory** `src/test/` or `tests/`, not the filename.
 
-The cap was raised three times in one day as the suite-wiring issues (#489, #695, #696, #697) landed: **100 → 300** (`950b022`, after `NumberUtilsTest`'s +244) → **400** (`718680e`) → **600** (`842b6d7`, after `WaitTest`/`ViewMethodTest`/`DoubleTest`/`ForEachTest` together added 506 lines). The file-count cap stays at 5 and the forbidden-path check stays unconditional, so ASM, `jnode.properties`, `all/build.xml` and `all/conf/` can never ride the allowance.
+The cap was raised repeatedly before the split: 100 → 300 (`950b022`) → 400 (`718680e`) → 600 (`842b6d7`), each time requiring the constant in `orchestrator-helpers.js`, the matching sentence in `.github/AGENTS.md`, and the test boundaries to be edited in lockstep. The per-category split then replaced the ladder.
 
-`.github/scripts/tests/ticket-runner.test.js` has one sub-test pinning this triple:
+`isDiffSafe` also **fails closed** on a malformed response (`if (!Array.isArray(list)) return false;`) and **accepts an empty file list** — zero changed files cannot exceed a budget, and reporting an empty diff as over-budget sent it to HUMAN_REVIEW on a lie.
+
+### Merge-Gate Ordering — CI First
+
+Both runners evaluate the gate in exactly this order:
 
 ```js
-await t.test("isDiffSafe: allows large test-only diffs but not production diffs", async (t) => {
-    const hTest = makeHelpers({ files: [{ filename: "core/src/test/NumberUtilsTest.java", additions: 601 }] });
-    assert.strictEqual(await hTest.isDiffSafe(99), false);
-    const hTestOk = makeHelpers({ files: [{ filename: "core/src/test/NumberUtilsTest.java", additions: 600 }] });
-    assert.strictEqual(await hTestOk.isDiffSafe(99), true);
-    const hMixed = makeHelpers({ files: [
-        { filename: "core/src/test/NumberUtilsTest.java", additions: 200 },
-        { filename: "core/src/core/NumberUtils.java", additions: 1 }
-    ] });
-    assert.strictEqual(await hMixed.isDiffSafe(99), false);
-});
+const diffSafe   = await h.isDiffSafe(pr);
+const ciGreen    = await h.isCIGreen(pr);
+const forbidden  = diffSafe ? false : await h.touchesForbiddenPath(pr);
+
+if (!ciGreen)      -> stay REVIEW,   merge_deferred {reason: "ci_not_green"}
+else if (forbidden)-> HUMAN_REVIEW, merge_blocked_forbidden_path   // names the wall
+else if (!diffSafe)-> HUMAN_REVIEW, merge_blocked_diff_unsafe
+else               -> MERGE
 ```
 
-Note that raising the cap requires editing three files in lockstep: the constant in `orchestrator-helpers.js`, the matching sentence in `.github/AGENTS.md`'s REVIEW phase description, and the test boundaries. Getting that wrong is what makes the raise a three-commit sequence rather than one.
+**CI is evaluated first on purpose.** The only way out of HUMAN_REVIEW is a human approval, which has no wakeup; a deferred merge on red CI has a real one. Issue #746 was parked forever on a canned "waiting for CI" message while the actual cause was the diff-size budget, and nothing could ever re-check it.
+
+### Review Only After CI Green
+
+`review_pending_ci` joins `review_in_progress` in the state block, giving three states: review requested, review parked on CI **with no prompt posted**, neither.
+
+```js
+async function requestReview(state, prNumber) {          // post FIRST, then persist
+    await h.triggerTask(prNumber, h.getReviewPrompt());
+    state.review_in_progress = true;
+    state.review_pending_ci = false;
+    state.history.push({ event: "review_requested", pr: prNumber, timestamp });
+}
+async function parkForCI(issueNumber, state, prNumber, reason) {   // persist only
+    state.review_in_progress = false;
+    state.review_pending_ci = true;
+    state.history.push({ event: "review_pending_ci", reason, timestamp });
+    await updateIssueState(issueNumber, state);
+}
+```
+
+Setting the flag only after `triggerTask` resolves is deliberate: on the DEV path the Java-CI success wakeup is the *only* one (no `/oc review` was ever posted, so no completion will arrive to clear the flags). A persisted-true flag plus a throwing post would skip every subsequent green CI.
+
+Both helpers are used at all five prompt/park sites: DEV completion, FEEDBACK completion, lost-state recovery, the Java-CI success wakeup, and the `/run` escape hatch. `phaseMessage()` lost its REVIEW branch entirely — adding one back re-opens the race.
+
+`retryOrFail` gained the red-CI park as its **first statement, above `state.retries += 1`**, because a defer that posts nothing is free regardless of caller. Without the hoist, three stray failed workflow completions against a healthy parked ticket reached `agent/failed`.
+
+Human PR approval re-checks `isCIGreen` before merging: red CI returns the ticket to `REVIEW` with `review_pending_ci = true`, `retries = 0`, and a `human_approved_ci_red` history entry rather than merging.
+
+### History Cap
+
+Both runners persist `state.history` into an issue body capped at **65536 characters**. At ~127 bytes per entry a persistently red PR reaches unwritability in ~516 stray failures. `MAX_HISTORY_ENTRIES = 200` caps the slice (`state.history.slice(-h.MAX_HISTORY_ENTRIES)`); history is diagnostic only and nothing reads it. The constant is exported both from `createHelpers()` and as `module.exports.MAX_HISTORY_ENTRIES` so `ticket-runner.js` can import it without instantiating a helper set.
+
+### Lost-State Recovery — `recoverLostState`
+
+The state block is `<!-- TICKET_RUNNER_STATE: {…JSON…} -->`, parsed by `STATE_RE`, and it lives in the **issue body** deliberately, because that body is shared with triage reports and the human-readable status table. That sharing is the vulnerability: `replaceOrAppendStatus` preserves whatever it finds, so any full-body rewrite (`gh issue edit`, a human tidying the description, another tool) silently removes it.
+
+When `handleWorkflowRun` found no state it fell through to `maybeAutoStartAfterTriage`, which refused because the post-step had already set `agent/done`. **Six tickets in one batch** sat with `agent/done`, an open PR, green CI, no review and no diagnostic for ~11 hours.
+
+`recoverLostState(issueNumber, conclusion)` runs before the auto-start fallback:
+
+1. `issues.get`; bail on error, on a PR, or when a state block already exists.
+2. `h.findPRForIssue(issueNumber)` — matches the `opencode/issueN-` branch prefix, so a same-numbered PR from an unrelated issue cannot be adopted. No PR → return false (the ticket never reached DEV, so auto-start still applies).
+3. Rebuild `initState(3)` with `phase = "REVIEW"`, `pr = found`, `review_in_progress = false`, and a `history: { event: "state_recovered", reason: … }` entry, then `replaceOrAppendStatus` + `issues.update`.
+4. If `conclusion !== "success"` → `retryOrFail` (a failed `workflow_run` is a DEV failure, not a review on a broken branch).
+5. Else `requestReview`.
+
+`findIssueByPR` was deliberately **not** widened to return a null state: it is reached with `runIssueNumber` parsed from an `Issue #N` run title, so treating that number as a PR would alias issue #42 to PR #42 whenever both exist.
+
+### Shared Report Signals — `report-signals.js`
+
+The label decider and the auto-start gate each had their own copy of the report predicates and they **disagreed**: `opencode-post-step.js` accepted a refusal only as a `## Refusal` **heading**, while `ticket-runner.js` refused on `REFUSAL_RE = /refusal|out of scope/i` anywhere in the prose. A triage report containing the sentence "stays out of scope" was labelled clear by one and blocked by the other, and the ticket waited forever. Issue #742 hit this verbatim.
+
+`.github/scripts/report-signals.js` now exports exactly five predicates:
+
+```js
+isRefusalComment(body)    // /^\s*##\s*(?:\u{1F916}\s*)?Refusal\b/im   heading-only, 🤖-tolerant
+isNeedsInfoComment(body)   // /needs more info from reporter|needs the following|suggested next:\s*needs-info/i
+isTriageComment(body)     // /## .*Triage/i
+isTriageClearComment(body)// isTriageComment && !isNeedsInfoComment && !isRefusalComment
+isTriggerComment(body)    // /(^|\s)\/(oc|run|orchestrate)(\s|$)/     a trigger is never a report
+```
+
+Both runners import them. `opencode-post-step.js` kept only its private `isDuplicateSignal`; `ticket-runner.js` dropped `VAGUE_RE`, `TRIAGE_RE`, `REFUSAL_RE` and `TRIGGER_RE` (`TRIAGE_REQUEST_RE` stays local). The behavioural change: **prose** mentioning "out of scope" no longer blocks auto-start, only a real `## Refusal` heading does.
+
+### The S8 Anti-Pattern — Never Lock a Defect Into a Test
+
+Three times in the shell test batch an agent found a real defect, filed a follow-up issue, and then wrote the test to assert the current broken behaviour. Each shipped green and cemented the defect, so the eventual fix had to **rewrite** the test rather than add one:
+
+| Test | What it asserted |
+|---|---|
+| `testChildLabelsDoesNotIncludeLeafLabels` | Javadoc read "a labelled leaf Syntax reports an empty label set" — the defect described as intended |
+| `testToXMLRoundTripFailsOnArgNameAttribute` | that the round trip throws |
+| `testEagerFalseFlagCurrentlyBehavesLikeTrue` | that `eager='false'` parses as true — the name states the defect outright |
+
+The rule is now written into `.opencode/skills/jnode-issue-resolver/SKILL.md` §6 (a self-check item) and §8 (anti-pattern **S8**: *"Locking a bug into a test"*), and into `.github/AGENTS.md`'s REVIEW phase as a **🔴 blocking** finding rather than a follow-up: *"a test asserting current broken behaviour (even with a follow-up issue filed) is a 🔴, because the eventual fix has to rewrite the test."*
 
 `mergePR` (`:155-188`) squash-merges and then **verifies**:
 
@@ -370,7 +455,7 @@ The `heal` job derives the failed job list from `toJSON(needs)`. `ticket-runner.
 ## Running the Scripts Locally
 
 ```bash
-node --test .github/scripts/tests/*.test.js      # 105 tests, node:test, Node 18+
+node --test .github/scripts/tests/*.test.js      # 130 tests, node:test, Node 18+
 node .github/scripts/sync-labels.js --dry-run
 ```
 
@@ -379,12 +464,18 @@ The three state machines export their internals for tests: `_parseState`, `_init
 ## Gotchas & Non-Obvious Behavior
 
 - **A PR beats everything.** The DEV handler checks for a PR before `phaseFailed` and before any `agent/*` label. Changing that order re-introduces the "ticket opened a PR but a stale `agent/needs-info` closed the issue" bug.
-- **`review_in_progress` is the single re-review mutex.** It is set on every `/oc review` schedule and cleared only in `handleReviewCompletion`. Without it, a green CI run and a completing review race into two concurrent reviews.
+- **`review_in_progress` is the single re-review mutex; `review_pending_ci` is its parked counterpart.** A prompt is posted exactly once, and only when CI is green. Without the pair, a green CI run and a completing review race into two concurrent reviews, or a red-CI ticket burns its retry budget on wakeups that post nothing.
+- **The merge gate checks CI before budget.** A red-CI PR must never reach `HUMAN_REVIEW`, because the only exit from `HUMAN_REVIEW` is a human approval and nothing wakes the runner up again.
+- **The state block lives in a body humans edit.** Any full-body rewrite destroys it; `recoverLostState` rebuilds it from an existing PR rather than stalling.
+- **Per-category diff budgets, not an all-or-nothing test allowance.** A production fix with its own regression test no longer has to fit both caps at once.
+- **An empty changed-file list is within budget.** Reporting it as over-budget routed an empty diff to `HUMAN_REVIEW` on a lie.
+- **History is capped at 200 entries** because the issue body has a 65536-character ceiling; a persistently red PR would otherwise make the state block unwritable.
 - **Merge confirmation is not optional.** A `204` or an unparseable body means "check the PR", not "it worked". The regression tests assert that an unconfirmed merge must not be reported as success.
 - **Slash commands are never reports.** `isTriggerComment` is what stops the review prompt (which quotes both verdicts) and the triage request (which contains `## Triage`) from being classified as agent output.
-- **Refusal is matched by heading, not by prose.** `^\s*##\s*(?:🤖\s*)?Refusal\b` — a comment that merely says "out of scope" no longer sets `agent/skip`. Note the residual inconsistency: `ticket-runner.js REFUSAL_RE = /refusal|out of scope/i` is still unanchored, but it only marks a triage comment *non-clear*; it never sets a label.
+- **Refusal is matched by heading, not by prose — everywhere.** The gate and the label decider now share `isRefusalComment` from `report-signals.js`. A per-file copy drifted once and silently stalled six tickets.
+- **A test that asserts a known defect is a blocking finding.** It ships green, cements the bug, and forces the eventual fix to rewrite it. See the S8 section above.
 - **`--turns` is a manual-only override.** Auto-start always uses 3.
-- **A manual `/run` is a deliberate bypass.** It is the documented way to re-run a ticket the auto-guards would refuse.
+- **A manual `/run` is a deliberate bypass.** It is the documented way to re-run a ticket the auto-guards would refuse — except on a REVIEW ticket with red CI, where it parks instead of re-prompting.
 - **Triage is read-only by permissions, not by prompt.** `contents: read` and no `id-token` make a push impossible even if the agent tries; the prompt's "no branches, no commits, no PRs" is defence in depth.
 - **`.git` must stay writable under lockdown.** `chmod -R a-w . && chmod -R u+w .git` — without the second command the action and the branch cleanup cannot run.
 - **Workflow run names are load-bearing.** `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `display_title`, so renaming the workflow breaks auto-start.

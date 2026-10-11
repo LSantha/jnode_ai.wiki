@@ -41,6 +41,42 @@ sleep 1
 vboxmanage controlvm "JNode" changeuartmode2 server /tmp/jnode.serial2
 ```
 
+The wedge detector fires after `WEDGE_SILENCE = 180.0` s of RX silence, waits `REPLUG_AFTER_FINS = 3` input-finish events, then replugs — throttled to `REPLUG_MIN_INTERVAL = 15.0` s.
+
+### Bounded Resends and Dead Clients
+
+Three resend paths existed, none of them capped: the `wait_begin` prompt resend (a prompt seen without the marker echo), the reconnect resync, and the wedge-replug. A client `SIGKILL`ed mid-batch left its request in flight, and any error flood that drowned the `__JSM_E_<cid>__` END marker kept the command uncapturable — so the same command re-executed on the guest **~10 times per second** for up to the 20-minute `DEFAULT_REQ_TIMEOUT`. Each execution spawns a proclet with streams plus a logged stack trace, exhausting the guest's fixed heap into a GC spiral.
+
+Every send — first send and resend alike — now goes through one funnel:
+
+```python
+MAX_RESENDS_PER_CMD = 3      # bound every resend path
+MIN_RESEND_INTERVAL = 2.0    # minimum seconds between resends of the same command
+MAX_CAPTURE_BYTES   = 512 * 1024
+
+def guarded_send(req):
+    if not client_alive(req.get("pid")):
+        raise Abandon("client %s died" % req.get("pid"))
+    if req["sends_this_cmd"] > 0:              # this is a resend
+        now = time.time()
+        if now - req["last_resend"] < MIN_RESEND_INTERVAL:
+            return                             # silently drop, not an error
+        req["resends"] += 1
+        if req["resends"] > MAX_RESENDS_PER_CMD:
+            raise Abandon("abandoned after %d resends" % MAX_RESENDS_PER_CMD)
+        req["last_resend"] = now
+    req["sends_this_cmd"] += 1
+    start_next_cmd(req)
+```
+
+- `resends` / `last_resend` are **per request** (the whole batch shares the budget of 3), so a multi-command batch cannot multiply it. `sends_this_cmd` and `cap_total` reset to 0 **per command**.
+- `client_alive(cpid)` returns `True` for a request with no PID (or a non-numeric one), so old clients behave exactly as before; only a request carrying a **dead** PID is abandoned. `serial_cmd.py` now includes `"pid": os.getpid()` in the request JSON.
+- `Abandon` drops the whole request: `abandon_cur` sends ETX to the guest, logs, finalises the `.out` file with an `ERROR <reason>` line and clears `link.buf`.
+
+Output is also bounded: `cap_total` accumulates both the complete lines about to be emitted and the bytes past the partial-marker retain window, and exceeding `MAX_CAPTURE_BYTES` raises `Abandon("output overflow (> 524288 bytes)")`. That is what stops a `cat` of a 4.3 MB jar from filling the guest log.
+
+Validated on a real VM: a `SIGKILL`ed client mid-batch abandons in **8 seconds** with no resend and a healthy shell; the 4.3 MB `cat` hits the flood cap in **14 seconds**, ETX reaches the guest and the shell survives; ordinary single- and multi-command batches are unaffected.
+
 ### Job Control
 
 Ctrl-C (ETX, 0x03) and Ctrl-Z (SUB, 0x1A) are delivered through the held connection and translated by the guest into keyboard events via `RawKeyboardReader` and `AbstractConsole.enqueueKeyboardEvent()`. This gives shell job control (background, interrupt) over serial just like on VGA.
@@ -80,6 +116,8 @@ JNode's `RedirectingInterpreter` only handles `<`, `>`, `|` (no heredoc, no `>>`
 - **Pipe recreation**: If the socket is deleted while VM is running, VirtualBox does NOT recreate it. Reattach at runtime via `changeuartmode2`.
 - **Plugin unload**: Unloading `org.jnode.shell.command.driver.console` via `plugin --unload` breaks the serial console. Reload is broken; restart the VM.
 - **Thread.stop() limitation**: Ctrl-C delivers the keystroke but `Thread.stop()` is ineffective against timer-sleeping proclet workers (JVM-level issue).
+- **`__JSM_B_` / `__JSM_E_` framing echoes are visible to anything reading the console.** A JNode program holding the serial console as its REPL (see [[NanoCode-Agent]]) sees them as input lines and must filter them; `AgentLoop.isSerialAgentMarker` drops `__JSM_B_`, `__JSM_E_`, `echo __JSM_B_` and `echo __JSM_E_` prefixes.
+- **An ETX is sent on abandonment** so a wedged guest command cannot pin the shell holding the rest of the batch hostage.
 
 ## Related Pages
 

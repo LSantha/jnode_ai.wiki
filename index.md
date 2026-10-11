@@ -6,8 +6,8 @@
 
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
-| [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver: PCI/NAM/NABM setup, Buffer Descriptor List DMA memory, PCM playback pipeline, `ac97play` | `gui/src/driver/org/jnode/driver/sound/ac97/`, `gui/descriptors/org.jnode.driver.sound.ac97*.xml` |
-| [[Agent-Issue-Pipeline]] | Agent issue automation: receptionist triage, per-ticket DEV/REVIEW loop, merge-safety gate with test-only diff allowance, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
+| [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver in the `sound` subproject: PCI/NAM/NABM setup, BDL DMA memory, playback and capture engines, `PcmFormat`, WAV I/O, `SampleRateConverter`, software mixer, mixer volumes, six shell commands | `sound/src/driver/org/jnode/driver/sound/ac97/`, `sound/src/test/org/jnode/driver/sound/ac97/`, `sound/descriptors/org.jnode.driver.sound.ac97*.xml` |
+| [[Agent-Issue-Pipeline]] | Agent issue automation: receptionist triage, per-ticket DEV/REVIEW loop, CI-gated merge safety with per-category diff budgets, lost-state recovery, shared report signals, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
@@ -87,7 +87,7 @@
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[MMTk-Bindings]] | MMTk VM interface, Plan/Space bindings, GC strategies | `core/src/mmtk-vm/` |
 | [[Mouse-Protocol-Handlers]] | PS/2 mouse protocol handlers, packet decoding, PointerEvent generation | `core/src/driver/org/jnode/driver/input/` |
-| [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
+| [[NanoCode-Agent]] | nanocode: agentic coding CLI for JNode — Anthropic-compatible `ApiClient`, six tools (`read`/`write`/`edit`/`glob`/`grep`/`bash`), `JNodeShellTool` pipeline runner over `CommandShell`, `Config`/`Platform`/`Json` support classes | `distr/src/apps/org/jnode/apps/nanocode/`, `distr/descriptors/org.jnode.apps.nanocode.xml` |
 | [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
 | [[NetPermission]] | Security permission class for network operations (DHCP, BOOTP) | `net/src/net/org/jnode/net/NetPermission.java` |
 | [[Network Device Plugin]] | Plugin interface for network device drivers, NetPlugin lifecycle, device abstraction | `net/src/net/org/jnode/net/service/` |
@@ -155,6 +155,14 @@
 | VRA (Variable Rate Audio) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
 | GLOB_CNT / GLOB_STA | [[AC97-Audio-Driver]] | [[Bus-Drivers]] |
 | PCM out engine (PCM_OUT_*) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]], [[DMA]] |
+| PcmFormat | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| AC'97 capture engine (PCM in box) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]], [[DMA]] |
+| NAM / NABM register access (`ac97reg`) | [[AC97-Audio-Driver]] | [[Bus-Drivers]] |
+| DMA engine stall recovery | [[AC97-Audio-Driver]] | [[DMA]], [[Interrupt-Handling]] |
+| SampleRateConverter | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| AC97Mixer / MixerVoice / PcmQueue | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| MixerVolume (5-bit per channel, 1.5 dB steps) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| WavFile (RIFF/WAVE) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
 | Address (unboxed) | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]] |
 | **ARP** | [[ARP]] | [[Network-Stack]], [[Sockets-Implementation]] |
 | ARP cache | [[ARP]] | [[Network-Stack]] |
@@ -239,6 +247,17 @@
 | NumberUtils | [[Core-Test-Suite]] | [[JNAsm-Dual-Assembler]], [[Network-Layer-Manager]] |
 | SizeUnit | [[Core-Test-Suite]] | — |
 | test-only diff allowance | [[Agent-Issue-Pipeline]] | [[Core-Test-Suite]] |
+| per-category diff budget | [[Agent-Issue-Pipeline]] | [[Agent-Issue-Pipeline]] |
+| review_pending_ci | [[Agent-Issue-Pipeline]] | [[Agent-Issue-Pipeline]] |
+| MAX_HISTORY_ENTRIES (200) | [[Agent-Issue-Pipeline]] | [[Agent-Issue-Pipeline]] |
+| recoverLostState | [[Agent-Issue-Pipeline]] | [[Agent-Issue-Pipeline]] |
+| report-signals.js | [[Agent-Issue-Pipeline]] | [[Agent-Issue-Pipeline]] |
+| touchesForbiddenPath | [[Agent-Issue-Pipeline]] | [[Agent-Issue-Pipeline]] |
+| S8 anti-pattern (locking a bug into a test) | [[Agent-Issue-Pipeline]] | [[Agent-Issue-Pipeline]], [[Shell-Syntax]] |
+| guarded_send / Abandon (serial mux) | [[JNode-Serial-Skill]] | [[JNode-Serial-Skill]] |
+| MAX_RESENDS_PER_CMD | [[JNode-Serial-Skill]] | [[JNode-Serial-Skill]] |
+| unwrapBytecodeVisitor | [[L1-Compiler]] | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]] |
+| doComplete vs complete (unbound helper Argument) | [[Shell-Syntax]] | [[L1-Compiler]] |
 | untracked 🟡 finding | [[Agent-Issue-Pipeline]] | [[Core-Test-Suite]] |
 | opencode.json | [[Agent-Issue-Pipeline]] | — |
 | Scheduler-Pump | [[Core-Thread-Scheduling]] | [[IDEDisk-Driver]], [[Isolate-Implementation]], [[Interrupt-Handling]] |
@@ -291,6 +310,11 @@
 | LinkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
 | **Network-Layer-Manager** | [[Network-Layer-Manager]] | [[Network-Stack]], [[Network-Layers]], [[NetAPI-Implementation]], [[Driver-Framework]] |
 | **Network-Layers** | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]], [[ARP]], [[Driver-Framework]] |
+| **nanocode** | [[NanoCode-Agent]] | [[Shell-Commands]], [[Shell-Interpreter]], [[Plugin-System]] |
+| tool_use / tool_result | [[NanoCode-Agent]] | [[NanoCode-Agent]] |
+| serial-mux framing marker (`__JSM_B_` / `__JSM_E_`) | [[NanoCode-Agent]] | [[JNode-Serial-Skill]] |
+| JNodeShellTool | [[NanoCode-Agent]] | [[Shell-Commands]], [[Shell-Interpreter]] |
+| bash on JNode (no process model) | [[NanoCode-Agent]] | [[Shell-Commands]], [[Code-Conventions]] |
 | **NetAPI-Implementation** | [[NetAPI-Implementation]] | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
 | **NFS2-Client** | [[NFS2-Client]] | [[Network-Stack]], [[VFS-Layer]], [[Filesystem-Layer]] |
 | **NoCloseInputStream** | [[NoCloseInputStream]] | [[Boot-Sequence]], [[InitialNaming-Service-Registry]], [[Boot-Log]] |
@@ -434,6 +458,8 @@
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]], [[MarkSweep-GC]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
+| `core/src/core/org/jnode/vm/x86/compiler/l1a/X86Level1ACompiler.java` | [[L1-Compiler]], [[JIT-Compilers]] |
+
 | `core/src/core/org/jnode/vm/x86/compiler/` | [[JIT-Compilers]], [[X87-FPU-Support]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/assembler/x86/` | [[JNAsm-Instruction-Encoding]], [[X87-FPU-Support]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
@@ -482,7 +508,12 @@
 | `fs/src/fs/org/jnode/fs/ntfs/` | [[NTFS-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
 | `fs/src/fs/org/jnode/fs/FileSystemType.java` | [[FileSystemType]], [[VFS-Layer]] |
-| `gui/src/driver/org/jnode/driver/sound/` | [[AC97-Audio-Driver]], [[Driver-Framework]] |
+| `sound/` | [[AC97-Audio-Driver]], [[Build-System]] |
+| `sound/src/driver/org/jnode/driver/sound/ac97/` | [[AC97-Audio-Driver]] |
+| `sound/src/test/org/jnode/driver/sound/ac97/` | [[AC97-Audio-Driver]], [[Testing]] |
+| `sound/descriptors/` | [[AC97-Audio-Driver]], [[Plugin-Descriptor-Schema]] |
+| `sound/build.xml`, `sound/build-tests.xml` | [[AC97-Audio-Driver]], [[Build-System]], [[Testing]] |
+| `gui/src/driver/org/jnode/driver/sound/` | [[Driver-Framework]] (PC speaker drivers; the AC'97 driver moved to `sound/`) |
 | `gui/src/` | [[GUI-AWT]], [[Video-Driver-Architecture]] |
 | `gui/src/awt/org/jnode/awt/font/` | [[Font-Rendering]], [[GUI-AWT]] |
 | `gui/src/font/` | [[Font-Rendering]] |
@@ -496,9 +527,13 @@
 | `gui/src/thinlet/` | [[Thinlet]] |
 | `.github/workflows/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
 | `.github/scripts/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
+| `.github/scripts/report-signals.js` | [[Agent-Issue-Pipeline]] |
+| `.github/scripts/tests/*.test.js` | [[Agent-Issue-Pipeline]] |
 | `.github/AGENTS.md` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | `.github/qemu/` | [[GitHub-Actions-Workflows]], [[Build-System]] |
 | `.opencode/skills/jnode-serial/` | [[JNode-Serial-Skill]] |
+| `.opencode/skills/jnode-serial/scripts/` | [[JNode-Serial-Skill]] |
+
 | `.opencode/skills/jnode-triage-issue/` | [[Agent-Issue-Pipeline]] |
 | `.opencode/skills/jnode-issue-resolver/` | [[Agent-Issue-Pipeline]] |
 | `net/src/` | [[Network-Stack]], [[Sockets-Implementation]], [[Network-Layers]] |
@@ -515,11 +550,16 @@
 | `net/src/net/org/jnode/net/nfs/nfs2/` | [[NFS2-Client]], [[Network-Stack]] |
 | `shell/src/` | [[Shell-Commands]], [[Syntax]], [[Shell-Syntax]], [[Shell-Interpreter]] |
 | `distr/src/install/` | [[Shell-Commands]] |
+| `distr/src/apps/org/jnode/apps/nanocode/` | [[NanoCode-Agent]] |
+| `distr/descriptors/org.jnode.apps.nanocode.xml` | [[NanoCode-Agent]], [[Plugin-Descriptor-Schema]] |
+| `all/conf/full-plugin-list.xml` | [[NanoCode-Agent]], [[Plugin-System]] |
 | `shell/src/shell/org/jnode/shell/` | [[Shell-Commands]], [[Shell-Interpreter]] |
 | `shell/src/shell/org/jnode/shell/bjorne/` | [[BJorne-Arithmetic-Evaluator]], [[Shell-Interpreter]] |
 | `shell/src/test/org/jnode/shell/harness/` | [[Shell-Commands]], [[Testing]] |
-| `shell/src/test/org/jnode/test/shell/AllTests.java` | [[Testing]] |
-| `shell/src/test/org/jnode/test/shell/io/` | [[Testing]] |
+| `shell/src/test/org/jnode/test/shell/AllTests.java` | [[Testing]], [[Shell-Syntax]] |
+| `shell/src/test/org/jnode/test/shell/syntax/` | [[Shell-Syntax]], [[Testing]] |
+| `shell/src/test/org/jnode/test/shell/alias/` | [[Shell-Syntax]], [[Testing]] |
+| `shell/src/test/org/jnode/test/shell/io/` | [[Shell-Syntax]], [[Testing]] |
 | `cli/src/` | [[Shell-Commands]] |
 
 ## Task Routing
@@ -533,6 +573,17 @@
 | Writing or debugging an audio (AC'97) driver | [[AC97-Audio-Driver]], [[Driver-Framework]], [[Resource-Management]], [[DMA]], [[Bus-Drivers]] |
 | Playing sound / no sound output from the AC'97 codec | [[AC97-Audio-Driver]], [[Driver-Framework]] |
 | Audio output stuck or stalled, codec silent, IRQ not firing | [[AC97-Audio-Driver]], [[Interrupt-Handling]] |
+| Recording from the AC'97 codec / no input signal | [[AC97-Audio-Driver]], [[Shell-Commands]] |
+| Playing a WAV file through AC'97 / resampling audio | [[AC97-Audio-Driver]] |
+| Mixing several audio streams / AC'97 volume and mute | [[AC97-Audio-Driver]] |
+| Running an agentic coding assistant inside JNode | [[NanoCode-Agent]], [[Shell-Commands]], [[Shell-Interpreter]] |
+| Wiring JNode shell syntax XML / debugging a command's argument parsing | [[Shell-Syntax]], [[Syntax]], [[Plugin-Descriptor-Schema]] |
+| Debugging shell tab-completion or `MuParser` backtracking | [[Shell-Syntax]], [[Shell-Interpreter]] |
+| Writing tests for shell syntax, arguments or pipeline streams | [[Shell-Syntax]], [[Testing]], [[Core-Test-Suite]] |
+| Changing the auto-merge diff budget, the CI gate or the review flow | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Debugging a ticket stalled in REVIEW or HUMAN_REVIEW | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Changing the serial console mux / wedged VirtualBox pipe | [[JNode-Serial-Skill]], [[Serial-Port-Driver]] |
+| Debugging an L1A compile crash or visitor-pooling leak | [[L1-Compiler]], [[JIT-Compilers]], [[Core-Test-Suite]] |
 | Understanding block alignment | [[Block-Device-Layer]], [[IDEDisk-Driver]], [[SCSI-Driver]] |
 | Disk management and partitioning | [[Partition-Tables]], [[Block-Device-Layer]], [[IDEDisk-Driver]] |
 | Boot issues related to partitions | [[Partition-Tables]], [[Boot-Sequence]], [[Block-Device-Layer]], [[Boot-Log]] |

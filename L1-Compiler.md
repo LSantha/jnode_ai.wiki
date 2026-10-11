@@ -125,8 +125,38 @@ The L1 compiler reuses `X86BytecodeVisitor` instances across method compilations
 |-------|--------|------|
 | `NativeCodeCompiler` | `cleanupBytecodeVisitor()` | No-op hook for subclasses |
 | `X86Level1ACompiler` | `cleanupBytecodeVisitor()` | Unwraps visitor chain, triggers cleanup |
+| `X86Level1ACompiler` | `unwrapBytecodeVisitor(visitor)` | Walks the whole `DelegatingCompilerBytecodeVisitor` chain; returns `null` if it does not end in an `X86BytecodeVisitor` |
 | `X86BytecodeVisitor` | `cleanupAfterFailedCompilation()` | Resets all pools and vstack |
 | `X86RegisterPool` | `forceReset()` | Releases allocated registers with warning |
+
+## Visitor Unwrapping and the Pooling Round-Trip
+
+`NativeCodeCompiler.doCompile` wraps every visitor that is not already a `VerifyingCompilerBytecodeVisitor` into one. `X86Level1ACompiler.createBytecodeVisitor` deliberately returns the **bare** `X86BytecodeVisitor` when `inlineMethods == false` — it only adds `new OptimizingBytecodeVisitor(entryPoints, cbv, loader)` on the inlining path. So by the time `doCompile` finishes wrapping, the object that reaches `releaseBytecodeVisitor` is a `VerifyingCompilerBytecodeVisitor` **wrapper**, never the raw visitor.
+
+The old release path assumed a single-level `OptimizingBytecodeVisitor` it could unwrap with one `getDelegate()`:
+
+```java
+X86BytecodeVisitor bv;
+if (inlineMethods) {
+    bv = (X86BytecodeVisitor) ((OptimizingBytecodeVisitor) visitor).getDelegate();
+} else {
+    bv = (X86BytecodeVisitor) visitor;          // CCE on every method with inlining off
+}
+```
+
+With `inlineMethods == false` that `else` branch cast the wrapper directly and threw `ClassCastException` on **every** compiled method, so nothing was ever returned to the `ThreadLocal` pool. The fix (commit `81bfac7c3`, closing #743) uses the same helper `cleanupBytecodeVisitor` already relied on:
+
+```java
+@Override
+protected synchronized void releaseBytecodeVisitor(CompilerBytecodeVisitor visitor) {
+    final X86BytecodeVisitor bv = unwrapBytecodeVisitor(visitor);
+    if (bv != null) {
+        byteCodeVisitorHolder.set(bv);
+    }
+}
+```
+
+`unwrapBytecodeVisitor` walks the entire delegating chain and returns `null` rather than throwing, so a chain that does not end in an `X86BytecodeVisitor` simply skips pooling. The regression test is `core/src/test/org/jnode/test/CoreTestSuite.java`-reachable `X86Level1ACompilerVisitorTest` (172 lines), which exercises release with inlining on and off and the null-terminating chain.
 
 ## Gotchas
 
@@ -146,9 +176,14 @@ The L1 compiler reuses `X86BytecodeVisitor` instances across method compilations
 
 - **SSE constant folding for sub/mul/div**: `FPCompilerSSE` previously folded all SSE binary operations as addition (`fpv1 + fpv2`). The fix dispatches by operation type (`SSE_SUB`, `SSE_MUL`, `SSE_DIV`, `SSE_ADD`) and releases both operand items after folding.
 
+- **Never unwrap a compiler visitor with a single `getDelegate()`.** The wrapper count depends on the inlining path, so the only safe form is a `while (v instanceof DelegatingCompilerBytecodeVisitor)` loop. See "Visitor Unwrapping and the Pooling Round-Trip".
+
+- **Never call `complete()` on a freshly constructed helper `Argument`.** `complete()` requires the argument to be bound to an `ArgumentBundle`; a helper built on the fly must call the protected `doComplete` instead. This is the `URLArgument` `file:`-scheme bug. See [[Shell-Syntax]].
+
 ## Related Pages
 
 - [[JIT-Compilers]]
 - [[L1-Compiler-Deep-Dive]]
 - [[L2-Compiler-Deep-Dive]]
 - [[Stack-Frame-Layout]]
+- [[Core-Test-Suite]] — the host suite that runs `X86Level1ACompilerVisitorTest`

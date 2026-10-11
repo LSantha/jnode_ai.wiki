@@ -14,7 +14,7 @@
     ForEachTest.class,      ViewMethodTest.class, DoubleTest.class,
     WaitTest.class,         JavaCommandParserTest.class,
     ThreadingTestJUnit4.class, X86RegisterPoolTest.class,
-    X86StreamTest.class,
+    X86StreamTest.class,  X86Level1ACompilerVisitorTest.class,
 })
 public class CoreTestSuite { }
 ```
@@ -52,6 +52,7 @@ These tests run in the **build host's** OpenJDK against the JNode core jar, so t
 | `org.jnode.test.ForEachTest` | 7 | for-each over arrays and collections |
 | `org.jnode.test.WaitTest` | 6 | `Object.wait`/`notify`/`notifyAll` semantics |
 | `org.jnode.test.ViewMethodTest` | 6 | method metadata; the one class with a guest-only test |
+| `org.jnode.vm.x86.compiler.l1a.X86Level1ACompilerVisitorTest` | 6 | L1A bytecode-visitor wrapping and release (added 2026-10-10) |
 
 ## The 2026-10-03 Wiring Campaign
 
