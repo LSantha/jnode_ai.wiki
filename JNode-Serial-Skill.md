@@ -147,12 +147,9 @@ JNode's `RedirectingInterpreter` only handles `<`, `>`, `|` (no heredoc, no `>>`
 - **Pipe recreation**: If the socket is deleted while the VM is running, VirtualBox does NOT recreate it. Reattach at runtime via `changeuartmode2`.
 - **Plugin unload**: Unloading `org.jnode.shell.command.driver.console` via `plugin --unload` breaks the serial console. Reload is broken; restart the VM.
 - **Thread.stop() limitation**: Ctrl-C delivers the keystroke but `Thread.stop()` is ineffective against timer-sleeping proclet workers (JVM-level issue).
-<<<<<<< HEAD
 - **`__JSM_B_` / `__JSM_E_` framing echoes are visible to anything reading the console.** A JNode program holding the serial console as its REPL (see [[NanoCode-Agent]]) sees them as input lines and must filter them; `AgentLoop.isSerialAgentMarker` drops `__JSM_B_`, `__JSM_E_`, `echo __JSM_B_` and `echo __JSM_E_` prefixes.
 - **An ETX is sent on abandonment** so a wedged guest command cannot pin the shell holding the rest of the batch hostage.
-=======
 - **UART1 also carries the boot log**: connecting to the KDB socket early and reading yields full boot diagnostics; KDB replies arrive once the kernel debugger is triggered.
->>>>>>> e904a6a (Wiki: JNode-Serial-Skill spoke rewritten for the instance model and qemu/vbox/serial skill split; repoint jnode-interact references)
 
 ## Related Pages
 
