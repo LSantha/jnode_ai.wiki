@@ -122,7 +122,7 @@ python3 $S/serial_cmd.py --suspend
 python3 $S/jnode_paths.py --list
 python3 $S/jnode_paths.py --env --instance qemu-2
 
-# KDB over serial (UART1, full-mode boots)
+# KDB over serial (UART1; QEMU full mode, VirtualBox with --kdb)
 python3 $S/jnode_kdb_cmd.py --instance qemu-kdb p
 python3 $S/jnode_kdb_cmd.py --instance qemu-kdb T W
 ```
@@ -149,7 +149,7 @@ JNode's `RedirectingInterpreter` only handles `<`, `>`, `|` (no heredoc, no `>>`
 - **Thread.stop() limitation**: Ctrl-C delivers the keystroke but `Thread.stop()` is ineffective against timer-sleeping proclet workers (JVM-level issue).
 - **`__JSM_B_` / `__JSM_E_` framing echoes are visible to anything reading the console.** A JNode program holding the serial console as its REPL (see [[NanoCode-Agent]]) sees them as input lines and must filter them; `AgentLoop.isSerialAgentMarker` drops `__JSM_B_`, `__JSM_E_`, `echo __JSM_B_` and `echo __JSM_E_` prefixes.
 - **An ETX is sent on abandonment** so a wedged guest command cannot pin the shell holding the rest of the batch hostage.
-- **UART1 also carries the boot log**: connecting to the KDB socket early and reading yields full boot diagnostics; KDB replies arrive once the kernel debugger is triggered.
+- **UART1 boot log vs KDB**: QEMU full mode tees UART1 into a socket and a logfile at once (`logfile=` chardev). VirtualBox cannot -- the default is `--uartmode1 file <boot.log>` (VBox is the permanent reader, so the guest never wedges on an unread pipe and the log is complete from the first byte); KDB needs the pipe layout: `jnode_vbox.py config --kdb`, or at runtime `VBoxManage controlvm <vm> changeuartmode1 server <kdb_sock>`. In pipe mode, connecting to the KDB socket early and reading yields full boot diagnostics; KDB replies arrive once the kernel debugger is triggered.
 
 ## Related Pages
 
