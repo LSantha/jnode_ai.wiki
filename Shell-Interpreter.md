@@ -159,6 +159,26 @@ Previously `|` was only escaped when `escapeRedirects == true`, which is the pat
 
 Callers: `CommandShell.escapeWord` (`:960`), `CommandCompletions` (`:79`), `BjorneContext` (`:1066`), and the black-box test harness `harness/CommandTestRunner` (`:44`, `:46`). `DefaultInterpreterSequenceTest.testEscapeWordRoundTrip` (`:334-345`) pins the round-trip.
 
+## Pathname Glob Expansion
+
+Both `DefaultInterpreter` and `RedirectingInterpreter` expand pathname patterns in argument tokens, as `BjorneInterpreter` already did. Before this, `rm /jnode/tmp/*.b64` passed the literal `*` to `rm`, which rejected it ("not a flag set").
+
+```java
+protected static final int EXPANSION_FLAGS = PathnamePattern.SORT_MATCHES
+        | PathnamePattern.HIDE_DOT_FILENAMES
+        | PathnamePattern.INCLUDE_DOT_AND_DOTDOT
+        | PathnamePattern.CHARACTER_CLASSES;
+```
+
+- Expansion runs on the **dequoted** tokens and uses the current directory as the base for relative patterns (`compilePathPattern(...).expand(new File("."))`).
+- Only tokens the tokenizer marked as purely `LITERAL` are expanded. A quoted pattern (`"*.txt"`) stays literal, and the tokenizer now also marks a token as `STRING` when a backslash escapes `*`, `?`, `[` or `]`, so an escaped meta-character is never expanded.
+- `PathnamePattern.isPattern` decides whether the token needs expanding at all; `IllegalArgumentException` from a bad pattern leaves the token untouched.
+- A pattern that matches nothing is **passed through unchanged** (bash's non-`nullglob` behaviour), not replaced by the empty list.
+- Expansion is skipped in **completing** mode (`parsePartial`/completion), so tab completion still sees the raw pattern; help parsing is untouched.
+- `RedirectingInterpreter` applies the same `expandPathPatterns` to each pipeline command's `argVec`.
+
+`DefaultInterpreterGlobTest` (216 lines) pins the rules: quoted patterns, escaped metacharacters, no-match passthrough, sorting, hidden files, character classes, and the pipeline path.
+
 ## Syntax Errors
 
 All raised as `ShellSyntaxException`:
@@ -210,6 +230,8 @@ This requires `SymbolSource.seek(int)` (`DefaultInterpreter.java:708-713`). `Red
 - **`setArgumentAnticipated` is only set on the last command** of a sequence (`DefaultInterpreter.java:313`, `RedirectingInterpreter.java:288-289`). Earlier entries never get it, so "argument expected" completion state is only meaningful for the final command.
 - **A trailing `#comment` leaks an empty argument.** The comment token is zero-length but still lands in `tokenList`, so the last command of a sequence gains an empty-string argument. `parsePartial` works around it; `interpret` does not. Pre-existing quirk, preserved.
 - **Sequence operators are recognized even without `REDIRECTS_FLAG`.** Only `|` is flag-gated.
+- **Globs are expanded by the interpreter, not the command.** `*`, `?` and `[]` become matching pathnames before the `CommandLine` is built; quoting or escaping the metacharacter suppresses it, and a no-match pattern is passed through unchanged.
+- **Expansion is skipped while completing.** Tab completion must see the pattern, so `parsePartial` and `RedirectingInterpreter.parsePartial` pass `completing` through to the expander.
 - **Testability requires subclasses.** `parseSequence`, `Tokenizer` and the entry types are `protected`/private, so `DefaultInterpreterSequenceTest` drives them through `TestableDefault`, `TestableRedirecting` and a `StubShell extends TestShell`.
 - **No `$?`, no `&&` in Bjorne-parsed `$(( ))` expressions.** The arithmetic evaluator ([[BJorne-Arithmetic-Evaluator]]) has its own tokenizer and is unaffected.
 

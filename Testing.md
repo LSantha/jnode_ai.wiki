@@ -44,7 +44,9 @@ sh build.sh tests                                # every subproject
 sh build.sh -f <subproject>/build-tests.xml all-junit   # one subproject
 ```
 
-Currently: `core`, `fs`, `net`, `shell`, `cli`, `gui`. Each uses `<junit fork="on" haltonfailure="on">` with `<classpath refid="cp-test"/>`, compiling via the `jnode.compile.test` preset (host JDK against the JNode core jar) into `<subproject>/build/testclasses` and writing JUnit XML into `<subproject>/build/reports/junit`.
+Currently **seven**: `core`, `fs`, `net`, `shell`, `cli`, `gui`, `sound`. Each uses `<junit fork="on" haltonfailure="on">` with `<classpath refid="cp-test"/>`, compiling via the `jnode.compile.test` preset (host JDK against the JNode core jar) into `<subproject>/build/testclasses` and writing JUnit XML into `<subproject>/build/reports/junit`.
+
+**Compilation is now a dependency of every test target.** Since #746 (`01f6014da`) all seven `build-tests.xml` files declare a `compile` target and make `all-junit`, `blackbox-common`, `blackbox-file` and `all-blackbox` depend on it. `core/build-tests.xml` additionally overrides `build.dir` to `${basedir}/../all/build` before importing `all/build.xml`, because the builder task jar that `prepare` needs is produced under `all/build`, and invokes `builder`'s `pre-compile` explicitly. Before this, `sh build.sh -f <sub>/build-tests.xml all-junit` could run against stale or absent test classes.
 
 ### The `core` Suite
 

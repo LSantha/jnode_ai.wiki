@@ -6,8 +6,8 @@
 
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
-| [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver in the `sound` subproject: PCI/NAM/NABM setup, BDL DMA memory, playback and capture engines, `PcmFormat`, WAV I/O, `SampleRateConverter`, software mixer, mixer volumes, six shell commands | `sound/src/driver/org/jnode/driver/sound/ac97/`, `sound/src/test/org/jnode/driver/sound/ac97/`, `sound/descriptors/org.jnode.driver.sound.ac97*.xml` |
-| [[Agent-Issue-Pipeline]] | Agent issue automation: receptionist triage, per-ticket DEV/REVIEW loop, CI-gated merge safety with per-category diff budgets, lost-state recovery, shared report signals, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
+| [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver in the `sound` subproject: PCI/NAM/NABM setup, format-aware BDL DMA memory, playback and capture engines, `PcmFormat`, WAV I/O, `SampleRateConverter`, software mixer, mixer volumes, six shell commands, 2026-10 hardening (semaphore/RCS, alignment and 4 GB bounds, clean stop, diagnostics) | `sound/src/driver/org/jnode/driver/sound/ac97/`, `sound/src/test/org/jnode/driver/sound/ac97/`, `sound/descriptors/org.jnode.driver.sound.ac97*.xml` |
+| [[Agent-Issue-Pipeline]] | Agent issue automation: trusted-author gate, receptionist triage, per-ticket DEV/REVIEW loop, `/oc approve`, CI-gated merge safety, lost-state recovery, stall watchdog, model attribution, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
@@ -24,12 +24,12 @@
 | [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
-| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms | `core/src/classpath/`, `core/src/openjdk/` |
+| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid, scheduler-pump | `core/src/core/org/jnode/vm/scheduler/` |
-| [[Core-Test-Suite]] | `core`'s single JUnit suite: host-runnable conversions, `Assume` guest split, `X86BinaryAssembler` regression tests, latent `NumberUtils` bugs | `core/src/test/org/jnode/test/CoreTestSuite.java`, `core/src/test/org/jnode/test/` |
+| [[Core-Test-Suite]] | `core`'s single JUnit suite (15 classes / 280 runnable): host-runnable conversions, `Assume` guest split, `VmTypeStateTest` class-init invariants, `X86BinaryAssembler` regression tests, latent `NumberUtils` bugs | `core/src/test/org/jnode/test/CoreTestSuite.java`, `core/src/test/org/jnode/test/` |
 | [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/classic/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
@@ -47,7 +47,7 @@
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[ExFAT-Filesystem]] | ExFAT filesystem for flash drives with large file support | `fs/src/fs/org/jnode/fs/exfat/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
-| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
+| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support; JFAT durability/allocator fixes (FAT flush, free-hint wraparound, circular chain detection, synchronous mount) | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
@@ -56,7 +56,7 @@
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FSEntry-Table]] | Per-directory FSEntry data structure with lazy loading, case sensitivity, free-slot management | `fs/src/fs/org/jnode/fs/spi/FSEntryTable.java`, `fs/src/fs/org/jnode/fs/FSEntryTableIgnoreCase.java` |
 | [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
-| [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, boot verification, agent-driven issue resolution, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
+| [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, boot verification, agent-driven issue resolution, stall watchdog, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
 | [[HFS+-Filesystem]] | HFS+ (MacOS) implementation: volume header, catalog B-Tree, extent overflow, hard links | `fs/src/fs/org/jnode/fs/hfsplus/` |
@@ -110,8 +110,8 @@
 | [[Resource-Management]] | Hardware resource allocation (IRQ/IO/DMA/memory), X86 DMA, IRQ threads | `core/src/core/org/jnode/system/resource/`, `core/src/core/org/jnode/system/x86/`, `core/src/core/org/jnode/vm/scheduler/` |
 | [[SCSI-Driver]] | SCSI disk and CDROM driver with CDB, sense data, and block device integration | `fs/src/driver/org/jnode/driver/block/scsi/`, `fs/src/driver/org/jnode/driver/bus/scsi/` |
 | [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication, device API integration | `core/src/driver/org/jnode/driver/serial/` |
-| [[Shell-Commands]] | Command framework, built-in commands, `mkdir -p`, the `ant` command override, black-box test harness, install command with auto-discover | `shell/src/shell/`, `cli/src/`, `distr/src/install/` |
-| [[Shell-Interpreter]] | Command sequences (`&&`/`\|\|`/`;`), pipelines, redirection, shared tokenizer, `escapeWord` round-trip | `shell/src/shell/org/jnode/shell/DefaultInterpreter.java`, `RedirectingInterpreter.java` |
+| [[Shell-Commands]] | Command framework, built-in commands, `mkdir -p`, the `base64` codec, the `ant` command override, black-box test harness, install command with auto-discover | `shell/src/shell/`, `cli/src/`, `distr/src/install/` |
+| [[Shell-Interpreter]] | Command sequences (`&&`/`\|\|`/`;`), pipelines, redirection, shared tokenizer, pathname glob expansion, `escapeWord` round-trip | `shell/src/shell/org/jnode/shell/DefaultInterpreter.java`, `RedirectingInterpreter.java` |
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[SMBus-DIMM]] | SMBus driver for accessing DIMM SPD data | `core/src/driver/org/jnode/driver/bus/smbus/` |
 | [[Socket-Buffer]] | Buffer for network packet data with read/write pointers, header management | `net/src/net/org/jnode/net/SocketBuffer.java` |
@@ -119,7 +119,7 @@
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[TCP-Protocol]] | TCP state machine, connection lifecycle, reliable data transfer | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[TCP-Socket-Impl]] | Bridge between `java.net.SocketImpl` and native TCP stack, lazy streams, socket options | `net/src/net/org/jnode/net/ipv4/tcp/` |
-| [[Testing]] | JUnit tests, per-subproject suite topology, black-box command tests, guest test programs, boot testing, QEMU | `*/src/test/`, `*/build-tests.xml` |
+| [[Testing]] | JUnit tests (seven `build-tests.xml`, compile-before-test), per-subproject suite topology, black-box command tests, guest test programs, boot testing, QEMU | `*/src/test/`, `*/build-tests.xml` |
 | [[Thinlet]] | Lightweight pure-Java GUI toolkit with XML markup UI definition, custom AWT rendering | `gui/src/thinlet/` |
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[TSI]] | Per-processor atomic flags word, thread switch coordination, assembly TSI manipulation | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm`, `core/src/native/x86/unsafe.asm` |
@@ -131,7 +131,7 @@
 | [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model, software cursor, bitmap rendering paths | `gui/src/driver/org/jnode/driver/video/`, `gui/src/awt/org/jnode/awt/util/AbstractBitmapGraphics.java` |
 | [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VirtualDevices]] | Software-only devices not backed by hardware, virtual block devices, testing devices | `core/src/driver/org/jnode/driver/virtual/` |
-| [[VM-Class-Manager]] | Distributed class management subsystem: loading, linking, TIB/IMT, statics, pragma flags | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/VmSystemClassLoader.java` |
+| [[VM-Class-Manager]] | Distributed class management subsystem: loading, linking, TIB/IMT, statics, pragma flags, blocking `<clinit>` and the `SST_INITIALIZING` bit | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/VmSystemClassLoader.java` |
 | [[VM-Classloader]] | JVM classloader implementation with plugin delegation | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
 | [[VM-Unsafe]] | Direct memory access, hardware I/O, VM introspection without JNI | `core/src/core/org/jnode/vm/Unsafe.java`, `core/src/core/org/jnode/vm/x86/UnsafeX86.java` |
@@ -161,6 +161,9 @@
 | DMA engine stall recovery | [[AC97-Audio-Driver]] | [[DMA]], [[Interrupt-Handling]] |
 | SampleRateConverter | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
 | AC97Mixer / MixerVoice / PcmQueue | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| NAM_PCM_OUT_DEFAULT / NAM_VOLUME_0DB | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| ACC_SEMA / RCS / codecErrors | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
+| CIV / PICB position snapshot | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]], [[DMA]] |
 | MixerVolume (5-bit per channel, 1.5 dB steps) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
 | WavFile (RIFF/WAVE) | [[AC97-Audio-Driver]] | [[AC97-Audio-Driver]] |
 | Address (unboxed) | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]] |
@@ -174,6 +177,11 @@
 | auto-triage | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
 | CI heal | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]], [[Testing]] |
 | evidence-gated closure | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
+| trusted-author gate | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
+| `/oc approve` | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
+| CANCELLED phase | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
+| stall watchdog | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
+| Assisted-by / Reviewed-by trailers | [[Agent-Issue-Pipeline]] | [[Code-Conventions]] |
 | **Unboxed-Types** | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **Unboxed-Types-and-VM-Magic** | [[Unboxed-Types-and-VM-Magic]] | [[VM-Magic]], [[JIT-Compilers]], [[Object-Layout]] |
 | **AWT-Peer-Implementation** | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[Video-Driver-Architecture]], [[Plugin-System]] |
@@ -217,6 +225,7 @@
 | FAT12 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT16 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT32 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
+| JFAT free-hint / FAT flush durability | [[FAT-Filesystem]] | [[Block-Device-Layer]], [[VFS-Layer]] |
 | **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FileHandle-Implementation]] |
 | FSEntry cache | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **FSEntry Table** | [[FSEntry-Table]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FSEntry-Cache]] |
@@ -307,6 +316,8 @@
 | RedirectingInterpreter | [[Shell-Interpreter]] | [[Shell-Commands]], [[JNode-Serial-Skill]] |
 | command sequence | [[Shell-Interpreter]] | [[Shell-Commands]] |
 | escapeWord | [[Shell-Interpreter]] | [[Shell-Commands]], [[Syntax]] |
+| pathname glob expansion | [[Shell-Interpreter]] | [[Shell-Commands]], [[VFS-Layer]] |
+| base64 command | [[Shell-Commands]] | [[Testing]] |
 | LinkLayer | [[Network-Layers]] | [[Network-Stack]], [[Driver-Framework]] |
 | **Network-Layer-Manager** | [[Network-Layer-Manager]] | [[Network-Stack]], [[Network-Layers]], [[NetAPI-Implementation]], [[Driver-Framework]] |
 | **Network-Layers** | [[Network-Layers]] | [[Network-Stack]], [[Sockets-Implementation]], [[ARP]], [[Driver-Framework]] |
@@ -408,6 +419,7 @@
 | VMProcessClassLoader | [[VMProcessClassLoader]] | [[VmClassLoader]], [[Class-Library-Integration]] |
 | SelectorMap | [[VM-Class-Manager]] | [[IMT]], [[Virtual-Methods-Dispatch]], [[VM-Classloader]] |
 | VmTypeState | [[VM-Class-Manager]] | [[VmType-Hierarchy]], [[Type-System-Internals]] |
+| SST_INITIALIZING / blocking `<clinit>` | [[VM-Class-Manager]] | [[Type-System-Internals]], [[JIT-Compilers]] |
 | VmProcess | [[VMProcessClassLoader]] | [[Architecture]], [[Isolate-Implementation]] |
 | Process isolation | [[VMProcessClassLoader]] | [[Isolate-Implementation]], [[Architecture]] |
 | **X87 FPU** | [[X87-FPU-Support]] | [[JIT-Compilers]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[OpenJDK-Patches]], [[Assembly-Files]] |
@@ -421,7 +433,9 @@
 | Path Pattern | Relevant Pages |
 |-------------|---------------|
 | `*/descriptors/*.xml` | [[Plugin-System]], [[Plugin-Descriptor-Schema]], [[Build-System]], [[Shell-Commands]] |
+| `core/descriptors/org.classpath.ext.*.xml` | [[Class-Library-Integration]], [[Plugin-System]] |
 | `*/src/test/` | [[Testing]], [[Core-Test-Suite]] |
+| `core/src/test/org/jnode/vm/classmgr/VmTypeStateTest.java` | [[VM-Class-Manager]], [[Core-Test-Suite]] |
 | `*/build-tests.xml` | [[Testing]] |
 | `core/src/test/org/jnode/test/CoreTestSuite.java` | [[Core-Test-Suite]] |
 | `core/src/test/org/jnode/test/{ResourceTest,X86StreamTest,WaitTest,ViewMethodTest,DoubleTest,ForEachTest}.java` | [[Core-Test-Suite]] |
@@ -440,6 +454,11 @@
 | `builder/src/builder/org/jnode/jnasm/util/` | [[JNAsm-Dual-Assembler]] |
 | `builder/src/test/org/jnode/jnasm/jnode32.asm` | [[JNasm-Assembler-Design]], [[TSI]] |
 | `cli/src/` | [[Shell-Commands]] |
+| `cli/src/commands/org/jnode/command/system/Base64Command.java` | [[Shell-Commands]], [[Testing]] |
+| `shell/src/shell/org/jnode/shell/PathnamePattern.java` | [[Shell-Interpreter]] |
+| `core/src/core/org/jnode/vm/classmgr/VmType.java`, `VmTypeState.java` | [[VM-Class-Manager]] |
+| `.github/scripts/trusted-author.js`, `.github/scripts/watchdog.js` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| `.github/hooks/prepare-commit-msg` | [[Agent-Issue-Pipeline]], [[Code-Conventions]] |
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/core/org/jnode/boot/` | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[NoCloseInputStream]] |
 | `core/src/core/org/jnode/bootlog/` | [[Boot-Log]], [[Boot-Sequence]] |
@@ -575,12 +594,21 @@
 | Audio output stuck or stalled, codec silent, IRQ not firing | [[AC97-Audio-Driver]], [[Interrupt-Handling]] |
 | Recording from the AC'97 codec / no input signal | [[AC97-Audio-Driver]], [[Shell-Commands]] |
 | Playing a WAV file through AC'97 / resampling audio | [[AC97-Audio-Driver]] |
+| AC'97 no sound after a load, DMA overrun or codec error | [[AC97-Audio-Driver]], [[Interrupt-Handling]], [[DMA]] |
 | Mixing several audio streams / AC'97 volume and mute | [[AC97-Audio-Driver]] |
 | Running an agentic coding assistant inside JNode | [[NanoCode-Agent]], [[Shell-Commands]], [[Shell-Interpreter]] |
 | Wiring JNode shell syntax XML / debugging a command's argument parsing | [[Shell-Syntax]], [[Syntax]], [[Plugin-Descriptor-Schema]] |
 | Debugging shell tab-completion or `MuParser` backtracking | [[Shell-Syntax]], [[Shell-Interpreter]] |
 | Writing tests for shell syntax, arguments or pipeline streams | [[Shell-Syntax]], [[Testing]], [[Core-Test-Suite]] |
 | Changing the auto-merge diff budget, the CI gate or the review flow | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Approving or forcing a merge without GitHub self-approval | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Debugging a lost workflow wakeup / stalled ticket | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Adding a shell command or decoding base64 | [[Shell-Commands]], [[Testing]] |
+| Debugging glob/wildcard expansion | [[Shell-Interpreter]], [[Shell-Syntax]], [[Shell-Commands]] |
+| Debugging a stuck class initialization / `<clinit>` deadlock | [[VM-Class-Manager]], [[Type-System-Internals]], [[JIT-Compilers]] |
+| Debugging FAT corruption or lost writes | [[FAT-Filesystem]], [[Block-Device-Layer]], [[Filesystem-Layer]] |
+| Removing or pruning a classpath extension (e.g. CORBA) | [[Class-Library-Integration]], [[Plugin-System]] |
+| Running or repairing the weekly wiki update workflow | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]], [[Changelog]] |
 | Debugging a ticket stalled in REVIEW or HUMAN_REVIEW | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Changing the serial console mux / wedged VirtualBox pipe | [[JNode-Serial-Skill]], [[Serial-Port-Driver]] |
 | Debugging an L1A compile crash or visitor-pooling leak | [[L1-Compiler]], [[JIT-Compilers]], [[Core-Test-Suite]] |

@@ -101,10 +101,23 @@ FatFileSystem.flush():
 4. Flush dirty root/subdirectories
 ```
 
+### JFAT Durability and Allocator Fixes (2026-10-14)
+
+Commit `18fb3f1bf` (#666) fixed four defects that showed up as data loss or allocation failure:
+
+- **`flush()` lost data.** `FatEntry.flush()` wrote the directory entry but not the FAT table, so a file longer than one cluster could read back truncated after a remount. It now calls `getFatFileSystem().getFat().flush()` and `getApi().flush()`, flushing both the FAT and the block device.
+- **A free-hint wraparound allocated the wrong cluster.** `FatChain.allocateAndClear` scans from `fat.getLastFree()` to the end, then wraps to `firstCluster()`. The wrap loop overwrote `l` on every free entry (instead of keeping the last one from the suffix scan), and it could fall through with `l` still 0 when nothing was free. The loop now tracks `suffixFound`/`l` correctly, bounds every backward scan at `firstCluster()`, and throws `FileSystemFullException` when the allocation is short — instead of returning a bogus chain.
+- **A circular chain looped forever.** The `FatChain` iterator now throws `IOException("circular chain at: …")` once its index reaches `fat.size()`, rather than following the cycle indefinitely.
+- **Mounting raced device start.** `FileSystemMounter.deviceStarted` queued mounting through `WorkUtils.add(...)`, so a filesystem could be used before the mount finished. It now calls `asyncDeviceStarted(device)` synchronously from the listener.
+
+`FatWriteTest` gained two regressions: `testFileFlushPersistsExtendedFile` (3-cluster file, close, reopen read-only, compare bytes) and `testAllocationWrapsWhenNoFreeClustersAfterHint` (exhaust the suffix, allocate one cluster, read it back).
+
 ## Gotchas & Non-Obvious Behavior
 - **Root directory**: FAT12/FAT16 root has fixed size from BPB; FAT32 root is a cluster chain like any directory
 - **Cluster size**: Derived from `bytesPerSector * sectorsPerCluster`, used for all allocation
-- **Dirty tracking**: Files, FAT, and directories track changes independently; flush must handle all three
+- **Dirty tracking**: Files, FAT, and directories track changes independently; flush must handle all three. `FatEntry.flush()` must flush the FAT *and* the block device, or a multi-cluster file reads back short after remount.
+- **The free-cluster hint is only a hint**: allocation scans to the end and then wraps, but every scan must be bounded at `firstCluster()` and the result checked; an unbounded wrap returns cluster 0 or a short chain.
+- **Circular chains are detected by an index bound**, not by a visited set: the iterator throws once `index >= fat.size()`.
 - **FAT consistency**: On mount, JNode logs warnings if FAT copies differ (first FAT is used)
 - **LFN ordering**: LFN entries must immediately precede their 8.3 alias; deletion disrupts the chain
 - **FAT32 detection (jfat)**: Must use `RootEntCnt==0 && FATSz16==0` BEFORE computing `type` — Microsoft spec. Some mkfs.fat versions set `TotSec16` with actual value while `TotSec32=0`, breaking naive detection

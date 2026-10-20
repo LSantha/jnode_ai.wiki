@@ -73,6 +73,7 @@ This tells the `AliasManager` to map the keyword `mycmd` to the given class. Whe
 Many standard Unix-like commands are implemented in `shell/src/shell/org/jnode/shell/command/` and `cli/src/`.
 
 *   **File operations:** `ls`, `cp`, `mv`, `rm`, `cat`, `mkdir`
+*   **Encoding:** `base64`
 *   **System info:** `free`, `ps`, `threads`, `gc`, `dmesg`
 *   **Network:** `ping`, `ifconfig`, `route`
 *   **Disk:** `mount`, `fdisk`, `format`
@@ -109,6 +110,22 @@ Descriptor (`cli/descriptors/org.jnode.command.file.xml:339-346`):
   </sequence>
 </syntax>
 ```
+
+## The `base64` Command
+
+`cli/src/commands/org/jnode/command/system/Base64Command.java` (299 lines) encodes or decodes RFC 4648 base64. It was added because JNode had no base64 command, so every file transfer over the serial console needed chunked echo and a pasted payload could not be decoded interactively.
+
+```java
+private final FlagArgument argDecode;   // -d / --decode
+private final FileArgument argFiles;    // MULTIPLE | OPTIONAL | EXISTING
+```
+
+- **Java 1.6 has no `java.util.Base64`**, so the codec is self-contained: a 64-character alphabet, `=` padding, `encodeLine`/`decodeQuantum` static helpers.
+- Encoding reads from stdin or each file argument and writes to stdout, wrapping at **76 columns** (`LINE_LENGTH`) with a trailing newline — 57 input bytes per line (`BYTES_PER_LINE`). It reads whole 57-byte lines with `fill()` rather than relying on `InputStream.read` returning a full buffer.
+- The decoder skips `\n`/`\r`, so GNU-wrapped and CRLF-wrapped input both work. Like GNU it decodes an **unpadded final quantum** as far as it can, but reports `<name>: invalid base64 input` on **stderr** and exits **1** because the quantum was incomplete. Characters outside the alphabet do the same; the error is reported once per stream.
+- `-d`/`--decode` is declared inside an `<optionSet>`; the files argument is a `<repeat minCount="0">`, so `base64 a b` and stdin both work.
+
+The black-box spec is `cli/src/test/org/jnode/test/command/system/base64-command-tests.xml` (16 cases): padding for one- and two-byte remainders, 76-column wrapping, GNU-wrapped and CRLF input, unpadded/invalid input with rc 1, file input, decode-to-file, a round trip through `cmp`, and a `cat | base64 | base64 -d` pipeline.
 
 ## The `ant` Command
 

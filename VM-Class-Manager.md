@@ -52,7 +52,7 @@ The complete class loading and linking pipeline:
    → sets ST_LINKED state flag
 
 3. VmType.initialize()
-   → invokes <clinit> via VmReflection.invokeStatic()
+   → invokes <clinit> via doInitialize()
    → sets SST_INITIALIZED / IST_INITIALIZED state flag
 ```
 
@@ -69,13 +69,46 @@ ST_VERIFYING (0x0004)  → Bytecode verification in progress
 ST_VERIFIED (0x0008)   → Bytecode verification complete
 ST_COMPILING (0x0080)  → JIT compilation in progress
 ST_COMPILED (0x0040)   → JIT compilation complete
-ST_LINKED (0x2000)     → prepare + verify + compile all done
-ST_INITIALIZING        → <clinit> execution in progress
-ST_INITIALIZED         → <clinit> execution complete
 ST_INVALID (0x8000)    → Class loading failed
+ST_LINKED (0x2000)     → prepare + verify + compile all done
+ST_ALWAYS_INITIALIZED (0x0100) → Class has no initializer (always ready)
+
+Isolate-specific:
+IST_INITIALIZED (0x0100)   → isolate <clinit> execution complete
+IST_INITIALIZING (0x0200)  → isolate <clinit> execution in progress
+
+Shared-statics-specific:
+SST_INITIALIZED (0x0100)   → shared <clinit> execution complete
+SST_INITIALIZING (0x0400)  → shared <clinit> execution in progress
 ```
 
 State transitions are enforced by `doPrepare()`, `doVerify()`, `doCompile()`, and `doInitialize()` methods, each of which checks preconditions and sets the appropriate flags.
+
+### Class Initialization and the `SST_INITIALIZING` Bit
+
+`initialize()` follows JVMS §5.5: a thread that requests initialization of a class being initialized by **another** thread must block until that initialization completes.
+
+```java
+@Inline
+public final void initialize() {
+    if (!isInitialized()) {
+        if (!isInitializing()) {
+            linkAndInitialize();
+        } else {
+            doInitialize();   // synchronized on this type; blocks for the whole of <clinit>
+        }
+    }
+}
+```
+
+Two bugs motivated this shape:
+
+- `initialize()` used to **return** when the `INITIALIZING` bit was already set, so the caller read static fields while `<clinit>` was still writing them. A class literal is not a constant expression (javac emits no `ConstantValue` attribute for it), so the slot really is `null` until `<clinit>` runs — this is how `ConsoleManager.NAME` came back `null` and `TextScreenConsolePlugin` failed with *"bind: name must not be null"*, leaving the VM with no bound `ConsoleManager` and breaking the shell.
+- `SST_INITIALIZING` aliased `ST_ALWAYS_INITIALIZED` (both `0x0100`), so a **shared-statics** type looked initialized while its `<clinit>` was running. `isInitialized()` masks `ST_ALWAYS_INITIALIZED | SST_INITIALIZED`, so a second thread returned at the outer guard instead of blocking, and the same bit gates `isAlwaysInitialized()`, so the JIT emitted class-init-free code for any method compiled inside that window. `SST_INITIALIZING` now has its own free bit (`0x0400`).
+
+**Side effect to know:** `doPrepare`, `doVerify`, `doCompile` and `doInitialize` are all `synchronized` on the same `VmType`, so routing the `INITIALIZING` case through `doInitialize` also serializes `initialize()` behind them. Two threads running mutually referencing `<clinit>`s on two types can therefore deadlock (a silent hang) where they previously raced.
+
+`VmTypeStateTest` (8 tests, host-runnable) reads the constants **reflectively** — they are compile-time constants, so a direct reference could never observe a later change — and replays the `initialize()`/`doInitialize()` guard with them.
 
 ### VmType Hierarchy
 
@@ -232,6 +265,9 @@ These are reconstructed from the boot image via `loadFromBootClassArray()` when 
 - **No single "manager" class**: The issue #75 referenced `VmTypeManager.java` and `VmClassManager.java` — these files do not exist. Class management is distributed across `VmType`, `ClassDecoder`, and `VmClassLoader`.
 - **Verification is a TODO**: `VmType.doVerify()` only checks the superclass chain. Full bytecode verification is not implemented — JNode trusts the class files it loads.
 - **Array classes delegate to component type**: `VmArrayClass.prepare()`, `compile()`, and `verify()` all delegate to the component type first, ensuring the component class is fully linked before the array class.
+- **`initialize()` must block, not return, on a concurrent `<clinit>`.** Returning lets the caller read half-written statics; a class literal has no `ConstantValue`, so its slot is genuinely `null` until `<clinit>` runs. This was the `ConsoleManager.NAME == null` / *"bind: name must not be null"* shell breakage.
+- **`SST_INITIALIZING` must not alias `ST_ALWAYS_INITIALIZED`.** Both used to be `0x0100`; while one thread ran a shared `<clinit>`, `isInitialized()` and `isAlwaysInitialized()` reported the type ready, so another thread skipped the block and the JIT dropped the class-init guard. It now has its own bit `0x0400`.
+- **Blocking `initialize()` couples to the type monitor.** `doPrepare`/`doVerify`/`doCompile`/`doInitialize` share the monitor, so mutually referencing `<clinit>`s on two types can now deadlock (silent hang) instead of racing.
 - **Interfaces have no TIB**: `VmInterfaceClass.prepareTIB()` and `prepareIMT()` both return null. Interface method dispatch uses the IMT in the implementing class, not the interface itself.
 - **Pragma annotations control compilation**: JNode uses custom `@Pragma` annotations to control JIT compilation behavior (e.g., `@NoInline`, `@Uninterruptible`). ClassDecoder reads these during bytecode parsing.
 - **Native method replacement**: `ClassDecoder.getNativeCodeReplacement()` allows JNode to substitute native method implementations with Java code at class load time.

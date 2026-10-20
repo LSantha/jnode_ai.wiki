@@ -1,6 +1,6 @@
 # Core Test Suite
 
-> `CoreTestSuite` is the single `@RunWith(Suite.class)` entry point that `core/build-tests.xml` runs; it went from 8 classes / 203 tests to 14 classes / 272 runnable tests in one week by converting stranded `main()` and JUnit 3 classes into host-runnable JUnit 4.
+> `CoreTestSuite` is the single `@RunWith(Suite.class)` entry point that `core/build-tests.xml` runs; it went from 8 classes / 203 tests to 14 classes / 272 runnable tests in one week by converting stranded `main()` and JUnit 3 classes into host-runnable JUnit 4, and to **15 classes / 280 runnable tests** when `VmTypeStateTest` was added on 2026-10-16.
 
 ## Overview
 
@@ -15,6 +15,7 @@
     WaitTest.class,         JavaCommandParserTest.class,
     ThreadingTestJUnit4.class, X86RegisterPoolTest.class,
     X86StreamTest.class,  X86Level1ACompilerVisitorTest.class,
+    VmTypeStateTest.class,
 })
 public class CoreTestSuite { }
 ```
@@ -23,6 +24,7 @@ public class CoreTestSuite { }
 |-----|---------|-----------------|
 | Before 2026-09-27 | 8 | 203 |
 | After (2026-10-03) | 14 | 273 annotations / **272 runnable** (`X86StreamTest.testDumpStreamToFile` is `@Ignore`d) |
+| After (2026-10-16) | 15 | 281 annotations / **280 runnable** (`VmTypeStateTest` adds 8) |
 
 `VersionTest` alone contributes 95 of those.
 
@@ -53,6 +55,7 @@ These tests run in the **build host's** OpenJDK against the JNode core jar, so t
 | `org.jnode.test.WaitTest` | 6 | `Object.wait`/`notify`/`notifyAll` semantics |
 | `org.jnode.test.ViewMethodTest` | 6 | method metadata; the one class with a guest-only test |
 | `org.jnode.vm.x86.compiler.l1a.X86Level1ACompilerVisitorTest` | 6 | L1A bytecode-visitor wrapping and release (added 2026-10-10) |
+| `org.jnode.vm.classmgr.VmTypeStateTest` | 8 | Reflective `VmTypeState` constant checks plus a replay of the `initialize()`/`doInitialize()` guard, including `SST_INITIALIZING` no longer aliasing `ST_ALWAYS_INITIALIZED` (added 2026-10-16) |
 
 ## The 2026-10-03 Wiring Campaign
 

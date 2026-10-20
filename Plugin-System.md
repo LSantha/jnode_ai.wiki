@@ -127,7 +127,7 @@ The plugin list also declares the main class to launch:
 
 - **Build-time pre-loading** — `BootImageBuilder` pre-loads plugin descriptors and bakes the `PluginRegistry` into the boot image. The registry field in `Main.java` is set at build time.
 - **No dynamic loading at runtime** — Unlike Eclipse OSGi, JNode's plugin system is primarily static. All plugins are loaded at boot from the init-jar.
-- **Fragment vs. Plugin** — A `FragmentDescriptor` attaches to a host plugin and shares its classloader. Used for classpath extensions.
+- **Fragment vs. Plugin** — A `FragmentDescriptor` attaches to a host plugin and shares its classloader. Used for classpath extensions. An empty fragment is not harmless: `org.classpath.ext.corba` was removed on 2026-10-13 together with its plugin-list entry, and the 72 package exports it referenced were dropped from `org.classpath.ext.core.xml` (see [[Class-Library-Integration]]).
 - **Version string** — `@VERSION@` in descriptors is replaced at build time by Ant.
 - **AutoUnzipPlugin** — A special plugin type that auto-extracts ZIP content (used for classpath resources).
 - **Circular dependencies** — Not supported. The build will fail if plugins have circular imports.

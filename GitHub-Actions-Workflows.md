@@ -4,11 +4,11 @@
 
 ## Overview
 
-JNode uses GitHub Actions for continuous integration, automated testing, boot verification, AI-assisted issue resolution, and wiki maintenance. Seven workflows cover the full development lifecycle from code push to documentation updates.
+JNode uses GitHub Actions for continuous integration, automated testing, boot verification, AI-assisted issue resolution, and wiki maintenance. Eight workflows cover the full development lifecycle from code push to documentation updates.
 
 All workflows use `concurrency` groups to prevent redundant runs and share common setup patterns (JDK 8, QEMU, artifact caching).
 
-The four agent workflows (`triage.yml`, `auto-triage.yml`, `ticket-runner.yml`, `orchestrator.yml`) plus the three JavaScript state machines form a single system documented separately in [[Agent-Issue-Pipeline]]. This page is the file-level reference.
+The agent workflows (`triage.yml`, `auto-triage.yml`, `ticket-runner.yml`, `orchestrator.yml`, `watchdog.yml`) plus the JavaScript state machines form a single system documented separately in [[Agent-Issue-Pipeline]]. This page is the file-level reference.
 
 ## Workflows
 
@@ -17,9 +17,10 @@ The four agent workflows (`triage.yml`, `auto-triage.yml`, `ticket-runner.yml`, 
 | Java CI | `ant.yml` | push/PR to `master`, manual | Build combined ISO, run JUnit tests, 32+64-bit QEMU boot, CI self-heal |
 | Auto Triage | `auto-triage.yml` | `issues: opened`, `issue_comment: created` | Receptionist: posts and re-posts `/oc triage` requests |
 | Triage | `triage.yml` | `/oc triage` issue comment | Read-only classification run |
-| OpenCode | `opencode.yml` | issue/PR comment with `/oc` (excluding `/oc triage`) | AI agent resolves issues or reviews PRs |
-| Ticket Runner | `ticket-runner.yml` | `/run` comment, `kind/` label, workflow completion, PR review | Per-ticket multi-turn DEV→REVIEW→FEEDBACK→HUMAN_REVIEW→MERGE loop |
+| OpenCode | `opencode.yml` | issue/PR comment with `/oc` (excluding `/oc triage` and `/oc approve`) | AI agent resolves issues or reviews PRs |
+| Ticket Runner | `ticket-runner.yml` | `/run`, `/oc approve`, `kind/` label, workflow completion, PR review | Per-ticket multi-turn DEV→REVIEW→FEEDBACK→HUMAN_REVIEW→MERGE loop |
 | Task Orchestrator | `orchestrator.yml` | `/orchestrate` comment, workflow completion, PR review | Batch coordination over a master issue |
+| Stall Watchdog | `watchdog.yml` | schedule every 15 min, manual | Re-post a trigger when a workflow wakeup was provably lost |
 | Wiki Update | `wiki-update.yml` | Weekly cron (Sunday 06:00 UTC), manual | Analyze commits and update wiki pages |
 | Pages | `pages.yml` | push to `master` (pages paths), manual | Deploy MkDocs documentation to GitHub Pages |
 
@@ -159,7 +160,7 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 2. Determine the commit range: `github.event.inputs.since` → `.wiki/.last-wiki-update` → `date -d '7 days ago'`; `until=$(date +%Y-%m-%d)`
 3. `git log --oneline --since=… --reverse`; write `commit_count` and `skip=true|false`
 4. Run the OpenCode agent with a prompt to analyze the commits and follow the `update-wiki` skill
-5. Update the `.wiki/.last-wiki-update` marker and push it (`|| true`)
+5. Update the `.wiki/.last-wiki-update` marker and push it from inside the wiki clone
 
 **Inputs:** `since` (optional) — override the start date (YYYY-MM-DD)
 
@@ -169,8 +170,14 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 - Agent step is gated on `skip != 'true'`, so a no-commit week costs one job
 - The agent must push to the wiki repo manually, then create and close an issue titled `Weekly Wiki Update: <since> to <until>`
 - `Report results` writes to `$GITHUB_STEP_SUMMARY`
+- **60-minute job timeout** (`timeout-minutes: 60`): the pass runs the same agent on a heavier task than `/oc` (which allows 45), and both the 2026-09-20 and 2026-10-18 runs died at exactly 30:00 mid-agent with no Weekly Wiki Update issue.
+- **The marker push has credentials and an identity.** The wiki clone is a separate repo, so the step installs `GH_TOKEN` (`secrets.GH_PAT`), runs `gh auth setup-git`, sets `user.name "LSantha"` / `user.email "LSantha@users.noreply.github.com"`, skips cleanly when the marker is unchanged, and no longer masks a real push failure with `|| true`. Before this the marker was stuck at 2026-10-04: the clone had no credentials ("could not read Username") and then no identity ("Author identity unknown"), both hidden by `|| true`.
 
-**Permissions:** `id-token: write`, `contents: write`, `issues: write`. `timeout-minutes: 30`.
+**Permissions:** `id-token: write`, `contents: write`, `issues: write`. `timeout-minutes: 60`.
+
+## Stall Watchdog (`watchdog.yml`)
+
+Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) plus manual dispatch. Calls `.github/scripts/watchdog.js`, a **trigger re-emitter** rather than a second state machine. It reads runner state and the Actions runs API and, only when a wakeup was provably lost, re-posts the trigger a human would (`/run`, `/orchestrate`, or the marker-deduped CI-heal `/oc fix`) and removes a leaked `orchestrator/locked` label. It never advances a phase, merges, or labels a ticket, so every existing guard still applies. Dry-run by default; see [[Agent-Issue-Pipeline]] for the evidence rules, cooldown/attempt cap and fail-closed read.
 
 ## Key Components
 
@@ -182,6 +189,7 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 | `opencode.yml` | `.github/workflows/opencode.yml` | `opencode` — the build agent |
 | `ticket-runner.yml` | `.github/workflows/ticket-runner.yml` | `Ticket Runner` — per-ticket state machine |
 | `orchestrator.yml` | `.github/workflows/orchestrator.yml` | `Task Orchestrator` — batch coordination |
+| `watchdog.yml` | `.github/workflows/watchdog.yml` | `Stall watchdog` — 15-minute lost-wakeup recovery |
 | `pages.yml` | `.github/workflows/pages.yml` | MkDocs deployment |
 | `wiki-update.yml` | `.github/workflows/wiki-update.yml` | Weekly wiki maintenance |
 | `jnode.properties` | `.github/qemu/jnode.properties` | QEMU build configuration |
@@ -191,8 +199,11 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 | `ticket-runner.js` | `.github/scripts/ticket-runner.js` | Per-ticket multi-turn state machine |
 | `orchestrator-helpers.js` | `.github/scripts/orchestrator-helpers.js` | Shared REST helpers, verdict parsing, merge-safety gate, verified `mergePR` |
 | `orchestrator.js` | `.github/scripts/orchestrator.js` | Batch orchestration logic |
+| `trusted-author.js` | `.github/scripts/trusted-author.js` | Allowlist and bot detection shared by the runners and workflow guards |
+| `watchdog.js` | `.github/scripts/watchdog.js` | Evidence-based trigger re-emitter (dry-run by default) |
+| `prepare-commit-msg` | `.github/hooks/prepare-commit-msg` | `Assisted-by:` trailer + agent co-author strip |
 | `sync-labels.js` | `.github/scripts/sync-labels.js` | Label bootstrap CLI |
-| `tests/*.test.js` | `.github/scripts/tests/` | 105 `node:test` unit tests for the three state machines |
+| `tests/*.test.js` | `.github/scripts/tests/` | 219 `node:test` unit tests |
 | `AGENTS.md` | `.github/AGENTS.md` | 274-line pipeline spec |
 
 ## Gotchas
@@ -200,7 +211,9 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 - **ISO caching** — `opencode.yml` caches the ISO build. If build scripts or Java files change, the cache key hash changes and a rebuild occurs. Stale caches can cause boot failures.
 - **QEMU boot timeout** — the boot jobs use a 120s timeout. Slow CI runners may need this increased.
 - **Wiki auto-push** — the wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push. See [[Changelog]].
-- **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml` and `orchestrator.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
+- **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml`, `orchestrator.yml` and `watchdog.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
+- **Agent pushes use the PAT, not `GITHUB_TOKEN`.** `opencode.yml` checks out with `persist-credentials: false` and installs `GH_PAT` as the https extraheader. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and GitHub parks the PR's Java CI run in `action_required`, stalling the loop.
+- **Agent workflows are pinned to the current free model.** `OPENCODE_MODEL = opencode/deepseek-v4.1-flash-free` in `opencode.yml`; `triage.yml` and `wiki-update.yml` pass the same value as `with: model`. It replaced `opencode/space-bunny-free`, which was retired and made every run fail with *Model not found*.
 - **Permissions** — agent workflows need `id-token: write` for OIDC and `contents: write` for wiki cloning. `triage.yml` deliberately has neither, which is what makes a push impossible.
 - **Workflow run names are load-bearing** — `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `workflow_run.display_title`. Renaming the workflow breaks auto-start after triage.
 - **A merge that returns 204 or an unparseable body is not a failure** — `mergePR` re-fetches the PR and requires `merged === true`. See [[Agent-Issue-Pipeline]].

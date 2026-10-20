@@ -74,9 +74,9 @@ Without `PCI_COMMAND_MASTER` the DMA engine may not drive PCI bus cycles at all.
 ### 3. Codec bring-up
 
 - **Cold reset**: `GLOB_CNT` (NABM + 0x2C) bit 1 is `AC'97 Cold Reset#`, active low. The ICH PRM sequence is: clear the bit (assert `AC_RESET#`), wait 10 ms, set it again (release `AC_RESET#`), then poll `GLOB_STA` bit 8 (`GLOB_STA_PCR`, primary codec ready) for up to a second. Extensions cleared at the same time: `GLOB_CNT_ACLINK_OFF` (bit 3, shutdown) and the 2/4/6-channel mask (bits 21:20) which is forced back to stereo.
-- **Power**: NAM 0x26 (`NAM_POWERDOWN_CTRL_STAT`) — the four section power bits (`0x000F`: ADC, DAC, analog, reference) are OR'ed with the ready-status bits (`0x0F00`), which must be preserved.
+- **Power**: NAM 0x26 (`NAM_POWERDOWN_CTRL_STAT`) has two halves with opposite meanings. The **control** bits are the high nibble (`NAM_POWER_DOWN_PR_MASK = 0x0F00`: ADC, DAC, analog, reference) and power a section **down** when set; the **low** nibble (`NAM_POWER_STATUS_MASK = 0x000F`) is the per-section ready status the codec drives. The driver clears the control bits, keeps the external amplifier on (`NAM_POWER_EAPD = 0x8000`), and polls the status bits until every section reports ready, with a timeout and a register dump. On QEMU the register then reads `0x000f`.
 - **Register reset**: writing anything to NAM 0x00 resets *all* mixer registers to defaults. Do this **before** programming volumes — most volume registers default to muted (master = `0x8000`), which is the classic "the driver runs but there is no sound" bug.
-- **Volumes**: NAM 0x02 (master) and 0x04 (headphone) are written with `0x0000` (unmuted, 0 dB); NAM 0x18 (PCM out) with `0x0808` (0 dB, 5-bit fields per channel).
+- **Volumes**: NAM 0x02 (master) and 0x04 (headphone) are written with `NAM_VOLUME_0DB = 0x0000` (unmuted, 0 dB). NAM 0x18 (PCM out) is initialized to the separate documented `NAM_PCM_OUT_DEFAULT = 0x0808` — **8 attenuation steps, about −12 dB, not 0 dB**; the deliberate headroom keeps a caller's first samples from clipping. Register 0x0A is the PC-beep volume (`NAM_PC_BEEP_VOLUME`); 0x08 is the master tone register (`NAM_MASTER_TONE`).
 - **Variable rate**: if NAM 0x28 bit 0 (`NAM_EI_VRA`) is set, VRA is enabled in NAM 0x2A bit 0 and the rate is programmed into NAM 0x2C. Without VRA the codec only accepts 48 kHz.
 
 ### 4. Sample format — `PcmFormat`
@@ -90,7 +90,9 @@ Without `PCI_COMMAND_MASTER` the DMA engine may not drive PCI bus cycles at all.
 | `getWordsPerFrame()` | `(channels * getSampleBytes()) / 2` — **this is what the BDL length field counts** |
 | `wordsIn(bytes)` | `(bytes / frameSize) * wordsPerFrame`, throwing `IllegalArgumentException` if the byte count is not a whole number of frames |
 
-The global control register encodes the same two choices: `GLOB_CNT_PCM_20BIT` (`0x00400000`) for 20-bit, `GLOB_CNT_PCM_4` (`0x00100000`) / `GLOB_CNT_PCM_6` (`0x00200000`) in bits 21:20, masked by `GLOB_CNT_PCM_246_MASK`. The codec advertises what it can do read-only in `GLOB_STA`: `GLOB_STA_MULTICHAN_CAP` (bits 21:20 → 0/1/2 = 2/4/6 channels) and `GLOB_STA_SAMPLE_16_20` (ICH4+ 16 and 20 bit). `readCapabilities()` decodes both into `maxChannels` and `sample16_20`; `setSpeakerFormat(PcmFormat)` then refuses a format the controller cannot play with "Controller does not support 20 bit samples" or "Controller reports N output channels, not M".
+The global control register encodes the same two choices: `GLOB_CNT_PCM_20BIT` (`0x00400000`) for 20-bit, `GLOB_CNT_PCM_4` (`0x00100000`) / `GLOB_CNT_PCM_6` (`0x00200000`) in bits 21:20, masked by `GLOB_CNT_PCM_246_MASK`. The codec advertises what it can do read-only in `GLOB_STA`: `GLOB_STA_MULTICHAN_CAP` (bits 21:20 → 0/1/2 = 2/4/6 channels) and `GLOB_STA_SAMPLE_16_20` (ICH4+ 16 and 20 bit). `readCapabilities()` decodes both into `maxChannels` and `sample16_20` and logs them, so a 6-channel codec says so in the boot log.
+
+**Only 16-bit stereo is playable end to end.** `setSpeakerFormat(PcmFormat)` accepts `STEREO_16` and rejects everything else with an `UnsupportedOperationException` that names the format. The mixer, WAV converter and tone generator all produce 16-bit stereo, and a 20-bit stream counts its descriptor length in 32-bit words rather than 16-bit ones, so a multi-channel request would silently play off pitch. The descriptor ring is nevertheless **format aware** (see below), so the geometry is correct for all four formats even though the public path pins one.
 
 ### 5. Buffer Descriptor List as JNode memory
 
@@ -102,17 +104,22 @@ The BDL is the scatter/gather table the DMA engine walks. Each of the up to 32 e
 | 0x04 | 31 | `BD_IOC` — interrupt on completion of this buffer |
 | | 30 | `BD_BUP` — buffer underrun policy (repeat last sample) |
 | | 29:16 | reserved |
-| | 15:0 | number of **16-bit samples** (2 samples = 1 stereo frame; max 65536, must be even) |
+| | 15:0 | number of **16-bit words** (2 words = 1 stereo frame; **max 65534** — 65536 cannot be encoded as a nonzero field, and only even counts are legal) |
 
-`BufferDescriptorList` claims one contiguous block with
+`BufferDescriptorList` holds its `PcmFormat`, sizes every buffer from `getFrameSize()` (4 or 8 or 12 bytes per frame — not a hard-wired 4), converts bytes to the 16-bit words the hardware counts, and validates the requested frames-per-buffer. The capture ring is built for 16-bit stereo, which is what capture is. It claims one contiguous block with
 
 ```java
 mem = rm.claimMemoryResource(owner, null, total, ResourceManager.MEMMODE_ALLOC_DMA);
 bdl   = mem.claimChildResource(entryCount * 8, BDL_ALIGN);   // 128-byte aligned
-buf[i] = mem.claimChildResource(framesPerBuffer * 4, BUFFER_ALIGN); // 8-byte aligned
+buf[i] = mem.claimChildResource(framesPerBuffer * frameSize, BUFFER_ALIGN); // 8-byte aligned
 ```
 
 `MEMMODE_ALLOC_DMA` makes `MemoryResourceImpl` allocate from `Unsafe.getMinAddress()` in 64 KB steps, i.e. from the low DMA-compatible zone. AC'97's `BDBAR` only holds 32 bits, so any memory works in principle, but the DMA allocator guarantees a physically contiguous block with a stable address, which is what a bus-master descriptor needs. `DEFAULT_ENTRY_COUNT = BDL_MAX_ENTRIES` (32) and `DEFAULT_FRAMES_PER_BUFFER = 1024` (4096 bytes, ~21 ms), so the default ring is 128 KB of DMA memory and `getPlaybackLatencyMs()` reports **682 ms**.
+
+Two checks make the ring safe rather than merely plausible:
+
+- `validateDmaBounds(address, size)` covers the **whole block**, not the start address. A descriptor pointer is 32 bits, so a buffer that starts below 4 GB and *ends* above it is only partly reachable; `toInt()` made such a start look fine and the controller read the tail as garbage PCM.
+- The alignment is **verified** — the descriptor list and every sample buffer — and refused by name with the address and the boundary. A non-power-of-two alignment is rejected as a programming error, because `-1` marks every address aligned and silently disables the check.
 
 The descriptor is written through `MemoryResource.setInt`, which is a plain little-endian 32-bit store — the same byte order the controller expects on x86:
 
@@ -137,7 +144,7 @@ When `CIV` catches up with `LVI` the engine halts itself (`SR_DCH`); the next `L
 
 ### 7. Sample-accurate position from CIV + PICB
 
-`getPosition()` and `getQueuedFrames()` reconstruct how much audio is still buffered from two registers and one remembered array. `write()` records `descriptorSamples[index] = samples` **before** publishing `LVI`, because the hardware only exposes the *current* descriptor's remaining count:
+`getPositionLong()` and `getQueuedFramesLong()` reconstruct how much audio is still buffered from two registers and one remembered array. `write()` records `descriptorSamples[index] = samples` **before** publishing `LVI`, because the hardware only exposes the *current* descriptor's remaining count:
 
 ```java
 public static long remainingSamples(int[] descriptorSamples, int entryCount,
@@ -153,7 +160,7 @@ public static long remainingSamples(int[] descriptorSamples, int entryCount,
 }
 ```
 
-`getPosition()` is `totalQueuedFrames - remainingFrames()` clamped at 0, so it is monotonically non-decreasing and never claims more progress than the engine actually made. Index helpers: `maskEngineIndex(i) = i & BDL_INDEX_MASK (0x1F)`, `nextIndex(lvi,n) = (lvi+1) % n`, `inFlightCount(lvi,civ,n) = (((lvi - civ) + n) % n) + 1`, `isRingFull(lvi,civ,n) = nextIndex(lvi,n) == civ`.
+`getPositionLong()` is `totalQueuedFrames - remainingFrames()` clamped at 0, so it is monotonically non-decreasing and never claims more progress than the engine actually made. Both accessors are `long`: an `int` frame count holds only ~12 hours of 48 kHz stereo and then wraps negative; the `int` versions were removed rather than kept as truncating wrappers. The `CIV`/`PICB` pair is read until it is stable (bounded retries, last read wins), because reading them separately lets the engine advance between the two and counts a buffer twice — a queued count that jumps up instead of counting down. Index helpers: `maskEngineIndex(i) = i & BDL_INDEX_MASK (0x1F)`, `nextIndex(lvi,n) = (lvi+1) % n`, `inFlightCount(lvi,civ,n) = (((lvi - civ) + n) % n) + 1`, `isRingFull(lvi,civ,n) = nextIndex(lvi,n) == civ`.
 
 ### 8. `drain()` and the underrun policy
 
@@ -199,13 +206,15 @@ The PCM **in** register box at NABM + `0x00` is the exact same register set as P
 
 Global status splits correspondingly: `GLOB_STA_PIINT = 0x20` for capture, `GLOB_STA_POINT = 0x40` for playback.
 
-`AC97Core` keeps a completely separate `captureLock`, a separately claimed `captureBdl` (`CAPTURE_ENTRY_COUNT = 32` × `CAPTURE_FRAMES_PER_BUFFER = 512`, ~11 ms each) and its own cursor/recovery counters. `openCapture(rate)` programs **both** `NAM_PCM_FRONT_DAC_RATE` and `NAM_PCM_LR_ADC_RATE`, defaults to `RECORD_SELECT_MIC` with zero gain, arms every descriptor up front (no prebuffering — recording has no first-note gap to hide) and starts the engine.
+`AC97Core` keeps a completely separate `captureLock`, a separately claimed `captureBdl` (`CAPTURE_ENTRY_COUNT = 32` × `CAPTURE_FRAMES_PER_BUFFER = 512`, ~11 ms each) and its own cursor/recovery counters. Playback and capture also have **separate rate fields** (`sampleRate` + `captureSampleRate`) under their own engine locks: the DAC and ADC have separate rate registers, so a capture at 8 kHz must not silently change a running playback rate. `openCapture(rate)` programs only `NAM_PCM_LR_ADC_RATE`, defaults to `RECORD_SELECT_MIC` with zero gain, arms every descriptor up front (no prebuffering — recording has no first-note gap to hide), zeroes the sample buffers so an unwritten buffer reads as silence, and starts the engine **at the descriptor the controller is filling**. Without that last step a second capture begins with the tail of the first: the register-box reset stops the engine but does not move its index, so the reader started at descriptor 0 while the controller was mid-ring. The last valid index is placed behind the controller's own as well, so the engine always has something left to fill instead of waiting for a reader that is waiting for it.
 
-`readCapture(byte[] pcm, int offset, int length)` requires a whole number of stereo frames, blocks until the destination is **completely** filled, and always returns `length`. Each time the reader exhausts the current descriptor it re-arms it and advances `captureLastHandled`; if `completedCaptureCount(captureCurrentIndex, captureLastHandled, entryCount)` is zero it calls `tryRecoverCapture()` and otherwise waits 250 ms. A re-armed descriptor is followed by a check of `SR_DCH` and a `CR_IOCE | CR_RPBM` re-kick if the engine halted in the meantime — without it a recorder stops forever at a ring boundary.
+`readCapture(byte[] pcm, int offset, int length)` requires a whole number of stereo frames, blocks until the destination is **completely** filled, and always returns `length`. Each time the reader exhausts the current descriptor it re-arms it and advances `captureLastHandled`; if `completedCaptureCount(captureCurrentIndex, captureLastHandled, entryCount)` is zero it calls `tryRecoverCapture()` and otherwise waits 250 ms. A re-armed descriptor is followed by a check of `SR_DCH` and a `CR_IOCE | CR_RPBM` re-kick if the engine halted in the meantime — without it a recorder stops forever at a ring boundary. After every wait and before any recovery the loop re-checks the capture-open state, and recovery itself refuses to run on a closed stream; `release()` takes the capture lock, marks capture closed, stops the PCM-in engine and wakes a blocked reader **before** freeing the rings, so a close or plugin unload can never restart dead hardware or copy out of freed memory.
 
-`setRecordSource(select, gainSteps)` validates and writes `NAM_RECORD_SELECT` (`0x1C`) plus the gain to **both** `NAM_RECORD_GAIN` and `NAM_RECORD_GAIN_MIC` (`0x1E`). `validateRecordSource` rejects a value `> 0xFFFF` and any value whose low byte differs from its high byte: the register is a 7-bit mux **per channel** (right in bits 6:0, left in bits 14:8), so line-in must be `RECORD_SELECT_LINE = 0x0404`, not `0x0400`. `AC97CaptureCommand`'s `Source` enum (`MIC = 0x0000`, `LINE = 0x0404`) is parsed case-insensitively through a private `SourceArgument extends EnumArgument<Source>`.
+`setRecordSource(select, gainSteps)` validates and writes `NAM_RECORD_SELECT` (`0x1C`) and the gain to **`NAM_RECORD_GAIN` only**. `NAM_RECORD_GAIN_MIC` (`0x1E`) holds the microphone boost in bits 9:6, which `setMicGainSteps` owns, so writing the record gain there as well silently moved the boost of the next capture. The gain is bounds-checked (`0..15`) at the API boundary *and* declared with its range in the command syntax, instead of being masked with `0x0F` (a gain of 16 wrapped into the neighbouring field). `validateRecordSource` rejects a value `> 0xFFFF` and any value whose low byte differs from its high byte: the register is a 7-bit mux **per channel** (right in bits 6:0, left in bits 14:8), so line-in must be `RECORD_SELECT_LINE = 0x0404`, not `0x0400`. `AC97CaptureCommand`'s `Source` enum (`MIC = 0x0000`, `LINE = 0x0404`) is parsed case-insensitively through a private `SourceArgument extends EnumArgument<Source>`.
 
 Microphone gain is a separate 4-bit boost field in `NAM_RECORD_GAIN_MIC` bits 9:6 (`validateMicGainSteps` rejects `< 0 || > 15`); `setMicGainSteps` is a read-modify-write preserving the neighbouring bits.
+
+All six commands take `--device N` because a machine can have more than one codec; an out-of-range index names the devices that do exist. The `ac97capture` level window is a `CaptureLevels` value object (rather than inline command code) that closes on the **frames** it was asked for, counts a full-scale negative sample as both peak and clip, and reports every 100 ms — its predecessor thresholded on frames but closed on samples, so a 100 ms window fired every 50 ms.
 
 ### 11. WAV — `WavFile`
 
@@ -214,6 +223,8 @@ Microphone gain is a separate 4-bit boost field in `NAM_RECORD_GAIN_MIC` bits 9:
 `createHeader(dataLength, sampleRate, channels, bitsPerSample)` writes the canonical 44-byte RIFF/WAVE/`fmt `/`data` header with little-endian integers and the derived `byteRate = sampleRate * channels * bits/8` and `blockAlign = channels * bits/8`.
 
 `parseFormat(byte[] header, int length)` walks chunks from offset 12 with odd-length padding (`offset = chunkData + chunkLength + (chunkLength & 1)`), rejecting a `fmt ` chunk shorter than 16 bytes, a non-1 format tag, more than 2 channels, a bit depth that is not 8 or 16, and a sample rate outside 4000..48000. One asymmetry is deliberate: if a chunk claims more data than the buffer holds, parsing stops **unless** the tag is `data` — a truncated `data` chunk is a legal partial file, a truncated `fmt ` is not.
+
+A file with metadata chunks behind `fmt ` does not parse inside the canonical 44 header bytes, so the command re-reads into a wider buffer (`MAX_HEADER_SIZE = 4096`). The retry deliberately **fills a fresh buffer and copies it into place** rather than issuing a read at an offset: JNode's system-library file read fills from index zero even when asked to start at an offset, which would silently throw the first 44 bytes away. The rest is appended behind the bytes already read.
 
 `convertToStereo16(src, srcOffset, length, dst, dstOffset, channels, bitsPerSample)` is the format funnel everything else shares: 8-bit input is **unsigned with 128 as zero level** (`(src[ofs] - 128) << 8`), mono duplicates into both channels, and an incomplete trailing frame is dropped. `convertedLength(length, channels, bits)` is `(length / frameSize) * 4`.
 
@@ -240,7 +251,7 @@ pos = max(0.0, pos + (outFrames * step) - srcFrames);
 
 `createVoice()` returns a `MixerVoice` or `null` when `maxVoices` is exhausted. Each voice owns a `PcmQueue` — a fixed-capacity byte ring (`buffer`, `capacity`, `readPos`, `writePos`, `size`, `closed`) with per-method `synchronized` monitors, `notifyAll()` signalling, and up to two `System.arraycopy`s per wrap. `write` chunks by available space and **releases the lock between chunks** (an inner `synchronized (this)` inside the loop) so a blocked producer cannot freeze the mixer; `waitQuietly()` uses `wait(100)` and swallows `InterruptedException` on the documented grounds that a blocked producer stays blocked and the close path wakes it. `close()` sets `closed` and notifies, so a blocked write returns its partial count and a blocked read keeps draining.
 
-`MixerTask` zeroes `mixBuffer` each iteration, pulls up to one chunk from every non-empty voice, mixes it in, and writes one full chunk when any voice was active. When nothing is queued it `Thread.sleep(5)` rather than spinning.
+`MixerTask` zeroes `mixBuffer` each iteration, pulls up to one chunk from every non-empty voice, mixes it in, and writes one full chunk when any voice was active. When nothing is queued it `Thread.sleep(5)` rather than spinning. `running` and `voiceCount` are **volatile** so the mixing thread sees a gain change and a voice appearing/disappearing; a device that never accepts a chunk is counted and the task backs off after eight consecutive failures instead of busy-looping at full speed. `PcmQueue` reports an interrupt to a blocked producer (it used to swallow it, leaving a shutting-down producer blocked until somebody drained the queue), so the producer returns with what it wrote.
 
 Mixing arithmetic is static and unit-testable:
 
@@ -270,9 +281,15 @@ public static void mix(byte[] dst, int dstOffset, byte[] src, int srcOffset,
 
 `AC97Core` exposes `get/setMasterVolume` (`NAM_MASTER_VOLUME` `0x02`), `get/setPcmVolume` (`NAM_PCM_OUT_VOLUME` `0x18`) and `get/setHeadphoneVolume` (`NAM_HEADPHONE_VOLUME` `0x04`) as `MixerVolume` values, so **both channels are written in a single register write** and there is never a gap between them.
 
+`ac97volume` matches `--output master|pcm|headphone` case-insensitively and applies a level or mute to the **selected output alone**; with no selector it applies to master and PCM together, which preserves the old behaviour. Headphone used to be readable but not writable from the command at all.
+
 ### 15. Codec register access — `ac97reg`
 
 `validateCodecRegisterIndex(index)` rejects `index < 0`, `index > 0x7E` and any odd index (the mixer registers are 16-bit wide but byte addressed). `getCodecId()` is `(inNam(NAM_VENDOR_ID1) << 16) | (inNam(NAM_VENDOR_ID2) & 0xFFFF)`.
+
+Every NAM access goes through `ACC_SEMA` (NABM + `0x34`): `waitCodecSemaphore()` waits for `ACC_SEMA_CAS` with a bounded timeout, performs the access, then checks the read-completion status bit `GLOB_STA_RCS` and clears it. A set `RCS` means the read did not complete, so `inNam` returns `0xFFFF`. Following Linux, a failed access is still performed and merely **counted** (`codecErrors`): registers a codec does not implement never release the semaphore, so refusing to continue would break the ones that do exist. QEMU clears the semaphore immediately and never sets `RCS`, which is why the failure path can only be exercised on real hardware or a fake.
+
+`ac97reg` accepts `0x`-prefixed hex for the register index, the value and the device selector as well as decimal (`-g 0x2e` and `-g 46` read the same register), through a `RegisterArgument` that names what it expects when it rejects a value.
 
 `ac97reg` with no arguments dumps twelve registers: `NAM_RESET`, `NAM_MASTER_VOLUME`, `NAM_HEADPHONE_VOLUME`, `NAM_PCM_OUT_VOLUME`, `NAM_RECORD_SELECT`, `NAM_RECORD_GAIN`, `NAM_POWERDOWN_CTRL_STAT`, `NAM_EXTENDED_AUDIO_ID`, `NAM_EXTENDED_AUDIO_STATUS_CTRL`, `NAM_PCM_FRONT_DAC_RATE`, `NAM_VENDOR_ID1`, `NAM_VENDOR_ID2` — then the codec id.
 
@@ -282,7 +299,9 @@ public static void mix(byte[] dst, int dstOffset, byte[] src, int srcOffset,
 
 `getPlaybackLatencyMs()` is `(entryCount * framesPerBuffer * 1000) / sampleRate`: 682 ms at the 1024-frame default, 170 ms at 256 frames per buffer.
 
-`ac97info` always reports `playback open=`, `ring=<frames> frames per buffer, <ms>ms deep`, `format=` `rate=` `variable rate supported=`, `capture open=`, `buffers waiting=`, `microphone gain=` and `codec id=`.
+`ac97info` always reports `playback open=`, `ring=<frames> frames per buffer, <ms>ms deep`, `format=` `rate=` `variable rate supported=`, `capture open=`, `buffers waiting=`, `microphone gain=` and `codec id=`, plus the diagnostics `codec errors=` (semaphore/RCS failures), `fifo errors=`, `last valid buffers=` and `capture interrupts=`.
+
+The interrupt handler counts `fifoErrors`, `lastValidBuffers` and `captureInterrupts` in volatile counters instead of calling `log.debug`. The handler runs with interrupts disabled and log4j can allocate and take unrelated locks, so the fastest path in the driver must not be the one that can stall the machine. A working playback leaves `fifoErrors=0 lastValidBuffers=2` on a 600 ms tone; a 400 ms capture reports 48 capture interrupts.
 
 ### 17. Shell commands
 
@@ -290,12 +309,12 @@ All six are declared in `sound/descriptors/org.jnode.driver.sound.ac97.command.x
 
 | Command | Syntax |
 |---|---|
-| `ac97play` | `ac97play [frequency] [duration]` — `<sequence>` of two optional `IntegerArgument`s; defaults 440 Hz / 500 ms |
-| `ac97capture` | `--duration N` `--rate N` `--gain N` `--source mic\|line` `--file <path>` — all optional; defaults 5000 ms, 48000 Hz, gain 0, `MIC` |
-| `ac97wav` | `ac97wav <file>` — one mandatory `FileArgument` |
-| `ac97volume` | `--mute` \| `--unmute` \| `--level 0..100`; no arguments reports master, pcm and headphone |
-| `ac97reg` | `--get N` \| `--set N --value V`; no arguments dumps the twelve registers |
-| `ac97info` | `--buffer-size N` \| `--mic-gain N` |
+| `ac97play` | `ac97play [--device N] [frequency] [duration]` — `<sequence>` of optional `IntegerArgument`s; defaults 440 Hz / 500 ms |
+| `ac97capture` | `--duration N` `--rate N` `--gain N` `--source mic\|line` `--file <path>` `--device N` — all optional; defaults 5000 ms, 48000 Hz, gain 0, `MIC` |
+| `ac97wav` | `ac97wav [--device N] <file>` — one mandatory `FileArgument` |
+| `ac97volume` | `--mute` \| `--unmute` \| `--level 0..100` `[--output master\|pcm\|headphone]` `[--device N]`; no arguments reports master, pcm and headphone |
+| `ac97reg` | `--get N` \| `--set N --value V` `[--device N]`; decimal or `0x` hex, no arguments dumps the twelve registers |
+| `ac97info` | `--buffer-size N` \| `--mic-gain N` `[--device N]` |
 
 Every option lives inside an `<optionSet>` with both a `shortName` and a `longName`. Without them `SyntaxSpecLoader` rejects the syntax and the shell falls back to a generic parser — `--unmute --level 100` simply did not parse before the `<optionSet>` wrappers were added.
 
@@ -308,15 +327,15 @@ ac97capture: recorded <frames> frames (<ms>ms), peak=<totalPeak>, clipped=<total
 
 A `totalPeak == 0` run reports "input is digital silence - check the record source, the gain and the host audio input" and exits 1 — the diagnostic for a wrong `--source`. With `--file`, it writes `WavFile.createHeader(...)` plus the PCM.
 
-`ac97volume` applies a change to **master and PCM only**; headphone is reported but never written.
+`ac97capture`'s level accounting is in `CaptureLevels`, whose window closes after the frames it was asked for and which counts a full-scale negative sample as both the peak and a clip. With no `--output`, `ac97volume` changes **master and PCM**; `--output` selects one of master, PCM or headphone, so headphone is now writable as well as reported.
 
 ### 18. Tests
 
-`sound/src/test/org/jnode/driver/sound/ac97/AllTests.java` is a `@RunWith(Suite.class)` aggregating 11 classes / 108 `@Test` methods:
+`sound/src/test/org/jnode/driver/sound/ac97/AllTests.java` is a `@RunWith(Suite.class)` aggregating **16 classes / 156 `@Test` methods**:
 
-`Ac97ConstantsTest`, `BufferDescriptorListTest`, `AC97CoreTest`, `ToneGeneratorTest`, `WavFileTest`, `MixerVolumeTest`, `SampleRateConverterTest`, `PcmQueueTest`, `AC97MixerTest`, `PcmFormatTest`, `AC97CaptureCommandTest`.
+`Ac97ConstantsTest`, `BufferDescriptorListTest`, `AC97CoreTest`, `ToneGeneratorTest`, `WavFileTest`, `MixerVolumeTest`, `SampleRateConverterTest`, `PcmQueueTest`, `AC97MixerTest`, `PcmFormatTest`, `AC97CaptureCommandTest`, `AC97CommandSyntaxTest`, `AC97RegCommandTest`, `AC97VolumeCommandTest`, `AC97WavCommandTest`, `CaptureLevelsTest`.
 
-The hardware-free logic is deliberately testable: `remainingSamples`, `hasStalled`, `isRecoveryExhausted`, `completedCaptureCount`, `isDrainComplete`, `mix`, `validateRecordSource`, `validateMicGainSteps`, `validateCodecRegisterIndex`, `globToRegex` equivalents and `PcmFormat` arithmetic are all static and host-runnable.
+The hardware-free logic is deliberately testable: `remainingSamples`, `hasStalled`, `isRecoveryExhausted`, `completedCaptureCount`, `isDrainComplete`, `mix`, `validateRecordSource`, `validateMicGainSteps`, `validateCodecRegisterIndex`, `validatePcmRange`, `validateDmaBounds`, `BufferDescriptorList` geometry for all four formats, `CaptureLevels` window arithmetic and `PcmFormat` arithmetic are all static and host-runnable. `Ac97ConstantsTest` asserts the constants against their documented values rather than against themselves — the earlier self-referential assertions had locked in a wrong power-down value and a "0 dB" PCM level that was really −12 dB.
 
 `sound/build-tests.xml` runs that single suite with `<junit fork="on" haltonfailure="on">` and an XML formatter into `sound/build/reports/junit`.
 
@@ -347,7 +366,14 @@ Note that the source root is `src/driver`, not `src`.
 - **Line-in is `0x0404`, not `0x0400`.** `NAM_RECORD_SELECT` is a per-channel mux; setting only the right channel records the left channel as digital silence.
 - **The mixer has one gain per voice, not per channel.** `MixerVoice.setVolume` uses the left steps only.
 - **The mixer saturates, it does not wrap.** `clampSample` bounds every accumulate to `[-32768, 32767]`, so two loud voices sum to a clipped sample rather than a sign-flipped one.
-- **`ACC_SEMA` (NABM + 0x34) is not used** by this driver; the ICH mixer registers are plain I/O port accesses and the semaphore is only needed for read-modify-write sequences on some chipsets.
+- **`ACC_SEMA` (NABM + 0x34) is mandatory.** Every codec register access waits for the semaphore and every read checks `GLOB_STA_RCS`; ignoring both reads stale data on real hardware while looking fine on QEMU, which grants the semaphore immediately and never sets `RCS`.
+- **A descriptor buffer must fit inside 4 GB, not just start there.** `BDBAR`/buffer pointers are 32-bit; a block that starts below the boundary and ends above it must be rejected as a whole, or the controller reads its tail as garbage.
+- **Verify alignment, do not assume it.** The allocator happens to return 128-byte-aligned DMA blocks, but that is an implementation detail; a wrong boundary arrives as a random playback glitch. A non-power-of-two alignment silently makes the check always pass.
+- **The capture reader must start where the controller is.** A register-box reset stops the engine without moving its index, so a naive descriptor-0 reader replays the previous recording's tail.
+- **Playback and capture rates are separate.** The DAC and ADC have separate rate registers; sharing one field makes a capture change a running playback rate.
+- **A stopped device fails predictably.** `release()` sets a `terminated` flag before dismantling anything, and every hardware-touching method checks it; `close()`/`closeCapture()` are the exception and return quietly from a `finally` block.
+- **The power-down register is inverted.** High-nibble control bits power sections *down* when set; the low nibble is read-only ready status. Writing `0x000F` "to power up" is a no-op.
+- **PCM out starts at −12 dB, not 0 dB.** `NAM_PCM_OUT_DEFAULT = 0x0808` is deliberate headroom; `NAM_VOLUME_0DB` is `0x0000`.
 - **The IRQ handler runs on a dedicated high-priority thread**, not on an interrupt stack, but it should still stay short: read status, acknowledge, update `currentIndex`, `notifyAll`. It services both engines from one method.
 - **Cold reset on QEMU is a no-op** (the emulator ignores `GLOB_CNT` reset writes, `/* TODO: Handle WR or CR */`), but `GLOB_STA` already reports the primary codec ready, so the driver's wait succeeds immediately. Real ICH hardware needs the full sequence.
 - **`AC97Core` claims and releases in strict order** (IRQ, NAM, NABM, BDL memory) and releases in reverse on any constructor failure, mirroring `DefaultFDC`'s documented claim order discipline.
@@ -410,6 +436,26 @@ Validated 2026-10-10 on QEMU 10.2.1 (`-accel tcg`, `-device AC97,audiodev=snd0`,
   backend warms up its rate converter), which is audible as a chirp on the opening note.
   `playTone` therefore prepends 30 ms of digital silence and uses a 15 ms attack / 20 ms release
   envelope.
+
+### Hardening pass (2026-10-11 → 2026-10-14)
+
+A review-driven series hardened the driver after the first end-to-end validation. Each change was re-validated on QEMU; the test suite grew from 108 to 156:
+
+| Area | Before | After |
+|---|---|---|
+| Codec access | plain port I/O | `ACC_SEMA` wait + `RCS` check, counted failures |
+| Power/volumes | wrong constants, self-asserted | corrected semantics, value-based tests |
+| Format | 16/20-bit, 2/4/6 ch advertised | public path pins 16-bit stereo; format-aware ring |
+| Bounds | start-address checks | whole-block 4 GB check, alignment verification |
+| API | offset/length trusted | `validatePcmRange` at the boundary; clean `terminated` failures |
+| Positions | `int`, two separate reads | `long`; stable `CIV`/`PICB` snapshot |
+| Capture | shared rate, descriptor 0, both gain regs | separate rates, controller-index start, record-gain-only |
+| Release | playback engine only | both engines, readers woken before rings freed |
+| Mixer | unsynchronized flags, swallowed interrupts | volatile flags, failure backoff, producer interrupt |
+| Diagnostics | `log.debug` in the IRQ handler | volatile counters exposed through `ac97info` |
+| Commands | first device, decimal only, master+PCM | `--device`, `0x` hex, `--output`, ranged `--gain` |
+
+A 300 ms 24 kHz WAV resampled to 48 kHz reports 300 ms (the duration used to be computed from the file rate), a WAV with a metadata chunk parses through the wider read, capture windows report every 100 ms, and `ac97info -b 2049` is still refused.
 
 ## Related Pages
 

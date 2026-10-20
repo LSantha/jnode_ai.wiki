@@ -4,7 +4,7 @@
 
 ## Overview
 
-JNode runs a mostly autonomous pipeline from "issue opened" to "PR merged, issue closed". Five GitHub Actions workflows plus four JavaScript state machines cooperate through issue labels, hidden HTML state comments, and slash-command issue comments.
+JNode runs a mostly autonomous pipeline from "issue opened" to "PR merged, issue closed". Seven GitHub Actions workflows plus six JavaScript modules cooperate through issue labels, hidden HTML state comments, and slash-command issue comments.
 
 ```
 issue opened
@@ -20,6 +20,7 @@ issue opened
        approve + eligible + safe diff + green CI -> MERGE -> DONE + close
        red CI -> stay REVIEW; forbidden path or over-budget -> HUMAN_REVIEW
   -> ant.yml Java CI   green re-reviews a deferred PR; red posts CI-heal
+  -> watchdog.yml      every 15 min: re-posts a trigger if a wakeup was provably lost
   -> wiki-update.yml   weekly documentation pass
 ```
 
@@ -34,13 +35,17 @@ issue opened
 | `.github/workflows/ticket-runner.yml` | `Ticket Runner`. Single job calling `ticket-runner.js`. |
 | `.github/workflows/orchestrator.yml` | `Task Orchestrator`. Batch foreman for `kind/orchestrator` master issues. |
 | `.github/workflows/opencode.yml` | The build agent itself: ISO build + QEMU, then the OpenCode agent. |
+| `.github/workflows/watchdog.yml` | `Stall watchdog`: schedule every 15 min + manual. Re-emits a lost trigger; never advances a phase. |
 | `.github/scripts/ticket-runner.js` | Per-ticket state machine (DEV/REVIEW/FEEDBACK/HUMAN_REVIEW/MERGE/DONE/FAILED). |
 | `.github/scripts/orchestrator.js` | Batch state machine over a master issue's `queue`/`current_task`. |
 | `.github/scripts/orchestrator-helpers.js` | Shared REST helpers: trigger, verdict parsing, merge-safety gate, `isCIGreen`, `MAX_HISTORY_ENTRIES`, `mergePR`. |
 | `.github/scripts/report-signals.js` | The five shared report predicates (`isRefusalComment`, `isNeedsInfoComment`, `isTriageComment`, `isTriageClearComment`, `isTriggerComment`) imported by both runners. |
+| `.github/scripts/trusted-author.js` | Single source of truth for `TRUSTED_AUTHOR_LOGINS` and `isBotUser`/`isTrustedAuthor`, shared by the helpers and the inline workflow guards. |
+| `.github/scripts/watchdog.js` | Trigger re-emitter for provably lost wakeups; evidence-based, dry-run by default, never merges or labels. |
+| `.github/hooks/prepare-commit-msg` | Appends `Assisted-by: <model>` to every agent commit and strips agent `Co-authored-by:` lines; no-op when `OPENCODE_MODEL` is unset or on a merge. |
 | `.github/scripts/opencode-post-step.js` | Turns the agent's report into an `agent/*` label and (sometimes) a close. |
 | `.github/scripts/sync-labels.js` | Label bootstrap CLI; owns the `PRESERVE` set. |
-| `.github/scripts/tests/*.test.js` | 130 `node:test` unit tests for the three state machines (`orchestrator` 29, `ticket-runner` 79, `opencode-post-step` 22). |
+| `.github/scripts/tests/*.test.js` | 219 `node:test` unit tests for the state machines, helpers, trusted-author gate and watchdog. |
 | `.github/AGENTS.md` | 274-line spec of the pipeline: triggers, labels, decision tree, state format. |
 | `opencode.json` | Repo-level OpenCode config; grants the agent `allow` on `/tmp/*` external-directory access. |
 | `.opencode/skills/jnode-triage-issue/SKILL.md` | v0.2.0 triage behaviour contract. |
@@ -48,20 +53,7 @@ issue opened
 
 ### `opencode.json` — Scratch Space
 
-Added 2026-10-03 (`a373767`) so the agent can use `/tmp` for scratch files without a per-run prompt:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "external_directory": {
-      "/tmp/*": "allow"
-    }
-  }
-}
-```
-
-The pattern matters: it is `"/tmp/*"`, so only paths **under** `/tmp` are allowed. `/tmp` itself and `/etc` are still gated. This is what makes the `filesystem-debug` and `jnode-qemu` skills able to stage repro scripts and serial logs.
+`a373767` grants `external_directory: {"/tmp/*": "allow"}`. Only paths **under** `/tmp` open; `/tmp` itself and `/etc` stay gated. This lets the `filesystem-debug` and `jnode-qemu` skills stage repro scripts and serial logs.
 
 ## Labels
 
@@ -75,17 +67,7 @@ Three namespaces plus two bare labels. All are bootstrapped by `sync-labels.js` 
 | bare | `auto-merge` (`#0e8a16`), `no-auto` (`#d73a4a`) |
 | internal | `orchestrator/locked` |
 
-Constants in the scripts:
-
-| Constant | Location | Value |
-|----------|----------|-------|
-| `ACTIONABLE_KINDS` | `ticket-runner.js:114` | `kind/bug`, `kind/feature`, `kind/chore`, `kind/wiki`, `kind/test` |
-| `AUTO_BLOCKING_LABELS` | `ticket-runner.js:115-116` | all 8 `agent/*` labels |
-| `SAFE_AUTO_MERGE_KINDS` | `orchestrator-helpers.js:69` | `kind/chore`, `kind/wiki`, `kind/test` |
-| `COMPLETION_LABELS` | `ticket-runner.js:210-213` | `agent/done`, `agent/investigated`, `agent/skip`, `agent/blocked`, `agent/needs-info`, `agent/duplicate` |
-| `SHORT_CIRCUIT_LABELS` | `ticket-runner.js:216-219` | the same minus `agent/done` |
-| `CLOSE_KINDS` | `opencode-post-step.js:16` | `kind/investigate`, `kind/question` |
-| `AGENT_COMPLETION_RE` | `opencode-post-step.js:15` | `/^agent\/(done\|investigated\|skip\|needs-info\|blocked\|failed)$/` |
+Constants: `ACTIONABLE_KINDS` (`ticket-runner.js:114`) is the five actionable kinds; `AUTO_BLOCKING_LABELS` (`:115`) is all eight `agent/*` labels; `SAFE_AUTO_MERGE_KINDS` (`orchestrator-helpers.js:69`) is chore/wiki/test; `COMPLETION_LABELS` (`:210`) and `SHORT_CIRCUIT_LABELS` (`:216`, the same minus `agent/done`); `CLOSE_KINDS` (`opencode-post-step.js:16`) is investigate/question; `AGENT_COMPLETION_RE` (`:15`) matches any terminal `agent/*` label.
 
 ## Slash Commands
 
@@ -98,10 +80,31 @@ Constants in the scripts:
 | `/oc investigate`, `/oc explain` | `opencode.yml` | investigation kinds |
 | `/oc wiki` | `opencode.yml` | run the `update-wiki` skill |
 | `/oc chore`, `/oc test` | `opencode.yml` | chore / test kinds |
+| `/oc approve [--force]` | `ticket-runner.yml` | maintainer approval for a `HUMAN_REVIEW` PR, including your own PR; `--force` merges on red CI and records `human_approved_forced` |
 | `/run`, `/run --turns N`, `/run --max-turns N`, `/run --reset`, `/run --fresh` | `ticket-runner.yml` | per-ticket state machine |
 | `/orchestrate` | `orchestrator.yml` | batch foreman |
 
 Routing is case-sensitive; the verb is the first non-whitespace token after `/oc `. A bare `/oc` is not a trigger — `opencode.yml` requires the trailing space. `/oc triage` is a hard STOP inside the resolver skill, so a triage run can never fall through into a build run.
+
+`/oc approve` is excluded from `opencode.yml` (like triage) so it starts no agent run; `ticket-runner.yml` owns it. A comment carrying an `opencode.ai/s/` session link is ignored, because the agent posts with `GH_PAT` and would otherwise pass the collaborator gate as the PAT owner.
+
+## Trusted-Author Gate
+
+Every automatic path is restricted to issues/PRs authored by the maintainer, so a third party cannot drive the pipeline by opening an issue. Policy lives in `.github/scripts/trusted-author.js`:
+
+```js
+var TRUSTED_AUTHOR_LOGINS = ["LSantha"];
+function isBotUser(user)     { /* type=Bot or [bot] login */ }
+function isTrustedAuthor(user) { /* allowlist membership */ }
+```
+
+- The allowlist is deliberately a **login list, not `author_association: COLLABORATOR`**: the automation acts as the PAT owner, so association cannot tell a human from a prompt-injected agent, and a future collaborator would be silently trusted.
+- `auto-triage.yml` skips untrusted issues on both the `opened` and re-triage paths; `ant.yml`'s `heal` job ignores untrusted PRs; `autoStartGuards` refuses DEV for an untrusted author unless a maintainer kickoff comment (`/oc triage` or `/run`, no session link) is present.
+- `ant.yml` checks out the **base ref** for `heal` (`github.event.pull_request.base.sha`), never the PR head, so a fork cannot swap `trusted-author.js` in a job that holds `GH_PAT` and `issues: write`.
+- No approval label is used: an agent-added label is indistinguishable from a human one because both arrive as the same login.
+
+`/run` is **triage-first**: on a ticket with no clear `## Triage` it requests `/oc triage` and starts DEV only once the report lands, so the manual escape hatch cannot skip triage.
+
 
 ## Triage (`triage.yml`)
 
@@ -109,7 +112,7 @@ Routing is case-sensitive; the verb is the first non-whitespace token after `/oc
 - Trigger: `issue_comment: types: [created]` only. Concurrency `triage-<n>`, `cancel-in-progress: false`. `timeout-minutes: 20`.
 - Job `if`: not a PR, body starts with or contains ` /oc triage`, does not contain `opencode.ai/s/` (the agent's own session link — the self-retrigger guard), and `author_association` is COLLABORATOR/MEMBER/OWNER.
 - **Permissions: `contents: read`, `pull-requests: read`, `issues: write`.** No `id-token`, no `contents: write` — committing, pushing and opening PRs are structurally impossible.
-- Steps: checkout with `persist-credentials: true` → set `user.name "opencode-agent"` / `user.email "opencode-agent@users.noreply.github.com"` → `gh repo clone LSantha/jnode_ai.wiki .wiki` with `secrets.GH_PAT` → JDK 8 zulu → **lock the checkout** `chmod -R a-w .` then `chmod -R u+w .git` → run the agent → `opencode-post-step.js` (`if: success() || failure() || cancelled()`) → cleanup.
+- Steps: checkout with `persist-credentials: false` → set `user.name "LSantha"` / `user.email "LSantha@users.noreply.github.com"` → install `GH_PAT` as the https extraheader → `gh repo clone LSantha/jnode_ai.wiki .wiki` with `secrets.GH_PAT` → JDK 8 zulu → **lock the checkout** `chmod -R a-w .` then `chmod -R u+w .git` → run the agent → `opencode-post-step.js` (`if: success() || failure() || cancelled()`) → cleanup.
 - `.git` is deliberately left writable so the action and the cleanup step still function; everything else is read-only.
 - **Deterministic prompt via `with: prompt:`** — a single-line string, not a skill-discovery prompt. It mandates loading `jnode-triage-issue`, auditing `kind/*` and `area/*` labels first, exactly one report opening `## Triage`, then the body addendum, and returning the report as the final response instead of calling `gh issue comment`.
 - Cleanup (`if: always()`): `git checkout -q master` first, then delete every `opencode/*` branch, then `rm -rf /tmp/triage-* /tmp/oc-triage-*`. Checking out `master` first is required because the lockdown can leave HEAD detached or on an agent branch.
@@ -129,7 +132,7 @@ Hidden comment `<!-- TICKET_RUNNER_STATE: {...} -->` matched by `STATE_RE`. `ini
 
 `history` is capped to the most recent `MAX_HISTORY_ENTRIES` (200) entries when persisted — diagnostic only, nothing reads it, and the issue body has a 65536-character limit.
 
-A rendered status block precedes it (`renderStatusSection` `:59`, CRLF-tolerant matcher `STATUS_SECTION_RE` `:83`) with rows `Phase`, `Turn`, `Retries`, `PR`, **`Review in progress`**, `Started`. Phase emoji: DEV `🔨`, REVIEW `🔍`, FEEDBACK `🔧`, HUMAN_REVIEW `👤`, MERGE `🚀`, DONE `✅`, FAILED `❌`, fallback `⏳`.
+A rendered status block precedes it (`renderStatusSection` `:59`, CRLF-tolerant matcher `STATUS_SECTION_RE` `:83`) with rows `Phase`, `Turn`, `Retries`, `PR`, **`Review in progress`**, `Started`. Phase emoji: DEV `🔨`, REVIEW `🔍`, FEEDBACK `🔧`, HUMAN_REVIEW `👤`, MERGE `🚀`, DONE `✅`, FAILED `❌`, `CANCELLED` (issue closed mid-run), fallback `⏳`. `isTerminalPhase` covers `DONE`, `FAILED` and `CANCELLED`.
 
 ### Triggers
 
@@ -139,7 +142,7 @@ The YAML gate accepts any `kind/` label; the script narrows to `ACTIONABLE_KINDS
 
 ### `/run` Handling (`handleIssueComment` `:144`)
 
-1. Body must be `/run` or start with `/run `, `\n`, `\r` — so `/running` does not match.
+1. The workflow job matches the **prefix** `/run` only, and the script's `isRun` guard narrows the body shape. The old job `if` listed `/run `, `/run\n` and `/run\r`; GitHub Actions treats `\n`/`\r` in a single-quoted expression as literal backslash-n characters, so every multi-line `/run` comment was silently dropped (this also broke the watchdog's `/run\n\n<!-- WATCHDOG:… -->` nudge). `/running` still does not match.
 2. `author_association` must be COLLABORATOR/MEMBER/OWNER.
 3. **PR guard**: `/run` is issues-only; it comments back pointing at `/oc review` / `/oc fix`.
 4. **Orchestrator guard** `checkOrchestratorManaged` (`:235`): own body has `ORCHESTRATOR_STATE`, or the issue is in the `queue`/`current_task` of an open `kind/orchestrator` master with `status === "IN_PROGRESS"`.
@@ -204,7 +207,7 @@ Previously 🟡 was explicitly "comment, do not block". It is now a **blocking**
 
 > A review must not approve with an untracked 🟡 finding: request changes or create and link a follow-up issue.
 
-The motivation is visible in the same week's commits: two latent `NumberUtils` production bugs (`getSizeUnit("1KB")` returning `B`, and `toString(f, Integer.MAX_VALUE)` overflowing an `int`) were discovered while writing tests, and documented in the commit message but deliberately **not** turned into assertions. Without the untracked-🟡 rule that is an approval with a known unfixed defect and no tracking. See [[Core-Test-Suite]].
+The motivation is visible in the same week's commits: two latent `NumberUtils` bugs (`getSizeUnit("1KB")` returning `B`, `toString(f, Integer.MAX_VALUE)` overflowing an `int`) were documented but deliberately **not** asserted. Without the untracked-🟡 rule that is approval with a known unfixed defect and no tracking. See [[Core-Test-Suite]].
 
 ### REVIEW, FEEDBACK, Merge (`handleReviewCompletion` `:678`, `handleFeedbackCompletion` `:767`)
 
@@ -219,19 +222,44 @@ The motivation is visible in the same week's commits: two latent `NumberUtils` p
 
 ### Turn and Retry Budgets
 
-| Budget | Default | Overridable | On exceed |
-|--------|---------|-------------|-----------|
-| `turn` | `max_turns = 3` | only by manual `/run --turns N` | `FAILED`, `{event:"max_turns_exceeded"}`, `agent/failed` |
-| `retries` | 3 | no | `FAILED`, `{event:"max_retries", phase}`, `agent/failed` |
-
-`--turns` is ignored on the auto paths — `autoInitRun` hardcodes `initState(3)`. Terminal `DONE`/`FAILED` states short-circuit every handler (`handleWorkflowRun:503`, `handleJavaCICompletion:435`).
+`turn` defaults to `max_turns = 3` and is overridable only by manual `/run --turns N`; `retries` defaults to 3 and is not overridable. Either exceeding its cap sets `FAILED` + `agent/failed` with a `max_turns_exceeded` / `max_retries` history event. `--turns` is ignored on auto paths (`initState(3)`), and terminal `DONE`/`FAILED` states short-circuit every handler (`handleWorkflowRun:503`, `handleJavaCICompletion:435`).
 
 ### HUMAN_REVIEW (`handlePullRequestReview` `:513`)
 
 Skips bot reviewers and non-collaborator associations. Resolves the owning issue via `findIssueByPR` (`:870`, head ref `^opencode/issue(\d+)-` or a closing keyword, then a scan of recently-updated open issues for `st.pr === prNumber`). Requires `state.phase === "HUMAN_REVIEW"`.
 
-- `approved` → re-check `isCIGreen(pr)`. Green → `MERGE` → `mergePR` → `DONE` → close. Red → back to `REVIEW`, `review_in_progress = false`, `review_pending_ci = true`, `retries = 0`, history `human_approved_ci_red`, and the comment "Human approval recorded, but Java CI is not green yet. Not merging. Will re-check and merge when CI completes."
+- `approved` → re-check `isCIGreen`: green → `MERGE` → `mergePR` → `DONE` → close; red → `REVIEW` with `review_pending_ci = true`, `retries = 0`, `human_approved_ci_red`, and "Human approval recorded, but Java CI is not green yet. Not merging. Will re-check and merge when CI completes."
 - `changes_requested` → `turn += 1`; over limit → `FAILED`; else `FEEDBACK` with `/oc fix Address human review feedback.`
+
+### `/oc approve` — Human Approval on Your Own PR
+
+GitHub disables the "Approve" control on a PR you authored, which on a single-maintainer repo is the **everyday** case. `/oc approve`, posted as a PR comment, is the honest equivalent of a native approval:
+
+- **PR-only**, and only on a `HUMAN_REVIEW` ticket, so it cannot short-circuit an in-flight review or DEV run. It resolves the ticket through `findIssueByPR` and reuses `approveAndMerge`, so it re-checks `isCIGreen` and **parks on red CI**.
+- `--force` is the emergency override: it merges on red CI and records `human_approved_forced` in history. Refusals (not a PR, wrong phase, no ticket reference) reply with the reason and merge nothing.
+- The handler and workflow trigger use one literal space, so `/oc  approve` matches neither; `opencode.ai/s/` comments are ignored (agent-spoof guard).
+
+## Commit Attribution
+
+Agent commits are attributed to the maintainer, never a bot, and the model is recorded in a trailer:
+
+- CI identity is `LSantha <LSantha@users.noreply.github.com>` (GitHub noreply, so the personal email stays private).
+- `.github/hooks/prepare-commit-msg` (installed via `core.hooksPath`, since git does not clone hooks) appends `Assisted-by: $OPENCODE_MODEL`, strips agent `Co-authored-by:` lines, and no-ops when `OPENCODE_MODEL` is unset or on a merge. `OPENCODE_MODEL` is the same value passed as `with: model`, so attribution cannot drift.
+- A reviewer writes `Assisted-by: <model>` next to `Verdict:`. `mergePR` collects those with `collectReviewerModels`, and `buildMergeMessage` adds `Reviewed-by:` to the squash **body** only (the subject stays under `squash_merge_commit_title`).
+- `opencode.yml` uses `persist-credentials: false` + `GH_PAT` as the https extraheader, so agent pushes are same-repo collaborator pushes. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and parks the PR's Java CI in `action_required`, stalling REVIEW/FEEDBACK.
+
+## Stall Watchdog (`watchdog.js`)
+
+The runners are event-driven, so a dropped `workflow_run` delivery (for example the GitHub Actions incident on 2026-10-16/17) parks a ticket forever in REVIEW with `review_pending_ci=true` and nothing retries it. `watchdog.yml` runs every 15 minutes and is a **trigger re-emitter, not a second state machine**:
+
+- It polls runner state and the Actions runs API, and only when a wakeup is **provably lost** re-posts the same trigger a human would (`/run`, `/orchestrate`, or the marker-deduped CI-heal `/oc fix`). It skips while any run is in flight, requires a completed run that did not advance state (or an idle timeout), and applies a cooldown plus a per-state attempt cap.
+- It respects `no-auto`, blocking `agent/*`, untrusted authors, `HUMAN_REVIEW`, `MERGE` and terminal phases; it never advances a phase, merges or labels. A failed runs read **aborts** the sweep, and REVIEW without a PR is left for a human with `/run --reset` (posting `/run` there would call `createComment({issue_number: null})`). Dry-run by default; 22 `node:test` cases cover it.
+
+## Closed Issues and `CANCELLED`
+
+`autoStartGuards` refuses auto-start when the issue is not open, and `advancePhase` cancels a run whose issue closes mid-flight. `CANCELLED` is a terminal phase alongside `DONE`/`FAILED`, so `/run` on a cancelled ticket starts fresh.
+
+A closed issue is **not** always an abandonment: `opencode-post-step` closes investigation/question tickets and duplicates as their normal success path. The guard therefore treats a closed issue as self-closed only when it has no PR and either carries `agent/duplicate`, or carries `agent/investigated` (which the post-step only produces from an investigation report). A closed `kind/bug` with `agent/done` cancels. The `issues.get` is fail-open: a transient fetch failure does not cancel a healthy run.
 
 ## Post-Step (`opencode-post-step.js`)
 
@@ -369,39 +397,26 @@ Both runners persist `state.history` into an issue body capped at **65536 charac
 
 ### Lost-State Recovery — `recoverLostState`
 
-The state block is `<!-- TICKET_RUNNER_STATE: {…JSON…} -->`, parsed by `STATE_RE`, and it lives in the **issue body** deliberately, because that body is shared with triage reports and the human-readable status table. That sharing is the vulnerability: `replaceOrAppendStatus` preserves whatever it finds, so any full-body rewrite (`gh issue edit`, a human tidying the description, another tool) silently removes it.
+The state block is `<!-- TICKET_RUNNER_STATE: {…JSON…} -->` in the **issue body**, because it is shared with triage reports and the human status table. That sharing is the vulnerability: any full-body rewrite silently removes it. With no state, `handleWorkflowRun` fell through to auto-start, which refused because `agent/done` was already set — **six tickets** sat with an open PR, green CI and no review for ~11 hours.
 
-When `handleWorkflowRun` found no state it fell through to `maybeAutoStartAfterTriage`, which refused because the post-step had already set `agent/done`. **Six tickets in one batch** sat with `agent/done`, an open PR, green CI, no review and no diagnostic for ~11 hours.
-
-`recoverLostState(issueNumber, conclusion)` runs before the auto-start fallback:
+`recoverLostState(issueNumber, conclusion)` runs before auto-start:
 
 1. `issues.get`; bail on error, on a PR, or when a state block already exists.
-2. `h.findPRForIssue(issueNumber)` — matches the `opencode/issueN-` branch prefix, so a same-numbered PR from an unrelated issue cannot be adopted. No PR → return false (the ticket never reached DEV, so auto-start still applies).
-3. Rebuild `initState(3)` with `phase = "REVIEW"`, `pr = found`, `review_in_progress = false`, and a `history: { event: "state_recovered", reason: … }` entry, then `replaceOrAppendStatus` + `issues.update`.
-4. If `conclusion !== "success"` → `retryOrFail` (a failed `workflow_run` is a DEV failure, not a review on a broken branch).
-5. Else `requestReview`.
+2. `h.findPRForIssue` — matched by the `opencode/issueN-` branch prefix. No PR → return false (the ticket never reached DEV).
+3. Rebuild `initState(3)` with `phase = "REVIEW"`, `pr = found`, `review_in_progress = false` and a `state_recovered` history entry, then persist.
+4. `conclusion !== "success"` → `retryOrFail`; otherwise `requestReview`.
 
-`findIssueByPR` was deliberately **not** widened to return a null state: it is reached with `runIssueNumber` parsed from an `Issue #N` run title, so treating that number as a PR would alias issue #42 to PR #42 whenever both exist.
+`findIssueByPR` was deliberately **not** widened: it receives `runIssueNumber` from an `Issue #N` title, so treating that as a PR would alias issue #42 to PR #42.
 
 ### Shared Report Signals — `report-signals.js`
 
-The label decider and the auto-start gate each had their own copy of the report predicates and they **disagreed**: `opencode-post-step.js` accepted a refusal only as a `## Refusal` **heading**, while `ticket-runner.js` refused on `REFUSAL_RE = /refusal|out of scope/i` anywhere in the prose. A triage report containing the sentence "stays out of scope" was labelled clear by one and blocked by the other, and the ticket waited forever. Issue #742 hit this verbatim.
+The label decider and the auto-start gate each had their own report predicates and **disagreed**: the post-step accepted a refusal only as a `## Refusal` **heading**, while `ticket-runner.js` matched `/refusal|out of scope/i` anywhere in prose. "stays out of scope" was therefore clear to one and blocking to the other (issue #742).
 
-`.github/scripts/report-signals.js` now exports exactly five predicates:
-
-```js
-isRefusalComment(body)    // /^\s*##\s*(?:\u{1F916}\s*)?Refusal\b/im   heading-only, 🤖-tolerant
-isNeedsInfoComment(body)   // /needs more info from reporter|needs the following|suggested next:\s*needs-info/i
-isTriageComment(body)     // /## .*Triage/i
-isTriageClearComment(body)// isTriageComment && !isNeedsInfoComment && !isRefusalComment
-isTriggerComment(body)    // /(^|\s)\/(oc|run|orchestrate)(\s|$)/     a trigger is never a report
-```
-
-Both runners import them. `opencode-post-step.js` kept only its private `isDuplicateSignal`; `ticket-runner.js` dropped `VAGUE_RE`, `TRIAGE_RE`, `REFUSAL_RE` and `TRIGGER_RE` (`TRIAGE_REQUEST_RE` stays local). The behavioural change: **prose** mentioning "out of scope" no longer blocks auto-start, only a real `## Refusal` heading does.
+`.github/scripts/report-signals.js` now exports five shared predicates: `isRefusalComment` (heading-only, 🤖-tolerant), `isNeedsInfoComment`, `isTriageComment`, `isTriageClearComment` and `isTriggerComment` (`/(^|\s)\/(oc|run|orchestrate)(\s|$)/`). Both runners import them; `opencode-post-step.js` keeps only `isDuplicateSignal`, and `ticket-runner.js` dropped `VAGUE_RE`, `TRIAGE_RE`, `REFUSAL_RE` and `TRIGGER_RE` (`TRIAGE_REQUEST_RE` stays local). **Prose** mentioning "out of scope" no longer blocks auto-start; only a real `## Refusal` heading does.
 
 ### The S8 Anti-Pattern — Never Lock a Defect Into a Test
 
-Three times in the shell test batch an agent found a real defect, filed a follow-up issue, and then wrote the test to assert the current broken behaviour. Each shipped green and cemented the defect, so the eventual fix had to **rewrite** the test rather than add one:
+Three times in the shell test batch an agent found a real defect, filed a follow-up, then wrote the test to assert the broken behaviour. Each shipped green and cemented the defect, so the fix had to **rewrite** the test:
 
 | Test | What it asserted |
 |---|---|
@@ -409,23 +424,21 @@ Three times in the shell test batch an agent found a real defect, filed a follow
 | `testToXMLRoundTripFailsOnArgNameAttribute` | that the round trip throws |
 | `testEagerFalseFlagCurrentlyBehavesLikeTrue` | that `eager='false'` parses as true — the name states the defect outright |
 
-The rule is now written into `.opencode/skills/jnode-issue-resolver/SKILL.md` §6 (a self-check item) and §8 (anti-pattern **S8**: *"Locking a bug into a test"*), and into `.github/AGENTS.md`'s REVIEW phase as a **🔴 blocking** finding rather than a follow-up: *"a test asserting current broken behaviour (even with a follow-up issue filed) is a 🔴, because the eventual fix has to rewrite the test."*
+The rule is in `.opencode/skills/jnode-issue-resolver/SKILL.md` §6 and §8 (anti-pattern **S8: Locking a bug into a test**) and in `.github/AGENTS.md`'s REVIEW phase as a **🔴 blocking** finding: a test asserting current broken behaviour, even with a follow-up issue, must be rewritten by the eventual fix.
 
 `mergePR` (`:155-188`) squash-merges and then **verifies**:
 
 ```js
 try { await github.rest.pulls.merge({ ..., merge_method: "squash" }); }
 catch (err) {
-  var message = String((err && err.message) || "");
-  if (err && err.status === 204) core.info("Merge API returned 204; verifying PR state");
-  else if (/Unexpected end of JSON input/i.test(message)) core.info("Merge API returned an empty body; verifying PR state");
-  else throw err;
+  var msg = String((err && err.message) || "");
+  if (!(err && err.status === 204) && !/Unexpected end of JSON input/i.test(msg)) throw err;
+  core.info("Merge returned 204/empty body; verifying PR state");
 }
 var merged = await github.rest.pulls.get({ ..., pull_number: prNumber });
-if (!merged.data || merged.data.merged !== true)
-  throw new Error("merge not confirmed; PR state=" + (merged.data && merged.data.state ? merged.data.state : "unknown"));
+if (!merged.data || merged.data.merged !== true) throw new Error("merge not confirmed");
 try { await github.rest.git.deleteRef({ ..., ref: "heads/" + pr.data.head.ref }); }
-catch (e) { core.warning("Could not delete branch " + pr.data.head.ref + ": ": e.message); }
+catch (e) { core.warning("Could not delete branch " + pr.data.head.ref + ": " + e.message); }
 ```
 
 Octokit surfaces a successful squash merge as `204` or as `Unexpected end of JSON input` because there is no response body to parse. Both are downgraded from throws to "verify"; every other error still propagates. Confirmation is authoritative — the PR is re-fetched and must report `merged === true`, or the caller throws and the ticket records `merge_failed` rather than claiming success. Branch deletion happens only after confirmation and is best-effort.
@@ -450,16 +463,9 @@ Both compute `marker = '<!-- CI-HEAL:' + sha.slice(0,7) + ' -->'`, skip when the
 Read the failing check output, fix the code on this branch, and push. Do not open a new PR.
 ```
 
-The `heal` job derives the failed job list from `toJSON(needs)`. `ticket-runner.js` gets the same information implicitly by only running for `REVIEW`/`FEEDBACK`.
+`heal` derives the job list from `toJSON(needs)`; `ticket-runner.js` only acts for `REVIEW`/`FEEDBACK`.
 
-## Running the Scripts Locally
-
-```bash
-node --test .github/scripts/tests/*.test.js      # 130 tests, node:test, Node 18+
-node .github/scripts/sync-labels.js --dry-run
-```
-
-The three state machines export their internals for tests: `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus`, `_renderStatusSection` on `ticket-runner.js`.
+Run the suite with `node --test .github/scripts/tests/*.test.js` (219 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
 
 ## Gotchas & Non-Obvious Behavior
 
@@ -474,14 +480,15 @@ The three state machines export their internals for tests: `_parseState`, `_init
 - **Slash commands are never reports.** `isTriggerComment` is what stops the review prompt (which quotes both verdicts) and the triage request (which contains `## Triage`) from being classified as agent output.
 - **Refusal is matched by heading, not by prose — everywhere.** The gate and the label decider now share `isRefusalComment` from `report-signals.js`. A per-file copy drifted once and silently stalled six tickets.
 - **A test that asserts a known defect is a blocking finding.** It ships green, cements the bug, and forces the eventual fix to rewrite it. See the S8 section above.
-- **`--turns` is a manual-only override.** Auto-start always uses 3.
-- **A manual `/run` is a deliberate bypass.** It is the documented way to re-run a ticket the auto-guards would refuse — except on a REVIEW ticket with red CI, where it parks instead of re-prompting.
+- **`--turns` is manual-only.** Auto-start hardcodes 3.
+- **`/run` is matched by prefix.** GitHub Actions does not interpret `\n`/`\r` in a single-quoted `if:`, so listing them drops multi-line comments entirely.
+- **A manual `/run` is a deliberate bypass** of every auto-guard except PR/orchestrator — but on a REVIEW ticket with red CI it parks instead of re-prompting.
 - **Triage is read-only by permissions, not by prompt.** `contents: read` and no `id-token` make a push impossible even if the agent tries; the prompt's "no branches, no commits, no PRs" is defence in depth.
 - **`.git` must stay writable under lockdown.** `chmod -R a-w . && chmod -R u+w .git` — without the second command the action and the branch cleanup cannot run.
 - **Workflow run names are load-bearing.** `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `display_title`, so renaming the workflow breaks auto-start.
-- **`agent/in-progress` is never added by a workflow.** The resolver skill instructs the agent to add it via `gh issue edit`, but no workflow step sets it. `.github/AGENTS.md:204` claims otherwise; the label is still consumed as a busy flag by `auto-triage.yml`, `ant.yml heal`, `postCiFixOnce` and the orchestrator.
-- **`CLOSE_KINDS` is effectively dead code.** It can only be reached after `decideAgentLabel` already returned `agent/investigated`, which itself requires the report heading.
-- **Off-by-one across components.** `auto-triage.yml` re-triages while `triageCount < 3`; `ticket-runner.js` blocks auto-start at `count > 3`. An issue that reaches 4 triage passes is never re-triaged and also cannot auto-start.
+- **`agent/in-progress` is never added by a workflow.** The skill adds it via `gh issue edit`; `.github/AGENTS.md:204` claims otherwise. It is still consumed as a busy flag by `auto-triage.yml`, `ant.yml heal`, `postCiFixOnce` and the orchestrator.
+- **`CLOSE_KINDS` is effectively dead code** — reachable only after `decideAgentLabel` returned `agent/investigated`.
+- **Off-by-one across components.** `auto-triage.yml` re-triages while `triageCount < 3`; `ticket-runner.js` blocks auto-start at `count > 3`, so 4 triage passes neither re-triage nor auto-start.
 - **All text is US-ASCII.** The only exception is the em dash (`—`, U+2014) in the `opencode.yml` run name. `.github/AGENTS.md` renders it as a plain hyphen.
 
 ## Related Pages
