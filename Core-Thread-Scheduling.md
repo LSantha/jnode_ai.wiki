@@ -84,12 +84,41 @@ A deadlock detector increments a counter on each timer tick and panics the syste
 ```
 reschedule()
   1. Mark current thread (if runnable) as YIELDING, push to readyQueue
-  2. Wake sleeping threads: pop all from sleepQueue whose wakeupTime <= now
-  3. Pop the highest-priority thread from readyQueue as nextThread
-  4. Call wakeUpByScheduler() on nextThread → sets state to RUNNING
-  5. Swap context: currentThread = nextThread
-  6. Assembly layer restores next thread's registers and executes IRET
+  2. Wake sleeping threads whose wakeupTime <= now
+  3. Loop:
+       pop the first sleeping thread, else the highest-priority ready thread
+       call wakeUpByScheduler()
+       if it returns false (stopping / non-runnable), discard and pop again
+  4. Swap context: currentThread = nextThread
+  5. Assembly layer restores next thread's registers and executes IRET
 ```
+
+### Stop Semantics and Scheduler Resurrections
+
+`wakeUpByScheduler()` returns `boolean` and is the scheduler's last gate before a thread runs. Its shared predicate is:
+
+```java
+static boolean canBeScheduled(int threadState, boolean stopping) {
+    if (stopping) return false;
+    switch (threadState) {
+        case ASLEEP:
+        case RUNNING:
+        case YIELDING:
+        case WAITING_ENTER:
+        case WAITING_NOTIFY:
+        case WAITING_NOTIFY_TIMEOUT:
+            return true;
+        default:
+            return false;
+    }
+}
+```
+
+This closes a serious bug: `VmThread.stop()` set `stopping`, but the timer/sleep wakeup path still popped the thread from `sleepQueue` and `wakeUpByScheduler()` set it `RUNNING`. A stopped thread that happened to be sleeping could therefore run again. Now `stopping` is `volatile`, `wakeUpByScheduler()` refuses it, and `reschedule()` loops until it finds a genuinely schedulable thread. `interrupt()` applies the same check before re-adding a waiting thread to the ready queue.
+
+`VmScheduler.unregisterThread()` takes `queueLock` **before** `allThreadsLock`, matching the order used by queue mutation. The reverse order could deadlock against a scheduler operation that holds `queueLock` and then wants `allThreadsLock`.
+
+Ctrl-C path: `AsyncCommandInvoker` interrupts and calls `stop()`, but reports "stop requested" rather than "has been killed" because `Thread.stop()` is best-effort; it also writes its diagnostic to exactly one destination (the shell console, or `System.err` as fallback), so a shared console does not display the message twice.
 
 ### Priority Queue
 
@@ -125,13 +154,21 @@ Previously started in `CommandShell.run()`, the pump was moved to `VmIsolate.run
 - **`yieldPoint()` is not a method call**: The assembly code `INT 0x30` is a software interrupt. The handler runs in kernel context before returning to Java. `Unsafe.yieldPoint()` is a native stub that triggers this interrupt.
 - **Yieldpoint conditional placement**: Compiler inserts yieldpoints at method entries, loop headers, and back-edges. Conditional yieldpoints appear every ~1000 loop iterations to balance overhead vs responsiveness.
 - **FPU/XMM lazy save/restore**: Floating-point state is saved/restored lazily to reduce context-switch overhead for threads that don't use the FPU.
-- **Stack overflow detection**: Limited slots (256) before stack boundary; overflow handling requires careful assembly-level checks in `vm-ints.asm`. |
+- **Stack overflow detection**: Limited slots (256) before stack boundary; overflow handling requires careful assembly-level checks in `vm-ints.asm`.
+- **A stopped thread must not be woken.** `stopping` is checked in `canBeScheduled()`; without it, popping a stopped thread from `sleepQueue` sets it `RUNNING` and resurrects it.
+- **`reschedule()` may discard several popped threads.** It loop-pops until `wakeUpByScheduler()` returns true, so a non-runnable head does not become `nextThread`.
+- **Lock order in `unregisterThread()` is `queueLock` → `allThreadsLock`.** Reversing it can deadlock with queue mutation.
+- **Ctrl-C is a request, not a guarantee.** The message says "stop requested"; `Thread.stop()` may fail and the invoker reports "could not be stopped" instead of claiming success.
+- **The Ctrl-C diagnostic has one destination.** On a text console `System.err` is the same console, so writing both would duplicate the message.
+- **`stopping` is volatile.** The scheduler reads it from another thread; without `volatile` the check can be stale.
 
 ## Related Pages
 
 - [[Architecture]] — High-level subsystem overview
 - [[TSI]] — Thread Switch Indicator: atomic flags, assembly manipulation, state transitions
 - [[VM-Magic]] — Unboxed types, @Uninterruptible pragma, Unsafe
+- [[Core-Test-Suite]] — `VmThreadSchedulingTest` (7 tests) and the Ctrl-C invoker tests
+- [[Async-Serial-Console-Writer]] — Bounded serial output that survives a stalled console
 - [[Boot-Sequence]] — Where the scheduler is initialized at boot
 - [[Memory-Management]] — Stack allocation for new threads
 - [[Glossary]] — VmProcessor, VmThread definitions

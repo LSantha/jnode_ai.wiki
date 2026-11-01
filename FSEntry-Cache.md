@@ -97,6 +97,19 @@ public synchronized FSEntry getEntry(String path) {
 }
 ```
 
+### Invalid Cache Hits
+
+An invalid hit is a miss, not a miss-and-stop. `FileSystemAPIImpl.getEntry()` treats `null` from the cache as "look it up again": it resolves the parent directory, calls `parentEntry.getEntry(name)`, caches the live entry, and returns it. This matters when a cached `FSEntry` was created by an earlier lookup but a fresher entry now exists — returning the stale object, or treating the path as absent, breaks both reads and creates.
+
+Two regression tests in `fs/src/test/org/jnode/fs/service/def/FileSystemAPIImplTest.java` (`6d34610e5`, #758/#815) pin the contract by planting an invalid entry directly in the cache:
+
+| Test | Pins |
+|---|---|
+| `testInvalidCacheHitFallsThroughToParentDirectory` | `fileExists`/`isFile` succeed from the live parent entry, the cache is repopulated with the live entry, and `parentDirectory.getEntry("child")` is consulted |
+| `testInvalidCacheHitDoesNotTriggerCreation` | `mkDir("parent/child")` returns false and never calls `addDirectory` when the child already exists but the cached entry is invalid |
+
+Both tests install the invalid entry with the same absolute path key the cache uses (`parent/child`) and obtain the private `entryCache` by reflection. The lesson for callers: never assume `getEntry()` returning a cached object proves the object is current; `isValid()` is rechecked on every hit.
+
 ## Gotchas
 
 - **Cache size limit**: Hard-coded to 100 entries. Very active filesystems may experience cache thrashing.
@@ -104,6 +117,9 @@ public synchronized FSEntry getEntry(String path) {
 - **No TTL**: There's no time-based expiration—entries remain until evicted by size or invalidated by delete operations.
 - **Synchronized operations**: All cache methods are `synchronized`, which may become a contention point in multi-threaded workloads.
 - **Path sensitivity**: Cache keys are absolute paths. The same file accessed via different path representations (e.g., with or without trailing slash) would be cached separately.
+- **An invalid hit must fall through.** `getEntry()` removes the stale entry and resolves it from the parent directory; do not short-circuit to `null` or recreate the object.
+- **Invalid hits affect creation, not just reads.** `mkDir`/create paths must re-resolve the parent entry before deciding the target is absent, or they recreate an existing directory.
+- **`isValid()` is checked on every cache hit.** A cached reference can be stale even when the path was valid at insertion time.
 
 ## Related Pages
 

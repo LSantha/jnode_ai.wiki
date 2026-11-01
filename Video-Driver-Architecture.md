@@ -149,6 +149,8 @@ public interface HardwareCursorAPI extends DeviceAPI {
 - `SoftwareCursor` wraps `BitmapGraphics` with software cursor rendering (sprite over surface)
 - Hardware cursor support is provided by `NVidiaHardwareCursor`, `RadeonHardwareCursor` which program the GPU's cursor sprite registers
 
+`JNodeCursors` builds the ARROW cursor for 16x16, 20x20 and 32x32 sizes. `8242fe59d` moved the hotspot from `(0,0)` to the visual arrow tip: `(2,4)` at 16x16, `(3,7)` at 20x20 and `(6,14)` at 32x32. The hotspot is the pixel a click maps to; leaving it at the top-left corner makes the pointer appear offset from the actual click point by roughly the sprite's border.
+
 ### `SoftwareCursor` — Save/Restore Decorator
 
 `VESACore extends AbstractSurface implements HardwareCursorAPI` (`VESACore.java:57`) **never programs a VBE hardware cursor**. It wraps the real per-bpp `BitmapGraphics` in a `SoftwareCursor` (`VESACore.java:79`, constructed at `:162`, rebound per bpp by `setMode()` at `:227/233/239/245`, and forwarded to at `:589/606/570`).
@@ -237,6 +239,29 @@ This is the core framebuffer-corruption fix on the bitmap side. Pre-fix, `count`
 
 Pre-fix it drew only when the rect was *fully* inside the surface (`x + width < this.width && y + height < this.height`); otherwise it fell through to a commented-out `super.fillRect(...)` and drew **nothing**, so any partially-offscreen rect (a window dragged past the screen edge) silently vanished. Post-fix (`:291-315`) it clamps all four edges exactly like `drawPixels`, then emits one `doDrawPixels` run per row.
 
+### `doFillRect` Bulk Fast Path
+
+`fillRect()` clamps the rectangle at the `AbstractBitmapGraphics` level and then calls a new overridable `doFillRect(x, y, width, height, color, mode)`. The base implementation is the old row loop:
+
+```java
+protected void doFillRect(...) {
+    for (int i = 0; i < height; i++) {
+        doDrawPixels(x, y + i, width, color, mode);
+    }
+}
+```
+
+All four bitmap depths override it with a contiguous-write path when the destination rows have no padding:
+
+| Depth | Condition | Bulk operation |
+|---|---|---|
+| 8 bpp | `bytesPerLine == width` | `setByte` / `xorByte` for `width * height` |
+| 16 bpp | `bytesPerLine == (width << 1)` | `setShort` / `xorShort` for `width * height` |
+| 24 bpp | `bytesPerLine == width * 3` | `setInt24` / `xorInt24` for `width * height` |
+| 32 bpp | `bytesPerLine == (width << 2)` | `setInt` / `xorInt` for `width * height` |
+
+If the rows are padded, each override falls back to one bulk write per row (`rowOfs = ofs + i * bytesPerLine`). Both `PAINT_MODE` and XOR mode are supported. The fast path is only valid after `fillRect()` has clamped `width`/`height`; an unclamped contiguous write would spill into the next scanline exactly like an unclamped `drawPixels` run.
+
 ### `BitmapGraphics16bpp` Hot Path Cleanup
 
 `gui/src/awt/org/jnode/awt/util/BitmapGraphics16bpp.java` dropped its `org.jnode.vm.Unsafe` import and removed `Unsafe.debug(...)` calls from the constructor (`:37-40`), `doDrawImage` (`:47`), `doGetPixel` (`:89`), `doGetPixels` (`:93`), `doDrawLine` (`:117`) and `doDrawPixels` (`:127`), plus the `log.error("Wrong image colors…")` in `doDrawImage` (`:70`) and the `log.error("Not implemented")` in the `doDrawImage(…, bgColor)` overload (`:83-87`). `doDrawAlphaRaster` keeps its `log.error("Not implemented")` (`:79`). Remaining hot primitives: `doDrawPixels:127-136` → `mem.setShort`/`mem.xorShort`; `doDrawLine:117-125`; `doGetPixels:93-115`; `getBytesForWidth:139-141` = `width << 1`; `getOffset:43-45` = `offset + y * bytesPerLine + (x << 1)`.
@@ -259,11 +284,13 @@ Pre-fix it drew only when the rect was *fully* inside the surface (`x + width < 
 
 8. **Clipping a `count` is not optional.** `MemoryResourceImpl` only bounds-checks the *end* of a bulk write, so a `drawPixels` run that overflows a scanline corrupts the next row with no exception. Clamp in `AbstractBitmapGraphics.drawPixels` / `fillRect`, not in each `doDrawPixels`.
 
-9. **`SoftwareCursor` is a `BitmapGraphics` decorator, not a separate surface.** Anything that must not be captured by the cursor backup (`copyArea` source, reads, `fillRect`) has to hide it first; forgetting that is the classic bug.
+9. **The `doFillRect` fast path assumes a clamped rectangle.** It is called only from `fillRect()` after edge clamping. Calling it with an unclamped width/height turns the contiguous write into a multi-row overwrite.
+10. **Contiguity is per-depth, not a byte count.** Compare `bytesPerLine` with `getBytesForWidth(width)`'s exact formula (`width`, `width << 1`, `width * 3`, `width << 2`); a stale or rounded `bytesPerLine` must take the row loop.
+11. **`SoftwareCursor` is a `BitmapGraphics` decorator, not a separate surface.** Anything that must not be captured by the cursor backup (`copyArea` source, reads, `fillRect`) has to hide it first; forgetting that is the classic bug.
 
-10. **The mouse thread and the AWT paint thread share the graphics.** `MouseHandler` calls `setCursorPosition` from the pointer-driver thread, so any non-atomic hide→draw→show sequence needs `synchronized` on both `VESACore` and `SoftwareCursor`.
+12. **The mouse thread and the AWT paint thread share the graphics.** `MouseHandler` calls `setCursorPosition` from the pointer-driver thread, so any non-atomic hide→draw→show sequence needs `synchronized` on both `VESACore` and `SoftwareCursor`.
 
-11. **`jnode-cli.jar` shadows `ant.jar` by plugin-list order, not by descriptor.** See [[Shell-Commands]] — the same ordering caveat applies to any source-level class override.
+13. **`jnode-cli.jar` shadows `ant.jar` by plugin-list order, not by descriptor.** See [[Shell-Commands]] — the same ordering caveat applies to any source-level class override.
 
 ## Related Pages
 

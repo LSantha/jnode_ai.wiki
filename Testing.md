@@ -46,23 +46,23 @@ sh build.sh -f <subproject>/build-tests.xml all-junit   # one subproject
 
 Currently **seven**: `core`, `fs`, `net`, `shell`, `cli`, `gui`, `sound`. Each uses `<junit fork="on" haltonfailure="on">` with `<classpath refid="cp-test"/>`, compiling via the `jnode.compile.test` preset (host JDK against the JNode core jar) into `<subproject>/build/testclasses` and writing JUnit XML into `<subproject>/build/reports/junit`.
 
-**Compilation is now a dependency of every test target.** Since #746 (`01f6014da`) all seven `build-tests.xml` files declare a `compile` target and make `all-junit`, `blackbox-common`, `blackbox-file` and `all-blackbox` depend on it. `core/build-tests.xml` additionally overrides `build.dir` to `${basedir}/../all/build` before importing `all/build.xml`, because the builder task jar that `prepare` needs is produced under `all/build`, and invokes `builder`'s `pre-compile` explicitly. Before this, `sh build.sh -f <sub>/build-tests.xml all-junit` could run against stale or absent test classes.
+**Compilation is now a dependency of every test target.** Since #746 (`01f6014da`) all seven `build-tests.xml` files declare a `compile` target and make `all-junit`, `blackbox-common`, `blackbox-file` and `all-blackbox` depend on it. `cli/build-tests.xml` now also enables `all-junit` (`69df8bd10`, #773/#777), which is how `RouteSyntaxTest` runs; the routing unit tests live in `net` (`RouteTest` and `IPv4NetworkArgumentTest`). `core/build-tests.xml` additionally overrides `build.dir` to `${basedir}/../all/build` before importing `all/build.xml`, because the builder task jar that `prepare` needs is produced under `all/build`, and invokes `builder`'s `pre-compile` explicitly. Before this, `sh build.sh -f <sub>/build-tests.xml all-junit` could run against stale or absent test classes.
 
 ### The `core` Suite
 
-`core/build-tests.xml`'s `all-junit` batchtest names exactly one class, `core/src/test/org/jnode/test/CoreTestSuite.java`. Between 2026-09-27 and 2026-10-03 that suite grew from **8 classes / 203 tests to 14 classes / 272 runnable tests** with no production change:
+`core/build-tests.xml`'s `all-junit` batchtest names exactly one class, `core/src/test/org/jnode/test/CoreTestSuite.java`. Between 2026-09-27 and 2026-10-03 that suite grew from **8 classes / 203 tests to 14 classes / 272 runnable tests** with no production change; it is now **18 classes / 303 annotations / 302 runnable** after the scheduler and serial-console tests were wired in:
 
 | Added to the suite | Was | Now |
 |--------------------|-----|-----|
 | `ResourceTest` | JUnit 3 `TestCase`, excluded because `PluginUtils.getLocalizedMessage` NPEs off-VM | JUnit 4, 25 tests, the `PluginUtils` case dropped |
 | `X86StreamTest` | `main()` that dumped `test.bin` | JUnit 4, 22 tests over `X86BinaryAssembler` (pure Java, so host-runnable) |
-| `ForEachTest` | `TestCase` + `main()` | JUnit 4, 7 tests |
+| `ForEachTest` | `TestCase` + `main()` | JUnit 4, 8 tests |
 | `ViewMethodTest` | `main()` dumping through `VmType` | JUnit 4, 6 tests, one behind `Assume.assumeTrue(isInsideJNodeVm())` |
 | `DoubleTest` | `main()` that printed narrowing results | JUnit 4, 9 tests |
 | `WaitTest` | `main()` stress loop sequenced by `Thread.sleep(2000)` | JUnit 4, 6 deterministic tests |
 | `NumberUtilsTest` | 13 tests, one assertion each | 33 tests, ~155 assertions |
 
-Full details, including the two latent `NumberUtils` production bugs the expansion deliberately did **not** assert, are in [[Core-Test-Suite]].
+Full details, including the two latent `NumberUtils` production bugs the expansion deliberately did **not** assert, are in [[Core-Test-Suite]]. The newest suite members are `VmThreadSchedulingTest` (7), `AsyncSerialConsoleWriterTest` (7) and the expanded `ThreadingTestJUnit4` (11); `ForEachTest` is now 8.
 
 ### The Two `shell` Test Tiers
 
@@ -74,8 +74,6 @@ Full details, including the two latent `NumberUtils` production bugs the expansi
 | Black-box XML | `TestHarness` (`shell/src/test/org/jnode/shell/harness/TestHarness.java`) | `all-blackbox`, `bjorne` | XML `testSpec` scripts run in `AS_SCRIPT`/`INTERACTIVE` modes |
 
 Neither tier runs on JNode itself. `TestEmu.initEmu` (`TestEmu.java:50-77`) picks `org.jnode.emu.Emu` on the host vs `ShellUtils.getCurrentShell()` on JNode. See [[Shell-Commands]] for the harness's temp-directory lifecycle and fixture semantics.
-
-Full details, including the two latent `NumberUtils` production bugs the expansion deliberately did **not** assert, are in [[Core-Test-Suite]].
 
 ### The `shell` Suite Topology
 
@@ -92,7 +90,7 @@ org.jnode.test.shell.AllTests
 └── io.AllTests       → PipelineTest, ReaderInputStreamTest, WriterOutputStreamTest   ← added 2026-10-04
 ```
 
-The `io` package suite was missing until 2026-10-04 (issue #698), so `all-junit` had been skipping 36 passing cases; the reported shell JUnit total went from 211 to 247. `io/AllTests.java` follows the same `@RunWith(Suite.class)` pattern as `bjorne` and `syntax`. Note that `shell/descriptors/org.jnode.test.shell.xml` registers the top-level suite plus `syntax.AllTests` and `help.DefaultHelpTest` under the `org.jnode.testrunner.tests` extension point — it omits `bjorne.AllTests` and `io.AllTests`, but the top-level suite nests them so host-JUnit runs are unaffected.
+The `io` package suite was missing until 2026-10-04 (issue #698), so `all-junit` had been skipping 36 passing cases; the reported shell JUnit total went from 211 to 247. `io/AllTests.java` follows the same `@RunWith(Suite.class)` pattern as `bjorne` and `syntax`. Recent additions include the `>>` rejection and shell-recovery regression tests in `DefaultInterpreterSequenceTest`, `Pipeline.skip(0)` coverage in `PipelineStreamsAndFanoutWriterTest`, and `AsyncCommandInvokerTest` for Ctrl-C reporting. Note that `shell/descriptors/org.jnode.test.shell.xml` registers the top-level suite plus `syntax.AllTests` and `help.DefaultHelpTest` under the `org.jnode.testrunner.tests` extension point — it omits `bjorne.AllTests` and `io.AllTests`, but the top-level suite nests them so host-JUnit runs are unaffected.
 
 Note also that `MuParserTest` inherits from `MuParserTest2`, which is why the reported test count exceeds the raw `@Test` annotation count.
 

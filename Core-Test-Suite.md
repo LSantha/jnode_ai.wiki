@@ -1,6 +1,6 @@
 # Core Test Suite
 
-> `CoreTestSuite` is the single `@RunWith(Suite.class)` entry point that `core/build-tests.xml` runs; it went from 8 classes / 203 tests to 14 classes / 272 runnable tests in one week by converting stranded `main()` and JUnit 3 classes into host-runnable JUnit 4, and to **15 classes / 280 runnable tests** when `VmTypeStateTest` was added on 2026-10-16.
+> `CoreTestSuite` is the single `@RunWith(Suite.class)` entry point that `core/build-tests.xml` runs; it went from 8 classes / 203 tests to 14 classes / 272 runnable tests in one week by converting stranded `main()` and JUnit 3 classes into host-runnable JUnit 4, and is now **18 classes / 303 `@Test` annotations / 302 runnable tests** after `VmTypeStateTest`, `VmThreadSchedulingTest` and `AsyncSerialConsoleWriterTest` were wired in.
 
 ## Overview
 
@@ -15,7 +15,8 @@
     WaitTest.class,         JavaCommandParserTest.class,
     ThreadingTestJUnit4.class, X86RegisterPoolTest.class,
     X86StreamTest.class,  X86Level1ACompilerVisitorTest.class,
-    VmTypeStateTest.class,
+    VmTypeStateTest.class, VmThreadSchedulingTest.class,
+    AsyncSerialConsoleWriterTest.class,
 })
 public class CoreTestSuite { }
 ```
@@ -25,6 +26,7 @@ public class CoreTestSuite { }
 | Before 2026-09-27 | 8 | 203 |
 | After (2026-10-03) | 14 | 273 annotations / **272 runnable** (`X86StreamTest.testDumpStreamToFile` is `@Ignore`d) |
 | After (2026-10-16) | 15 | 281 annotations / **280 runnable** (`VmTypeStateTest` adds 8) |
+| After (2026-11-01) | 18 | 303 annotations / **302 runnable** (`VmThreadSchedulingTest` + `AsyncSerialConsoleWriterTest` add 14; `ForEachTest` and `ThreadingTestJUnit4` each gain 1) |
 
 `VersionTest` alone contributes 95 of those.
 
@@ -49,13 +51,15 @@ These tests run in the **build host's** OpenJDK against the JNode core jar, so t
 | `org.jnode.test.JavaCommandParserTest` | 11 | command-line parsing helpers |
 | `org.jnode.test.TryFinallyTest` | 9 | try/finally and exception-table codegen |
 | `org.jnode.test.DoubleTest` | 9 | JLS §5.1.3 `double` → `int` narrowing rules |
-| `org.jnode.test.threads.ThreadingTestJUnit4` | 10 | thread start/join against the host JVM |
+| `org.jnode.test.threads.ThreadingTestJUnit4` | 11 | thread start/join, interruption and stopped-thread behavior against the host JVM |
 | `org.jnode.vm.x86.compiler.l1a.X86RegisterPoolTest` | 8 | L1A register allocation spill bookkeeping |
-| `org.jnode.test.ForEachTest` | 7 | for-each over arrays and collections |
+| `org.jnode.test.ForEachTest` | 8 | for-each over arrays and collections (including empty/null cases) |
 | `org.jnode.test.WaitTest` | 6 | `Object.wait`/`notify`/`notifyAll` semantics |
 | `org.jnode.test.ViewMethodTest` | 6 | method metadata; the one class with a guest-only test |
 | `org.jnode.vm.x86.compiler.l1a.X86Level1ACompilerVisitorTest` | 6 | L1A bytecode-visitor wrapping and release (added 2026-10-10) |
 | `org.jnode.vm.classmgr.VmTypeStateTest` | 8 | Reflective `VmTypeState` constant checks plus a replay of the `initialize()`/`doInitialize()` guard, including `SST_INITIALIZING` no longer aliasing `ST_ALWAYS_INITIALIZED` (added 2026-10-16) |
+| `org.jnode.vm.scheduler.VmThreadSchedulingTest` | 7 | Pure `VmThread.canBeScheduled(state, stopping)` state matrix: sleeping/running/yielding/waiting run only when not stopping; stopped/destroyed/created/suspended never run (added 2026-11-01) |
+| `org.jnode.driver.serial.console.AsyncSerialConsoleWriterTest` | 7 | Bounded serial output: non-blocking write on a stalled port, queue bound and drop accounting, truncation marker retention, bounded close, recovery after port release, failed-port latch (added 2026-11-01) |
 
 ## The 2026-10-03 Wiring Campaign
 
@@ -189,11 +193,12 @@ Pinned JLS §5.1.3 rules:
 
 ## `ForEachTest`
 
-7 tests, host-pure `java.lang` bytecode-generation checks. Determinism comes from comparing against `list.get(i)` or a monotonic counter **inside** the loop rather than a hardcoded expectation list, so the tests survive whichever for-each desugaring the compiler picks.
+8 tests, host-pure `java.lang` bytecode-generation checks. Determinism comes from comparing against `list.get(i)` or a monotonic counter **inside** the loop rather than a hardcoded expectation list, so the tests survive whichever for-each desugaring the compiler picks.
 
 *   `testEmptyArray` — the body must never run (counter stays 0); zero length must not throw.
 *   `testNullElementsArePassedThrough` — a `null` element is delivered as `null`, not skipped and not NPE'd.
 *   `testArrayIsCopiedBeforeIteration` — labelled as the JLS 5.1.3 copy-at-loop-entry case, but **vacuous with respect to copy semantics**: it mutates `a[0]` *after* index 0 has been read and never touches `a[1]`/`a[2]`, so the expected `1,2,3` holds under both a snapshot copy and index-by-index reading. Mutating `a[1]` would be the discriminating mutation. (The governing spec section for for-each is 14.4.2/15.11; §5.1.3 is Binary Numeric Promotion.)
+*   `testEmptyCollection` pins the empty-collection path: the body must not run and iteration must not throw. `testIteratorOverList` (the eighth test) pins the explicit `Iterator` path over a `List`, comparing each element with `list.get(i)` and checking the full length.
 
 ## `NumberUtilsTest` and the Two Latent Production Bugs
 
@@ -254,7 +259,7 @@ Consequence for the suite: every `nbDecimals` test uses a small value (0-4), so 
 - **Relative `ResourceBundle` base names always throw.**
 - **Relative branch displacements are measured from the end of the instruction**, which is why a golden-byte test is worth more than a "does it assemble" test.
 - **An assembler label is only resolved by a later `setObjectRef`.** Resolving it before the jump skips the whole back-patch path.
-- **Sizing the test-only merge allowance is a live trade-off** — see [[Agent-Issue-Pipeline]]; `isDiffSafe` currently allows 600 added lines when every changed path matches `/(^|\/)(src\/test\/|tests\/)/`, still capped at 5 files.
+- **The merge allowance is per-category, not test-only** — see [[Agent-Issue-Pipeline]]; `isDiffSafe` allows 100 added lines / 5 files for production and 2000 added lines / 20 files for paths matching `/(^|\/)(src\/test\/|tests\/)/`. The old 600-line test-only allowance and flat 5-file cap are gone.
 
 ## Related Pages
 

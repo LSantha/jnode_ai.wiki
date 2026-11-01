@@ -42,7 +42,7 @@ Downloads the artifact, runs `./test.sh all`, publishes JUnit XML via `test-summ
 
 ### Boot Jobs
 
-`boot32` and `boot64` both `needs: build`. Each downloads the artifact, uses `xorriso` to extract `all/build/cdroms/jnode-x86-combined-lite.iso`, installs its own GRUB menu (`.github/qemu/menu-ci-32.lst` / `menu-ci-64.lst` as `boot/grub/menu.lst`) and remuxes, then boots with a 120s timeout polling serial output for a case-insensitive `System has finished`.
+`boot32` and `boot64` both `needs: build`. Each downloads the artifact, uses `xorriso` to extract `all/build/cdroms/jnode-x86-combined-lite.iso`, installs its own GRUB menu (`.github/qemu/menu-ci-32.lst` / `menu-ci-64.lst` as `boot/grub/menu.lst`) and remuxes, then boots with a **300s** timeout per attempt and **one retry** (two attempts total) polling serial output for a case-insensitive `System has finished`. The retry absorbs a transient QEMU stall that would otherwise fail the whole PR; the final failure prints the captured serial log.
 
 ```
 # 32-bit
@@ -57,7 +57,7 @@ Artifacts: `jnode_boot_log_32bit` / `jnode_boot_log_64bit`. The two jobs are sep
 
 ### Heal Job
 
-`needs: [build, test, boot32, boot64]`, `if: failure() && github.event_name == 'pull_request'`, permissions `issues: write` + `pull-requests: write`, token `secrets.GH_PAT || secrets.GITHUB_TOKEN`.
+`needs: [build, test, boot32, boot64]`, `if: failure() && !cancelled() && github.event_name == 'pull_request'`, permissions `issues: write` + `pull-requests: write`, token `secrets.GH_PAT || secrets.GITHUB_TOKEN`. The `!cancelled()` gate is load-bearing: cancelling a stalled QEMU boot still makes `failure()` true, and without the gate the job posts a bogus `/oc fix` with `jobs: unknown`.
 
 Posts `/oc fix CI failed for <sha7> (jobs: <failed>): <runUrl>` to the PR, guarded by a `<!-- CI-HEAL:<sha7> -->` marker so at most one heal is attempted per SHA, and skipped when the PR carries `no-auto` or `agent/in-progress`. The failed job list comes from `toJSON(needs)`. `ticket-runner.js postCiFixOnce` is the second, independent producer of the same marker-deduped comment. See [[Agent-Issue-Pipeline]].
 
@@ -96,7 +96,7 @@ Triggered by issue or PR comments containing `/oc`; only collaborators, members,
 4. Run the OpenCode agent with `opencode/space-bunny-free`, `variant: high`, `use_github_token: true`
 5. Post-step: apply an `agent/*` label, and close the issue only when the evidence gate allows it
 
-**Permissions:** `id-token: write`, `contents: write`, `pull-requests: write`, `issues: write`. `timeout-minutes: 45`.
+**Permissions:** `id-token: write`, `contents: write`, `pull-requests: write`, `issues: write`. `timeout-minutes: 90` (raised from 45 because ISO build plus QEMU plus a full agent turn overran the old limit).
 
 ## Orchestrator (`orchestrator.yml`)
 
@@ -170,7 +170,7 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 - Agent step is gated on `skip != 'true'`, so a no-commit week costs one job
 - The agent must push to the wiki repo manually, then create and close an issue titled `Weekly Wiki Update: <since> to <until>`
 - `Report results` writes to `$GITHUB_STEP_SUMMARY`
-- **60-minute job timeout** (`timeout-minutes: 60`): the pass runs the same agent on a heavier task than `/oc` (which allows 45), and both the 2026-09-20 and 2026-10-18 runs died at exactly 30:00 mid-agent with no Weekly Wiki Update issue.
+- **60-minute job timeout** (`timeout-minutes: 60`): the pass runs the same agent on a heavier task than `/oc` (which now allows 90), and both the 2026-09-20 and 2026-10-18 runs died at exactly 30:00 mid-agent with no Weekly Wiki Update issue.
 - **The marker push has credentials and an identity.** The wiki clone is a separate repo, so the step installs `GH_TOKEN` (`secrets.GH_PAT`), runs `gh auth setup-git`, sets `user.name "LSantha"` / `user.email "LSantha@users.noreply.github.com"`, skips cleanly when the marker is unchanged, and no longer masks a real push failure with `|| true`. Before this the marker was stuck at 2026-10-04: the clone had no credentials ("could not read Username") and then no identity ("Author identity unknown"), both hidden by `|| true`.
 
 **Permissions:** `id-token: write`, `contents: write`, `issues: write`. `timeout-minutes: 60`.
@@ -203,13 +203,13 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 | `watchdog.js` | `.github/scripts/watchdog.js` | Evidence-based trigger re-emitter (dry-run by default) |
 | `prepare-commit-msg` | `.github/hooks/prepare-commit-msg` | `Assisted-by:` trailer + agent co-author strip |
 | `sync-labels.js` | `.github/scripts/sync-labels.js` | Label bootstrap CLI |
-| `tests/*.test.js` | `.github/scripts/tests/` | 219 `node:test` unit tests |
-| `AGENTS.md` | `.github/AGENTS.md` | 274-line pipeline spec |
+| `tests/*.test.js` | `.github/scripts/tests/` | 225 `node:test` unit tests |
+| `AGENTS.md` | `.github/AGENTS.md` | 304-line pipeline spec |
 
 ## Gotchas
 
 - **ISO caching** — `opencode.yml` caches the ISO build. If build scripts or Java files change, the cache key hash changes and a rebuild occurs. Stale caches can cause boot failures.
-- **QEMU boot timeout** — the boot jobs use a 120s timeout. Slow CI runners may need this increased.
+- **QEMU boot timeout** — each attempt gets 300s and one retry. The retry exists because a transient stall on an otherwise good ISO failed a PR; do not remove it to "speed up" failures without first making the boot deterministic.
 - **Wiki auto-push** — the wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push. See [[Changelog]].
 - **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml`, `orchestrator.yml` and `watchdog.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
 - **Agent pushes use the PAT, not `GITHUB_TOKEN`.** `opencode.yml` checks out with `persist-credentials: false` and installs `GH_PAT` as the https extraheader. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and GitHub parks the PR's Java CI run in `action_required`, stalling the loop.
@@ -219,6 +219,8 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 - **A merge that returns 204 or an unparseable body is not a failure** — `mergePR` re-fetches the PR and requires `merged === true`. See [[Agent-Issue-Pipeline]].
 - **US-ASCII everywhere.** The only exception is the em dash (`—`, U+2014) in the `opencode.yml` run name; `.github/AGENTS.md` renders it as a plain hyphen. See [[Code-Conventions]].
 - **Two CI-heal producers share one marker.** `ant.yml heal` and `ticket-runner.js postCiFixOnce` both post, deduped by `<!-- CI-HEAL:<sha7> -->`.
+- **Only failure/timed_out heal.** `heal` requires `!cancelled()` and `handleJavaCICompletion` ignores `cancelled`; a cancelled run is not a defect to fix.
+- **Boot jobs retry once, not indefinitely.** A genuinely broken ISO still fails after two 300s attempts and uploads the serial log.
 
 ## Related Pages
 

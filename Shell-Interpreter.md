@@ -122,6 +122,21 @@ Key semantics:
 
 `RedirectingInterpreter.interpret` has the identical shape but delegates each iteration to `runSequence(shell, seq.pipeline)`, where `runSequence` chooses `runCommand` for a single command and `runPipeline` for two or more.
 
+### `>>` Is Rejected as a Unit
+
+The tokenizer treats `>>` as one `SPECIAL` token (`ddfd75de5`, #650/#669), and `RedirectingInterpreter` rejects it explicitly:
+
+```
+$ echo 'x' >> /tmp/f
+unsupported '>>' redirection: use '>' instead
+```
+
+The old tokenizer split the two `>` characters, so the parser accepted `>` with an empty filename or misread the second `>` as a new redirection. The fix appends the second `>` to the same token in `DefaultInterpreter.Tokenizer` and adds the explicit branch in `RedirectingInterpreter`. The command is not executed (`shell.executed` stays empty), and the shell recovers with a fresh prompt instead of exiting.
+
+### `Pipeline.skip()` Returns 0, Not -1
+
+`Pipeline.skip(long n)` returned `-1` whenever it consumed nothing (`n <= 0` or already at EOF). `-1` is the `read()` EOF sentinel, not the `InputStream.skip()` contract. It now returns the actual count (`0`), so callers can distinguish "nothing to skip" from "end of stream". `PipelineStreamsAndFanoutWriterTest` covers `skip(0)` and negative counts on both live and drained streams.
+
 ## Tokenizer Rules
 
 `DefaultInterpreter.Tokenizer.tokenize` (`DefaultInterpreter.java:499-683`) produces tokens of type `LITERAL=0`, `STRING=1`, `CLOSED=2`, `SPECIAL=4`. `REDIRECTS_FLAG = 0x01` switches `|` from literal to operator.
@@ -230,6 +245,9 @@ This requires `SymbolSource.seek(int)` (`DefaultInterpreter.java:708-713`). `Red
 - **`setArgumentAnticipated` is only set on the last command** of a sequence (`DefaultInterpreter.java:313`, `RedirectingInterpreter.java:288-289`). Earlier entries never get it, so "argument expected" completion state is only meaningful for the final command.
 - **A trailing `#comment` leaks an empty argument.** The comment token is zero-length but still lands in `tokenList`, so the last command of a sequence gains an empty-string argument. `parsePartial` works around it; `interpret` does not. Pre-existing quirk, preserved.
 - **Sequence operators are recognized even without `REDIRECTS_FLAG`.** Only `|` is flag-gated.
+- **`>>` is one token and is rejected.** It is not append mode; split tokens would otherwise parse as two `>` redirections.
+- **`Pipeline.skip()` follows `InputStream.skip()`.** Returning `-1` for a zero-byte skip looked like EOF and broke callers that loop until a negative result.
+- **A syntax error must leave the shell runnable.** The `>>` regression test runs a subsequent command and asserts two prompts; a rejected line must not tear down the interactive loop.
 - **Globs are expanded by the interpreter, not the command.** `*`, `?` and `[]` become matching pathnames before the `CommandLine` is built; quoting or escaping the metacharacter suppresses it, and a no-match pattern is passed through unchanged.
 - **Expansion is skipped while completing.** Tab completion must see the pattern, so `parsePartial` and `RedirectingInterpreter.parsePartial` pass `completing` through to the expander.
 - **Testability requires subclasses.** `parseSequence`, `Tokenizer` and the entry types are `protected`/private, so `DefaultInterpreterSequenceTest` drives them through `TestableDefault`, `TestableRedirecting` and a `StubShell extends TestShell`.

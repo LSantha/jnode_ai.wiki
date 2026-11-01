@@ -16,8 +16,8 @@ JNode's IPv4 implementation is the network layer at the heart of the custom netw
 | `net/src/net/org/jnode/net/ipv4/IPv4Header.java` | IPv4 header: 20-byte header parsing/construction, fragment flags, checksum validation, address swapping |
 | `net/src/net/org/jnode/net/ipv4/IPv4Constants.java` | Protocol numbers (TCP=6, UDP=17, ICMP=1, etc.), fragmentation bits, route flags, network class limits |
 | `net/src/net/org/jnode/net/ipv4/IPv4FragmentList.java` | Fragment reassembly tracker: ordered fragment assembly, timeout-based lifecycle, completeness check |
-| `net/src/net/org/jnode/net/ipv4/IPv4RoutingTable.java` | Route table: host-route lookup, network-route lookup with subnet matching, default gateway fallback |
-| `net/src/net/org/jnode/net/ipv4/IPv4Route.java` | Individual route entry with destination, gateway, subnet mask, flags, and MTU |
+| `net/src/net/org/jnode/net/ipv4/IPv4RoutingTable.java` | Route table: host-route lookup, longest-prefix network match, default gateway fallback. See [[IPv4-Routing]] |
+| `net/src/net/org/jnode/net/ipv4/IPv4Route.java` | Route identity, host/network classification, gateway flag, use count. See [[IPv4-Routing]] |
 | `net/src/net/org/jnode/net/ipv4/IPv4Address.java` | 32-bit IPv4 address representation and manipulation |
 | `net/src/net/org/jnode/net/ipv4/IPv4Service.java` | Interface for `transmit()`, `getRoutingTable()`, and protocol lookup |
 | `net/src/net/org/jnode/net/ipv4/IPv4Utils.java` | Internet checksum calculation (ones-complement, header validation) |
@@ -82,11 +82,18 @@ Fragments are tracked via `IPv4FragmentList`, keyed by `identification-protocol-
 ### Routing Table
 
 Three-tier lookup in `IPv4RoutingTable.search()`:
-1. **Host routes** — exact destination match (`r.isHost() && r.isUp()`)
-2. **Network routes** — subnet mask match (`r.matches(destination, subnetMask)`)
-3. **Default gateway** — any gateway route (`r.isGateway() && r.isUp()`)
 
-`ConcurrentModificationException` is caught and retried (the list can be modified by another thread during traversal).
+1. **Host routes** — exact destination match (`r.isHost() && r.isUp()`).
+2. **Network routes** — every matching `r.isNetwork() && r.isUp()` route is considered and the highest `subnetmask.prefixLength()` wins. Equal prefix lengths prefer a gateway route over a direct route.
+3. **Default gateway** — the first gateway route (`r.isGateway() && r.isUp()`).
+
+`ConcurrentModificationException` is caught and the whole scan is retried, because the table can be modified by another thread during traversal.
+
+Route insertion and removal are identity-based. `IPv4Route.equals()` compares destination, subnet mask, gateway (null-safe) and device identity; flags and use count are excluded. `IPv4RoutingTable.add()` replaces an entry only when all four identity fields match, so `10.0.0.0/8` and `10.0.0.0/16` can coexist for longest-prefix matching. `remove()` matches by value.
+
+`Ifconfig.setDefault()` maintains the on-link route for a configured address: it removes the connected route of the previous address, then adds one for the new `address & netmask` (skipping the any-address). Re-addressing therefore no longer leaves the old subnet reachable.
+
+`IPv4NetworkArgument` accepts `a.b.c.d`, `a.b.c.d/N`, `a.b.c.d/dotted.mask` and `default`. It validates octets locally (`0 <= v < 256`) instead of relying on `IPv4Address(String)`'s unchecked byte cast, and rejects a non-contiguous dotted mask before it can report a misleading prefix length. See [[IPv4-Routing]] for the full lookup algorithm, host/network classification rules and `route` grammar.
 
 ## Gotchas
 
@@ -94,6 +101,9 @@ Three-tier lookup in `IPv4RoutingTable.search()`:
 - **Fragment reassembly buffering**: Fragments are held in `IPv4FragmentList` until complete or timed out. There is no limit on the number of concurrent fragment lists — a DoS attack could exhaust memory.
 - **TTL decrement is not performed**: The stack reads TTL but does not decrement it during forwarding. This means packets never expire in the stack; TTL is purely informational unless the stack implements forwarding.
 - **No fragmentation on send**: The outbound path does not check MTU before sending. If the packet exceeds the device MTU, it may be silently dropped or cause hardware issues.
+- **Routing must be longest-prefix, not first-match.** A route is identified by destination, mask, gateway and device. Replacing by destination alone drops the more-specific route and breaks LPM; see [[IPv4-Routing]].
+- **A non-contiguous dotted mask is invalid.** `prefixLength()` only popcounts bits, so `255.255.0.255` would compete at `/24` specificity. `IPv4NetworkArgument` round-trips the mask through `fromPrefixLength()` and rejects it.
+- **Re-addressing an interface has two sides.** Removing the old connected route is as important as adding the new one; otherwise the retired subnet stays on-link.
 - **ARP cache update on every packet**: Every inbound IPv4 packet updates the ARP cache with the source IP-to-MAC mapping. This is a passive ARP table update mechanism.
 - **Fragment key includes source address**: This prevents fragments from different sources being mixed (which is correct per RFC 791).
 - **Minimum fragment size**: `IP_MIN_FRAG_SIZE = 8` bytes. Fragments smaller than this are still tracked — the check is informational.
@@ -103,6 +113,8 @@ Three-tier lookup in `IPv4RoutingTable.search()`:
 
 - [[Network-Stack]] — Hub page for the complete network stack
 - [[Network-Layers]] — Three-layer architecture including IPv4's role as NetworkLayer
+- [[IPv4-Routing]] — Route identity, LPM, connected routes, prefix parsing, `route` grammar
 - [[TCP-Protocol]] — TCP over IPv4
 - [[UDP-Protocol]] — UDP over IPv4
 - [[ARP]] — IPv4-to-MAC resolution (used by IPv4 layer)
+- [[Shell-Commands]] — The `route` and `ifconfig` commands

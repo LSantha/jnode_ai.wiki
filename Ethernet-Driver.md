@@ -16,6 +16,8 @@ JNode's Ethernet driver subsystem provides the link layer for network communicat
 | `EthernetUtils` | `net/src/net/org/jnode/net/ethernet/EthernetUtils.java` | Protocol extraction helper |
 | `AbstractEthernetDriver` | `net/src/driver/org/jnode/driver/net/ethernet/spi/AbstractEthernetDriver.java` | Base driver class |
 | `BasicEthernetDriver` | `net/src/driver/org/jnode/driver/net/ethernet/spi/BasicEthernetDriver.java` | Extended driver with transmit |
+| `LanceCore` | `net/src/driver/org/jnode/driver/net/lance/LanceCore.java` | AMD PCnet/LANCE register and initialization handling |
+| `TxDescriptorRing` | `net/src/driver/org/jnode/driver/net/lance/TxDescriptorRing.java` | Transmit descriptor ring; scans from `currentDescriptor` for a host-owned slot |
 
 ## How It Works
 
@@ -107,6 +109,14 @@ When a packet arrives, `AbstractEthernetDriver.onReceive()`:
 
 `BasicEthernetDriver` adds frame padding to meet minimum 60-byte frame size (ETH_ZLEN).
 
+### LANCE/PCnet Transmit and Initialization
+
+The AMD LANCE (PCnet) path has two hardware-ordering rules that are easy to break:
+
+- **Scan the ring from the current descriptor.** `TxDescriptorRing.transmit()` starts at `currentDescriptor` and walks the whole ring looking for the first descriptor whose `isOwnerSelf()` is true. If the ring head is still owned by the card, an older slot further round may already be free. After handing a buffer to the card, it advances `currentDescriptor` past that slot. The previous implementation looked only at a fixed slot and could log `No free transmit descriptor` while the ring still had space.
+- **Acknowledge `CSR0_IDON` when polling initialization.** `LanceCore.initialize()` writes `CSR0_INIT | CSR0_IENA`, then polls `CSR0_IDON` for up to `INIT_POLL_RETRIES * INIT_POLL_DELAY` (1000 ms). On success it starts the chip with `CSR0_STRT | CSR0_IENA | CSR0_IDON`; the `CSR0_IDON` bit acknowledges the initialization-done condition. The interrupt handler applies the same start/ack sequence, so a polled initialization and an IDON interrupt cannot start the chip twice.
+- If polling times out, the code stops the chip (`CSR0_STOP`) and relies on the initialization-done interrupt path instead of leaving a half-started device.
+
 ## Constants
 
 Key values from `EthernetConstants`:
@@ -131,6 +141,9 @@ Key values from `EthernetConstants`:
 - **Broadcast loopback**: `doTransmit()` checks if destination equals our address and calls `onReceive()` instead of transmitting — prevents duplicate processing for addressed-to-self traffic.
 - **Frame padding**: `BasicEthernetDriver` pads frames under 60 bytes before transmission; this happens in the driver layer, not the protocol layer.
 - **No CRC/FCS handling**: The frame check sequence (CRC) is handled by hardware; JNode's driver operates on the header + payload only.
+- **A full transmit ring does not imply a full *first* slot.** LANCE must scan from `currentDescriptor`; checking one slot can fail while another is free.
+- **`CSR0_IDON` is write-one-to-acknowledge.** Starting the chip without including it in the same `CSR0` write can re-enter initialization.
+- **Initialization can complete by poll or by interrupt, not both.** `initialize()` disables interrupts while polling and then starts the chip; the interrupt path checks IDON before starting.
 
 ## Related Pages
 
@@ -138,5 +151,6 @@ Key values from `EthernetConstants`:
 - [[Network-Layers]] — Protocol layering with SocketBuffer
 - [[ARP]] — MAC address resolution (uses EthernetAddress)
 - [[IPv4-Protocol]] — Higher layer IP protocol
+- [[IPv4-Routing]] — Route selection over these interfaces
 - [[Network Device Plugin]] — Network device plugin system
 - [[Driver-Framework]] — Device driver framework

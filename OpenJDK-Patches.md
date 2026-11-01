@@ -63,6 +63,28 @@ The kernel `remPiOver2(double[] x, double[] y, int e0, int nx)` multi-precision 
 
 Because `StrictMath` is a *VM-side* class, the livelock happens in Java code inside the kernel's address space, so timer threads stop progressing and the machine appears completely dead. See [[X87-FPU-Support]] for the full control-word and conversion story that StrictMath's results depend on.
 
+### Example: NativeStrictMath — `hypot` Overflow
+
+`e5890f622` (#419/#425) replaced the naive `hypot` implementation with the scaled form. The old code computed `sqrt(x*x + y*y)`; for large finite inputs the two squares overflow to infinity, so a result that should be finite became `Infinity`. The current implementation:
+
+```java
+x = abs(x);
+y = abs(y);
+if (x == Double.POSITIVE_INFINITY || y == Double.POSITIVE_INFINITY) return Double.POSITIVE_INFINITY;
+if (x != x || y != y) return Double.NaN;
+if (x == 0) return y;
+if (x < y) { double t = x; x = y; y = t; }
+double mx = x;
+int exp = (int) (Double.doubleToLongBits(mx) >> 52) - 1023;
+if (exp < -20) { x *= TWO_54; y *= TWO_54; }
+double r = y / x;
+return mx * sqrt(1 + r * r);
+```
+
+The scale factor keeps the intermediate `r*r` near 1, and `mx * sqrt(...)` reconstructs the magnitude without squaring the original operands. The same commit removed dead debug assertions from the file.
+
+`StrictMath` is a VM-side class (see the `sin` livelock above), so a numerical defect here is not an application exception; it silently produces wrong results in every guest calculation that calls `Math.hypot`.
+
 ## Gotchas & Non-Obvious Behavior
 
 - **No JNI**: All native methods use VM Magic instead of JNI, requiring special compiler support.
@@ -72,6 +94,8 @@ Because `StrictMath` is a *VM-side* class, the livelock happens in Java code ins
 - **Some files are excluded from `header-fix`**: `all/build.xml:830` lists `core/src/openjdk/**/*.java` but excludes `java/lang/NativeStrictMath.java`, so editing it does not require touching license headers. Editing a non-excluded file does.
 - **Patched library code is VM code**: a bug in a class like `StrictMath` is a VM livelock or crash, not an application-level exception. It cannot be caught and it starves the scheduler.
 - **`X86CompilerHelper.emitF2I`/`emitF2L` fix conversions for *all* patched library code.** Every `d2i`/`f2l` inside `classlib.jar` benefits; that is why the JLS conversion fix could not be scoped to the JIT.
+- **`hypot` must not square the operands directly.** `x*x + y*y` overflows for large finite inputs; the scaled `sqrt(1 + (y/x)^2)` form is the contract.
+- **A dead assertion can hide a numerical bug.** The old `hypot` was accompanied by debug assertions that did not exercise overflow; removing them was part of the cleanup, not a regression risk.
 
 ## Related Pages
 
@@ -81,3 +105,5 @@ Because `StrictMath` is a *VM-side* class, the livelock happens in Java code ins
 - [[OpenJDK]] - OpenJDK project context
 - [[Java-API]] - Java API coverage in JNode
 - [[X87-FPU-Support]] - The x87 control word and JLS float→int conversion the patched library depends on
+- [[Core-Test-Suite]] - Host-runnable `StrictMathTest` mirror for the patched math functions
+- [[VM-Class-Manager]] - Java 7 class-file read support used by patched library classes

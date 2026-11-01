@@ -38,15 +38,15 @@ issue opened
 | `.github/workflows/watchdog.yml` | `Stall watchdog`: schedule every 15 min + manual. Re-emits a lost trigger; never advances a phase. |
 | `.github/scripts/ticket-runner.js` | Per-ticket state machine (DEV/REVIEW/FEEDBACK/HUMAN_REVIEW/MERGE/DONE/FAILED). |
 | `.github/scripts/orchestrator.js` | Batch state machine over a master issue's `queue`/`current_task`. |
-| `.github/scripts/orchestrator-helpers.js` | Shared REST helpers: trigger, verdict parsing, merge-safety gate, `isCIGreen`, `MAX_HISTORY_ENTRIES`, `mergePR`. |
+| `.github/scripts/orchestrator-helpers.js` | Shared REST helpers: trigger, verdict parsing, merge-safety gate, `isCIGreen`, `MAX_HISTORY_ENTRIES`, `DEFAULT_MAX_TURNS`, `parkForCI`, `mergePR`. |
 | `.github/scripts/report-signals.js` | The five shared report predicates (`isRefusalComment`, `isNeedsInfoComment`, `isTriageComment`, `isTriageClearComment`, `isTriggerComment`) imported by both runners. |
 | `.github/scripts/trusted-author.js` | Single source of truth for `TRUSTED_AUTHOR_LOGINS` and `isBotUser`/`isTrustedAuthor`, shared by the helpers and the inline workflow guards. |
 | `.github/scripts/watchdog.js` | Trigger re-emitter for provably lost wakeups; evidence-based, dry-run by default, never merges or labels. |
 | `.github/hooks/prepare-commit-msg` | Appends `Assisted-by: <model>` to every agent commit and strips agent `Co-authored-by:` lines; no-op when `OPENCODE_MODEL` is unset or on a merge. |
 | `.github/scripts/opencode-post-step.js` | Turns the agent's report into an `agent/*` label and (sometimes) a close. |
 | `.github/scripts/sync-labels.js` | Label bootstrap CLI; owns the `PRESERVE` set. |
-| `.github/scripts/tests/*.test.js` | 219 `node:test` unit tests for the state machines, helpers, trusted-author gate and watchdog. |
-| `.github/AGENTS.md` | 274-line spec of the pipeline: triggers, labels, decision tree, state format. |
+| `.github/scripts/tests/*.test.js` | 225 `node:test` unit tests for the state machines, helpers, trusted-author gate and watchdog. |
+| `.github/AGENTS.md` | 304-line spec of the pipeline: triggers, labels, decision tree, state format. |
 | `opencode.json` | Repo-level OpenCode config; grants the agent `allow` on `/tmp/*` external-directory access. |
 | `.opencode/skills/jnode-triage-issue/SKILL.md` | v0.2.0 triage behaviour contract. |
 | `.opencode/skills/jnode-issue-resolver/SKILL.md` | v0.1.0 worker behaviour contract. |
@@ -122,10 +122,10 @@ function isTrustedAuthor(user) { /* allowlist membership */ }
 
 ### State
 
-Hidden comment `<!-- TICKET_RUNNER_STATE: {...} -->` matched by `STATE_RE`. `initState(maxTurns)` (`:34`) produces:
+Hidden comment `<!-- TICKET_RUNNER_STATE: {...} -->` matched by `STATE_RE`. `initState()` (`:34`) produces:
 
 ```json
-{ "phase": "DEV", "pr": null, "turn": 0, "max_turns": 3, "retries": 0,
+{ "phase": "DEV", "pr": null, "turn": 0, "max_turns": 7, "retries": 0,
   "review_in_progress": false, "review_pending_ci": false,
   "started": "2026-09-06T22:00:00.000Z", "history": [] }
 ```
@@ -176,7 +176,7 @@ Fails, in order, on: fetch error, `pull_request`, `no-auto`, `kind/orchestrator`
 
 This is the most important ordering rule in the whole pipeline:
 
-1. `findPRForIssueWithComment(issueNumber)` (`:607`) — first `h.findPRForIssue(n)` (open PRs whose head ref is `opencode/issue<n>-*` or whose body matches `Closes|Fixes|Resolves #n`); fall back to scanning comments newest-first for `/\b(?:Created|Opened) PR #(\d+)\b/i` to survive API index lag.
+1. `findPRForIssueWithComment(issueNumber)` (`:838`) — first `h.findPRForIssue(n)` (open PRs whose head ref is `opencode/issue<n>-*` or whose body matches `Closes|Fixes|Resolves #n`); fall back to scanning comments newest-first for `/\b(?:Created|Opened) PR #(\d+)\b/i` to survive API index lag. A comment may name a PR from an earlier abandoned attempt, so each candidate is fetched and skipped when it is `closed` without `merged`; if the state cannot be read the candidate is accepted (fail-open). Open and closed+merged PRs are eligible.
 2. **If a PR exists: unconditionally** set `pr`, `phase = "REVIEW"`, `retries = 0`, then **check `isCIGreen`**: green → `requestReview(state, prNumber)` then persist; red → `parkForCI(...)` and post nothing. This happens *before* the `phaseFailed` check and *before* any label inspection.
 3. Only when no PR exists does `phaseFailed → retryOrFail`, then `SHORT_CIRCUIT_LABELS → DONE`, then the `agent/done` branch (`kind/feature`/`kind/bug` with no PR → retry), then fallback `retryOrFail`.
 
@@ -213,7 +213,9 @@ The motivation is visible in the same week's commits: two latent `NumberUtils` b
 
 - `review_in_progress = false`; `phaseFailed → retryOrFail`.
 - PR labels in `SHORT_CIRCUIT_LABELS` → `DONE` with `review_short_circuit` / `feedback_short_circuit`.
-- `h.getAgentReviewVerdict(pr)` returns `'approve'`, `'request-changes'` or `null`.
+- The DEV handler records `state.pr` and prefixes the PR title with `#<issue> - ` when it is missing, so the squash-merge subject stays traceable back to the ticket.
+- `h.getAgentReviewVerdict(pr)` returns `'approve'`, `'request-changes'` or `null`. It scans issue comments first, then falls back to native PR reviews: a PR authored by the PAT owner cannot be self-approved, so an agent's approval lands as a `COMMENT` review that the issue-comment scan cannot see.
+  - Request-changes wins over approve in the same body; trigger comments are skipped.
   - **approve** + `!isAutoMergeEligible` → `HUMAN_REVIEW`, `retries = 0`, PR comment "Awaiting human approval via native GitHub PR Review UI."
   - **approve** + eligible + `isDiffSafe` + `isCIGreen` → `MERGE`, `h.mergePR(pr)`, then `DONE` + `merged` + `closeIssueWithLabel`. On throw: `merge_failed` + a ⚠️ PR comment.
   - **approve** + eligible but the gate refuses → follow the merge-gate ordering above (`ci_not_green` stays in `REVIEW`; forbidden path or over-budget routes to `HUMAN_REVIEW`).
@@ -222,7 +224,7 @@ The motivation is visible in the same week's commits: two latent `NumberUtils` b
 
 ### Turn and Retry Budgets
 
-`turn` defaults to `max_turns = 3` and is overridable only by manual `/run --turns N`; `retries` defaults to 3 and is not overridable. Either exceeding its cap sets `FAILED` + `agent/failed` with a `max_turns_exceeded` / `max_retries` history event. `--turns` is ignored on auto paths (`initState(3)`), and terminal `DONE`/`FAILED` states short-circuit every handler (`handleWorkflowRun:503`, `handleJavaCICompletion:435`).
+`turn` defaults to `DEFAULT_MAX_TURNS = 7` (raised from 3) and is overridable only by manual `/run --turns N`; `retries` defaults to 3 and is not overridable. Either exceeding its cap sets `FAILED` + `agent/failed` with a `max_turns_exceeded` / `max_retries` history event. `--turns` is ignored on auto paths (`initState()` uses `DEFAULT_MAX_TURNS`), and terminal `DONE`/`FAILED` states short-circuit every handler (`handleWorkflowRun:503`, `handleJavaCICompletion:435`).
 
 ### HUMAN_REVIEW (`handlePullRequestReview` `:513`)
 
@@ -451,10 +453,10 @@ Two independent producers post the same marker-deduped comment, so at most one h
 
 | Producer | Mechanism |
 |----------|-----------|
-| `ant.yml` `heal` job | `needs: [build, test, boot32, boot64]`, `if: failure() && github.event_name == 'pull_request'`, permissions `issues: write` + `pull-requests: write`, token `secrets.GH_PAT \|\| secrets.GITHUB_TOKEN` |
+| `ant.yml` `heal` job | `needs: [build, test, boot32, boot64]`, `if: failure() && !cancelled() && github.event_name == 'pull_request'`, permissions `issues: write` + `pull-requests: write`, token `secrets.GH_PAT \|\| secrets.GITHUB_TOKEN` |
 | `ticket-runner.js postCiFixOnce` (`:392`) | from `handleJavaCICompletion`, only when `phase` is `REVIEW` or `FEEDBACK` |
 
-Both compute `marker = '<!-- CI-HEAL:' + sha.slice(0,7) + ' -->'`, skip when the PR carries `no-auto` or `agent/in-progress`, skip when any of the last 100 comments already contains the marker, and then post:
+Both compute `marker = '<!-- CI-HEAL:' + sha.slice(0,7) + ' -->'`, skip when the PR carries `no-auto` or `agent/in-progress`, skip when any of the last 100 comments already contains the marker, and then post. A `cancelled` run is not a failure to heal: `handleJavaCICompletion` acts only on `failure` or `timed_out`, and the `heal` job adds `!cancelled()` so a manually cancelled stalled QEMU boot cannot post a bogus `/oc fix` with `jobs: unknown`.
 
 ```
 /oc fix CI failed for <sha7> (jobs: <failed | unknown>): <runUrl>
@@ -465,11 +467,14 @@ Read the failing check output, fix the code on this branch, and push. Do not ope
 
 `heal` derives the job list from `toJSON(needs)`; `ticket-runner.js` only acts for `REVIEW`/`FEEDBACK`.
 
-Run the suite with `node --test .github/scripts/tests/*.test.js` (219 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
+Run the suite with `node --test .github/scripts/tests/*.test.js` (225 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
 
 ## Gotchas & Non-Obvious Behavior
 
 - **A PR beats everything.** The DEV handler checks for a PR before `phaseFailed` and before any `agent/*` label. Changing that order re-introduces the "ticket opened a PR but a stale `agent/needs-info` closed the issue" bug.
+- **A "Created PR #N" comment can point at a dead attempt.** The comment fallback must fetch the candidate and skip `closed`+`!merged` PRs, or `state.pr` is set to a PR nobody can merge. The check fails open when the fetch itself fails.
+- **A native COMMENT review is a valid verdict.** Because the PAT owner cannot approve their own PR, the agent's approval can land in the review stream instead of issue comments; `getAgentReviewVerdict` reads both. Removing the fallback stalls approvals that GitHub redirects to COMMENT.
+- **A cancelled CI run is not a heal trigger.** Only `failure`/`timed_out` are failures; otherwise cancelling a stalled boot restarts the pipeline on a branch with nothing to fix.
 - **`review_in_progress` is the single re-review mutex; `review_pending_ci` is its parked counterpart.** A prompt is posted exactly once, and only when CI is green. Without the pair, a green CI run and a completing review race into two concurrent reviews, or a red-CI ticket burns its retry budget on wakeups that post nothing.
 - **The merge gate checks CI before budget.** A red-CI PR must never reach `HUMAN_REVIEW`, because the only exit from `HUMAN_REVIEW` is a human approval and nothing wakes the runner up again.
 - **The state block lives in a body humans edit.** Any full-body rewrite destroys it; `recoverLostState` rebuilds it from an existing PR rather than stalling.
@@ -480,7 +485,7 @@ Run the suite with `node --test .github/scripts/tests/*.test.js` (219 `node:test
 - **Slash commands are never reports.** `isTriggerComment` is what stops the review prompt (which quotes both verdicts) and the triage request (which contains `## Triage`) from being classified as agent output.
 - **Refusal is matched by heading, not by prose — everywhere.** The gate and the label decider now share `isRefusalComment` from `report-signals.js`. A per-file copy drifted once and silently stalled six tickets.
 - **A test that asserts a known defect is a blocking finding.** It ships green, cements the bug, and forces the eventual fix to rewrite it. See the S8 section above.
-- **`--turns` is manual-only.** Auto-start hardcodes 3.
+- **`--turns` is manual-only.** Auto-start uses `DEFAULT_MAX_TURNS = 7`; the old hardcoded 3 is gone.
 - **`/run` is matched by prefix.** GitHub Actions does not interpret `\n`/`\r` in a single-quoted `if:`, so listing them drops multi-line comments entirely.
 - **A manual `/run` is a deliberate bypass** of every auto-guard except PR/orchestrator — but on a REVIEW ticket with red CI it parks instead of re-prompting.
 - **Triage is read-only by permissions, not by prompt.** `contents: read` and no `id-token` make a push impossible even if the agent tries; the prompt's "no branches, no commits, no PRs" is defence in depth.

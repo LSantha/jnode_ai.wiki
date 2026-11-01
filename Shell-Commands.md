@@ -74,9 +74,40 @@ Many standard Unix-like commands are implemented in `shell/src/shell/org/jnode/s
 
 *   **File operations:** `ls`, `cp`, `mv`, `rm`, `cat`, `mkdir`
 *   **Encoding:** `base64`
+*   **Output:** `echo` (`-n` suppresses the trailing newline)
 *   **System info:** `free`, `ps`, `threads`, `gc`, `dmesg`
-*   **Network:** `ping`, `ifconfig`, `route`
+*   **Network:** `ping`, `ifconfig`, `route` (see [[IPv4-Routing]])
 *   **Disk:** `mount`, `fdisk`, `format`
+
+### `echo -n` — Suppress the Trailing Newline
+
+`cli/src/commands/org/jnode/command/common/EchoCommand.java` gained a `FlagArgument` named `n` (`a9a1df446`, #803). The descriptor uses a `<sequence>` of an `<optionSet>` followed by the repeated `text` argument, because a bare `<repeat>` would swallow `-n` as text:
+
+```xml
+<sequence>
+  <optionSet>
+    <option argLabel="n" shortName="n" description="if set, suppress the trailing newline"/>
+  </optionSet>
+  <repeat>
+    <argument argLabel="text"/>
+  </repeat>
+</sequence>
+```
+
+`execute()` prints the joined words and only calls `out.println()` when `!argNoNewline.isSet()`. `echo -n hello world` therefore leaves the cursor after `world`; plain `echo hello` is unchanged. Five black-box cases (`echo-1` … `echo-n-2`) were added to `cli/src/test/org/jnode/test/command/common/echo-command-tests.xml` and included from `all-common-tests.xml`.
+
+### `route` Argument Order
+
+`route` accepts the device and gateway in either order (`69df8bd10`, #773/#777):
+
+```bash
+route <target> <device> [gateway]
+route <target> <gateway> <device>
+```
+
+The second form is the BSD/`route(8)` order and is the one needed for a static route through a gateway. The old grammar only described `<target> <device> [gateway]`, so the gateway-first form failed in the descriptor with `unknown device: <gateway>` before the shell binder ever saw it. The fix is an `<alternatives>` of two `<sequence>` branches in `cli/descriptors/org.jnode.command.net.xml`.
+
+Routing itself — longest-prefix matching, connected routes and prefix syntax — is documented in [[IPv4-Routing]].
 
 ### `mkdir -p` Recursive Creation
 

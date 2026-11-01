@@ -13,6 +13,7 @@ The Serial Port Driver provides access to standard PC serial ports (COM1-COM4) u
 | `SerialPortDriver.java` | Main driver implementation - extends `Driver`, implements `SerialPortAPI` and `ByteChannel` |
 | `SerialPortAPI.java` | API interface defining baud rate constants and configuration methods |
 | `SerialPortFinder.java` | Device finder that registers serial0 and serial1 devices at boot |
+| `AsyncSerialConsoleWriter.java` | Bounded queue + daemon drain thread for console output; keeps a stalled UART from blocking the shell. See [[Async-Serial-Console-Writer]] |
 
 ## How It Works
 
@@ -110,7 +111,20 @@ Implements agent-mode serial console with:
 
 The `enqueueKeyboardEvent()` method on `AbstractConsole` adds events directly to the keyboard event processor's queue, allowing async dispatch without blocking the serial input pump. This is critical because the shell may be blocked waiting for a listener that writes to a stalled UART.
 
-**Limitation:** `Thread.stop()` remains ineffective against timer-sleeping proclet workers (JVM-level issue). The Ctrl-C/Ctrl-Z keystroke is delivered and diagnostics are printed, but the kill itself may not terminate the worker.
+**Limitation:** `Thread.stop()` remains best-effort. The scheduler no longer resurrects a stopped thread that was sleeping ([[Core-Thread-Scheduling]]), but a worker that refuses to die is still reported honestly as "stop requested" rather than "has been killed".
+
+### AsyncSerialConsoleWriter
+
+**File:** `core/src/driver/org/jnode/driver/serial/console/AsyncSerialConsoleWriter.java`
+
+A `ConsoleWriter` that never performs the busy-waiting UART write on the caller's thread. It copies output into an 8 KiB bounded queue and a daemon `serial-console-output-drain` thread owns the port:
+
+- `write()` appends to a `StringBuilder` under a short lock, drops the excess when the queue is full, accounts the loss, and notifies the drain thread. A stalled UART can no longer hold the console writer's monitor or wedge the shell.
+- The drain thread sleeps on the queue, snapshots each chunk, writes it (expanding `\n` to `\r\n`), and appends `[... truncated N chars ...]` when output was dropped.
+- `close()` is bounded: it interrupts and joins the drain thread for at most `CLOSE_JOIN_TIMEOUT_MS = 1000` ms, even if the port is permanently stalled.
+- A runtime exception from the port latches the writer `failed`; all later writes are dropped with accounting instead of retried.
+
+The 7 host-runnable tests in `AsyncSerialConsoleWriterTest` are part of [[Core-Test-Suite]]. See [[Async-Serial-Console-Writer]] for the queue, truncation marker and failure-latch details.
 
 ### SerialConsoleCommand
 
@@ -149,3 +163,6 @@ Discovers and registers serial port devices at boot. Handles registration failur
 - [[DeviceAPI]] - Device API pattern
 - [[Resource-Management]] - I/O port allocation
 - [[Input-Drivers]] - Related input device drivers
+- [[Async-Serial-Console-Writer]] - Bounded async console output over a stalled UART
+- [[Core-Thread-Scheduling]] - Why stopped sleeping threads no longer run
+- [[JNode-Serial-Skill]] - Agent console and KDB over serial

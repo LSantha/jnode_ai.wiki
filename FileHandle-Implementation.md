@@ -12,7 +12,7 @@ JNode implements file handles as lightweight wrappers around filesystem entries 
 |-----------|----------|---------|
 | `FileHandleImpl` | `fs/src/fs/org/jnode/fs/service/def/FileHandleImpl.java` | Concrete file handle implementation |
 | `FileHandleManager` | `fs/src/fs/org/jnode/fs/service/def/FileHandleManager.java` | Central registry for open file handles |
-| `FileHandleManager.FileData` | `fs/src/fs/org/jnode/fs/service/def/FileHandleManager.java:98` | Per-file handle tracking |
+| `FileHandleManager.FileData` | `fs/src/fs/org/jnode/fs/service/def/FileHandleManager.java` | Per-file handle tracking, write exclusion, stale-handle reclamation |
 | `VMFileHandle` | `core/src/classlib/java/io/VMFileHandle.java` | Interface for file handle operations |
 | `VMOpenMode` | `core/src/classlib/java/io/VMOpenMode.java` | Enum for file open modes |
 | `FileSystemAPIImpl` | `fs/src/fs/org/jnode/fs/service/def/FileSystemAPIImpl.java` | Uses FileHandleManager for open() |
@@ -26,7 +26,7 @@ When a file is opened through the VFS:
 1. `FileSystemAPIImpl.open(path, mode)` delegates to `FileHandleManager.open(file, mode)`
 2. `FileHandleManager` retrieves or creates a `FileData` entry for the underlying `FSFile`
 3. `FileData.open(mode)` creates a new `FileHandleImpl` instance
-4. The handle tracks position (`fileOffset`), mode (`VMOpenMode`), and references the underlying file
+4. The handle tracks position (`fileOffset`), mode (`VMOpenMode`), the creating thread (`owner`), `canWrite`, and references the underlying file
 
 ```mermaid
 sequenceDiagram
@@ -87,6 +87,21 @@ When a handle is closed:
 3. `FileHandleManager` removes handle from `FileData` tracking
 4. `FileData` is removed from manager when last handle closes
 
+### Stale Handle Reclamation
+
+A handle that its owner thread abandons without closing used to pin the `FSFile` and its write lock forever. `FileHandleImpl` records `owner = Thread.currentThread()` at construction, and every `FileHandleManager.open()` sweeps existing `FileData` entries first:
+
+```java
+openFile.closeStaleHandles();
+if (!openFile.hasHandles()) {
+    files.remove();
+}
+```
+
+`closeStaleHandles()` removes each handle whose `!isOwnerAlive()`, calls `closeFromManager()` to flush and mark it closed, then clears `hasWriters` if that handle was writable. `closeFromManager()` sets `closed` in a `finally` block, so a failed flush still releases the handle. The sweep is opportunistic — it runs on open, not on a timer — and it is the reason a dead command thread cannot permanently block the next writer of the same file.
+
+`FileHandleManagerTest` (in the `fs` suite) covers this path. See [[FSEntry-Cache]] for the related invalid-cache-hit regression tests.
+
 ## Gotchas
 
 - **Position seeking beyond EOF**: `setPosition()` extends the file size if seeking past EOF. This behavior exists for compatibility with Classpath's RandomAccessFile.
@@ -95,9 +110,14 @@ When a handle is closed:
 - **MappedByteBuffer unimplemented**: `mapImpl()` returns null — memory-mapped I/O is not implemented.
 - **Lock unimplemented**: `lock()` and `unlock()` methods are stubs returning `true`/no-op.
 - **No synchronized position update**: Position updates in read/write are not atomic with the actual I/O operation.
+- **Ownership is thread-based, not process-based.** `owner` is the thread that constructed the handle. A long-lived handle passed to another thread is still reclaimed when the original thread dies, so do not share an open handle across thread lifetimes without an explicit close.
+- **Stale cleanup runs only on `open()`.** Idle systems do not reap abandoned handles until the next open sweeps the map; there is no background reaper.
+- **`closeFromManager()` flushes but does not call `fhm.close()`.** It runs inside the manager's own sweep and sets `closed` directly, avoiding re-entry into the map it is iterating.
+- **Write availability is reset when the write handle dies.** The sweep clears `hasWriters` for a reclaimed writable handle; without that, a dead writer would block all later writes.
 
 ## Related Pages
 
 - [[VFS-Layer]] — Parent hub for virtual filesystem
 - [[Filesystem-Layer]] — Related filesystem driver documentation
 - [[Block-Device-Layer]] — Block device layer that provides underlying I/O
+- [[FSEntry-Cache]] — Cached entries and invalid-hit regression tests

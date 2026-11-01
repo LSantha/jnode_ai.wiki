@@ -31,7 +31,10 @@ Together, these three components implement the full JVM class loading pipeline: 
 | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java` | Interface Method Table builder (148 lines): 64-slot hash table with collision chaining |
 | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` | Object memory layout constants: FLAGS_SLOT=-2, TIB_SLOT=-1, IMT_LENGTH=64 |
 | `core/src/core/org/jnode/vm/classmgr/TIBLayout.java` | TIB array index constants: VMTYPE_INDEX=0, IMT_INDEX=1, FIRST_METHOD_INDEX=5 |
-| `core/src/core/org/jnode/vm/classmgr/VmCP.java` | Runtime constant pool representation (256 lines): 12 JVM CP entry types |
+| `core/src/core/org/jnode/vm/classmgr/VmCP.java` | Runtime constant pool representation: JVM CP entry types, now including MethodHandle, MethodType and InvokeDynamic |
+| `core/src/core/org/jnode/vm/classmgr/VmConstMethodHandle.java` | Java 7 `CONSTANT_MethodHandle` (tag 15): reference kind 1-9 plus reference index |
+| `core/src/core/org/jnode/vm/classmgr/VmConstMethodType.java` | Java 7 `CONSTANT_MethodType` (tag 16): method descriptor index |
+| `core/src/core/org/jnode/vm/classmgr/VmConstInvokeDynamic.java` | Java 7 `CONSTANT_InvokeDynamic` (tag 18): bootstrap-method index + name-and-type |
 
 ## How It Works
 
@@ -132,9 +135,9 @@ ClassDecoder parses the JVM class file format:
 Class File Structure:
   Magic Number (0xCAFEBABE)
   Minor/Major Version
-  Constant Pool (12 entry types: UTF8, INT, FLOAT, LONG, DOUBLE,
-                 CLASSREF, STRING, FIELDREF, METHODREF, IMETHODREF,
-                 NAMEANDTYPE)
+  Constant Pool (UTF8, INT, FLOAT, LONG, DOUBLE, CLASSREF, STRING,
+                 FIELDREF, METHODREF, IMETHODREF, NAMEANDTYPE, and
+                 Java 7 MethodHandle=15 / MethodType=16 / InvokeDynamic=18)
   Access Flags
   This Class / Super Class
   Interfaces Table
@@ -153,6 +156,17 @@ Key parsing methods:
 - `readInterfaces()` — parses the implemented interfaces table
 - `readRuntimeAnnotations()` — parses annotation attributes
 - `getNativeCodeReplacement()` — finds native method replacements (JNode's native method substitution mechanism)
+
+### Java 7 Class-File Read Support
+
+`7868c51d0` (#804/#805) added read-side support for version-51 class files:
+
+- Constant-pool tags **15** (`CONSTANT_MethodHandle`), **16** (`CONSTANT_MethodType`) and **18** (`CONSTANT_InvokeDynamic`) are decoded into `VmConstMethodHandle`, `VmConstMethodType` and `VmConstInvokeDynamic`. Method-handle reference kinds are validated to be `1..9`.
+- The `BootstrapMethods` class attribute is parsed: the bootstrap-method table is walked (method handle index + argument count + argument indexes) and skipped after bounds-checking. It is not yet linked to invokedynamic call sites.
+- `invokedynamic` is parsed and dispatched through `BytecodeVisitor`/`BasicBlockFinder` so the class can be read, but **execution is unsupported**: L1a and L1b fail fast at compile time, and the L2 bytecode support checker rejects the opcode.
+- `all/build.xml` temporarily set `java.target` to `1.7` (source stayed `1.6`) so JNode could load its own version-51 classes at boot. `d899dfc29` then set `java.target` back to `1.6`; the final build target is **1.6**, and only the class-file reader understands Java 7 input.
+
+The parser change is additive: a Java 6 class file decodes exactly as before, and a Java 7 class file that never executes an invokedynamic path can be loaded and used.
 
 ### TIB Construction (prepareTIB)
 
@@ -264,6 +278,9 @@ These are reconstructed from the boot image via `loadFromBootClassArray()` when 
 
 - **No single "manager" class**: The issue #75 referenced `VmTypeManager.java` and `VmClassManager.java` — these files do not exist. Class management is distributed across `VmType`, `ClassDecoder`, and `VmClassLoader`.
 - **Verification is a TODO**: `VmType.doVerify()` only checks the superclass chain. Full bytecode verification is not implemented — JNode trusts the class files it loads.
+- **Reading Java 7 is not executing Java 7.** Tags 15/16/18 and `BootstrapMethods` parse, but invokedynamic execution is rejected by every compiler tier. Do not describe the VM as Java 7-capable.
+- **The build target reverted to 1.6.** `7868c51d0` raised `java.target` to 1.7, and `d899dfc29` immediately restored 1.6. `java.source` never moved. Check `all/build.xml` rather than assuming the class-file reader changed the target.
+- **Method-handle reference kinds are validated.** A kind outside `1..9` raises `ClassFormatError`; do not relax that to a warning, since later dispatch assumes the kind is meaningful.
 - **Array classes delegate to component type**: `VmArrayClass.prepare()`, `compile()`, and `verify()` all delegate to the component type first, ensuring the component class is fully linked before the array class.
 - **`initialize()` must block, not return, on a concurrent `<clinit>`.** Returning lets the caller read half-written statics; a class literal has no `ConstantValue`, so its slot is genuinely `null` until `<clinit>` runs. This was the `ConsoleManager.NAME == null` / *"bind: name must not be null"* shell breakage.
 - **`SST_INITIALIZING` must not alias `ST_ALWAYS_INITIALIZED`.** Both used to be `0x0100`; while one thread ran a shared `<clinit>`, `isInitialized()` and `isAlwaysInitialized()` reported the type ready, so another thread skipped the block and the JIT dropped the class-init guard. It now has its own bit `0x0400`.
@@ -281,6 +298,7 @@ These are reconstructed from the boot image via `loadFromBootClassArray()` when 
 - [[VM-Classloader]] — VmClassLoader contract and concrete implementations
 - [[Virtual-Methods-Dispatch]] — vtable, IMT, CompiledIMT dispatch mechanisms
 - [[JIT-Compilers]] — L1/L2 compiler pipeline, register allocation
+- [[OpenJDK-Patches]] — Patched library classes that ship as Java 7 class files
 - [[TIB]] — Type Information Block structure and construction
 - [[vtable]] — Virtual method table construction and slot assignment
 - [[IMT]] — Interface Method Table with 64-element hash table
