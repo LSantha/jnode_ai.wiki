@@ -118,7 +118,7 @@ Commit `18fb3f1bf` (#666) fixed four defects that showed up as data loss or allo
 - **Dirty tracking**: Files, FAT, and directories track changes independently; flush must handle all three. `FatEntry.flush()` must flush the FAT *and* the block device, or a multi-cluster file reads back short after remount.
 - **The free-cluster hint is only a hint**: allocation scans to the end and then wraps, but every scan must be bounded at `firstCluster()` and the result checked; an unbounded wrap returns cluster 0 or a short chain.
 - **Circular chains are detected by an index bound**, not by a visited set: the iterator throws once `index >= fat.size()`.
-- **FAT consistency**: On mount, JNode logs warnings if FAT copies differ (first FAT is used)
+- **FAT consistency**: On mount, JNode compares FAT copy 0 against copies 1..n-1 sector by sector (one extra sequential read per copy at mount only, for FAT12/16/32). Divergent sectors are logged by sector number and mounting continues with FAT copy 0; torn writes are detected and reported but never repaired.
 - **LFN ordering**: LFN entries must immediately precede their 8.3 alias; deletion disrupts the chain
 - **FAT32 detection (jfat)**: Must use `RootEntCnt==0 && FATSz16==0` BEFORE computing `type` — Microsoft spec. Some mkfs.fat versions set `TotSec16` with actual value while `TotSec32=0`, breaking naive detection
 - **FAT32 CountOfClusters (jfat)**: Must be computed in FAT32 branch of `compute()` — `DataSec = TotSec - FirstDataSector`, not including `RootDirSectors` which is 0 for FAT32
