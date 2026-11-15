@@ -38,14 +38,15 @@ issue opened
 | `.github/workflows/watchdog.yml` | `Stall watchdog`: schedule every 15 min + manual. Re-emits a lost trigger; never advances a phase. |
 | `.github/scripts/ticket-runner.js` | Per-ticket state machine (DEV/REVIEW/FEEDBACK/HUMAN_REVIEW/MERGE/DONE/FAILED). |
 | `.github/scripts/orchestrator.js` | Batch state machine over a master issue's `queue`/`current_task`. |
-| `.github/scripts/orchestrator-helpers.js` | Shared REST helpers: trigger, verdict parsing, merge-safety gate, `isCIGreen`, `MAX_HISTORY_ENTRIES`, `DEFAULT_MAX_TURNS`, `parkForCI`, `mergePR`. |
+| `.github/scripts/orchestrator-helpers.js` | Shared REST helpers: trigger, verdict parsing, merge-safety gate, `isCIGreen`, `MAX_HISTORY_ENTRIES`, `DEFAULT_MAX_TURNS`, `parkForCI`, `mergePR`, base-currency check, `mergeSubject`. |
+| `.github/scripts/model-config.js` | Role → model mapping and reasoning-effort variants; see [[Agent-Factory-Controls]]. |
 | `.github/scripts/report-signals.js` | The five shared report predicates (`isRefusalComment`, `isNeedsInfoComment`, `isTriageComment`, `isTriageClearComment`, `isTriggerComment`) imported by both runners. |
 | `.github/scripts/trusted-author.js` | Single source of truth for `TRUSTED_AUTHOR_LOGINS` and `isBotUser`/`isTrustedAuthor`, shared by the helpers and the inline workflow guards. |
 | `.github/scripts/watchdog.js` | Trigger re-emitter for provably lost wakeups; evidence-based, dry-run by default, never merges or labels. |
 | `.github/hooks/prepare-commit-msg` | Appends `Assisted-by: <model>` to every agent commit and strips agent `Co-authored-by:` lines; no-op when `OPENCODE_MODEL` is unset or on a merge. |
 | `.github/scripts/opencode-post-step.js` | Turns the agent's report into an `agent/*` label and (sometimes) a close. |
 | `.github/scripts/sync-labels.js` | Label bootstrap CLI; owns the `PRESERVE` set. |
-| `.github/scripts/tests/*.test.js` | 225 `node:test` unit tests for the state machines, helpers, trusted-author gate and watchdog. |
+| `.github/scripts/tests/*.test.js` | 305 `node:test` unit tests for the state machines, helpers, trusted-author gate and watchdog. |
 | `.github/AGENTS.md` | 304-line spec of the pipeline: triggers, labels, decision tree, state format. |
 | `opencode.json` | Repo-level OpenCode config; grants the agent `allow` on `/tmp/*` external-directory access. |
 | `.opencode/skills/jnode-triage-issue/SKILL.md` | v0.2.0 triage behaviour contract. |
@@ -430,6 +431,8 @@ The rule is in `.opencode/skills/jnode-issue-resolver/SKILL.md` §6 and §8 (ant
 
 `mergePR` (`:155-188`) squash-merges and then **verifies**:
 
+Before merging, both runners call `checkBaseCurrency(prNumber)`. If the PR head does not contain the current base tip, the merge is **refused** (even under `--force`), the ticket records `merge_refused_base_stale`, and the comment names the lagging commits. `compareHeadToBase()` resolves `repos.compare`/`compareCommits` by capability and falls back to a raw `/compare/` request, so an SDK-generation mismatch cannot silently refuse every branch. The squash subject is built by `mergeSubject()` (`#<issue> - <clean title> (#<PR>)`), which strips duplicate issue prefixes, `(N chars)` suffixes and the trailing `(#PR)`. See [[Agent-Factory-Controls]].
+
 ```js
 try { await github.rest.pulls.merge({ ..., merge_method: "squash" }); }
 catch (err) {
@@ -467,7 +470,7 @@ Read the failing check output, fix the code on this branch, and push. Do not ope
 
 `heal` derives the job list from `toJSON(needs)`; `ticket-runner.js` only acts for `REVIEW`/`FEEDBACK`.
 
-Run the suite with `node --test .github/scripts/tests/*.test.js` (225 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
+Run the suite with `node --test .github/scripts/tests/*.test.js` (305 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
 
 ## Gotchas & Non-Obvious Behavior
 
@@ -499,6 +502,7 @@ Run the suite with `node --test .github/scripts/tests/*.test.js` (225 `node:test
 ## Related Pages
 
 - [[GitHub-Actions-Workflows]] — Parent hub: every workflow file, trigger, and the CI/boot pipeline
+- [[Agent-Factory-Controls]] — Role models, capability-based compare route, base-currency guard and `mergeSubject`
 - [[Testing]] — The JUnit and boot verification that the `ant.yml` pipeline runs and that `heal` reacts to
 - [[Build-System]] — The `cd-x86-combined-lite regression-tests` build the CI and agent workflows execute
 - [[Code-Conventions]] — US-ASCII encoding rule enforced across the automation files

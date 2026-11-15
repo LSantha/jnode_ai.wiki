@@ -35,7 +35,7 @@ Handles user interaction. See [[Input-Drivers]] for details.
 To support standard Java GUI applications, JNode provides a custom implementation of `java.awt.Toolkit` and peer classes. See [[AWT-Peer-Implementation]] for details.
 *   **JNodeToolkit:** The entry point for AWT. When an application calls `Toolkit.getDefaultToolkit()`, JNode returns this instance.
 *   **Peers:** In standard Java, peers bridge AWT to the native OS windowing system (e.g., `WButtonPeer` on Windows). In JNode, peers (like `JNodeButtonPeer`) render themselves using JNode's own 2D graphics primitives directly to the video driver's framebuffer.
-*   **Font Rendering:** JNode includes a FreeType-based font rasterizer to render TrueType fonts onto the screen.
+*   **Font Rendering:** JNode has its own BDF and TrueType rasterizers; it does not use FreeType. See [[Font-Rendering]].
 
 ## Desktop Environments
 
@@ -53,6 +53,23 @@ The `SwingToolkit` / `Desktop` layer manages window stacking, activation and rep
 *   **Activation and taskbar stacking** — because a JNode window *is* a `JInternalFrame`, `isSelected()` is not a reliable "frontmost" test. `SwingToolkit.activateWindow` only calls `setSelected(true)` behind an `!f.isSelected()` guard, `Desktop.DesktopManagerImpl` overrides `dragFrame` but **not** `activateFrame`, and `WindowBar` iconifies on plain `isSelected()`. A full fix (explicit `toFront()`, an `activateFrame` override, and a `WindowBar.isTopFrame` z-order gate) landed on 2026-09-26 and was **reverted** on 2026-10-01, so "taskbar click iconifies the wrong window" and "a background window does not come forward" are pre-existing behaviour. See [[AWT-Peer-Implementation]] and [[DesktopFrame]].
 
 Swing's z-order is index-based with **lower index on top**, so "in front of me" is `otherZ < myZ`.
+
+## Desktop and Console Background
+
+The desktop and the framebuffer console share a brown background palette:
+
+- `JNodeOceanTheme.DESKTOP_BG` is `0x453630` (a public `ColorUIResource`); `getDesktopColor()` returns it and `addCustomEntriesToTable()` sets `"DesktopPane.background"` to the same value.
+- `GradientBackground` (`gui/src/driver/org/jnode/driver/textscreen/fb/`) uses `base = new Color(0x45, 0x36, 0x30)`, `step = 1.0f / height`, and a shade ramp that returns black for `shade <= 0` and scales each channel by `shade` above it. The result is a black-to-brown vertical gradient, not a flat brown fill. `FbTextScreen` builds it at the buffered image's width/height; `clearScreen()` still fills black on ownership changes.
+- The shared constant keeps the Swing desktop and the framebuffer console from showing two different browns at startup.
+
+## AWT Event Queue Permission
+
+Swing repaint scheduling submits a `Runnable` to the system event queue. During desktop start, console creation and internal-frame selection that triggered `AWTPermission("accessEventQueue")` denials.
+
+Two changes fixed it:
+
+1. `JNodeSecurityManager.checkAwtEventQueueAccess()` is now an empty override, unconditionally allowing the check for every caller. `checkPermission(Permission)` still delegates to `JNodeSecurityManagerSettings.checkPermission()`.
+2. `core/descriptors/org.classpath.ext.xml` adds `<permission class="java.awt.AWTPermission" name="accessEventQueue"/>` to the `org.jnode.security.permissions` extension, granting it to the classpath-ext fragment domain. This is belt-and-braces: the domain walk cannot see a grant placed only in the Swing fragment descriptor.
 
 ## Surface Integrity
 
@@ -76,6 +93,12 @@ sh build.sh -f gui/build-tests.xml all-junit     # GUI suite only
 `gui/src/test/org/jnode/awt/swingpeers/GuiTestSuite.java` is a `@RunWith(Suite.class)` over `SwingToolkitClippingTest`. The test runs in a **forked host JVM** (`<junit fork="on" haltonfailure="on">`, classpath `refid="cp-test"`, reports to `gui/build/reports/junit`), compiled by the host JDK against the JNode core jar via the `jnode.compile.test` preset. It is headless-safe: the fixture uses a plain `JInternalFrame("source")` on an 800×600 `JDesktopPane`, not a real `java.awt.Frame`. `SwingToolkitClippingTest` lives in the same package as `SwingToolkit` so it can call the package-private `getWindowPaintRegions`, and covers: `null` when fully visible, one uncovered band for a single occluder, region collapse for two occluders (`subtract` chain 1 → 2 → 1), and the empty-list "paint nothing" contract.
 
 Everything else under `gui/src/test/org/jnode/test/gui/*.java` (`JInternalFrameTest`, `JDPTest`, `SwingTest`, `AWTFrameTest`, …) is a manual `main()` demo app, not part of any suite. See [[Testing]].
+
+## Gotchas
+
+- The framebuffer console gradient is **not** a uniform brown; it ramps from black at the top. Reusing `DESKTOP_BG` for a flat fill gives a different visual result.
+- `checkAwtEventQueueAccess()` is now a blanket allow in `JNodeSecurityManager`. Do not use it as the model for other permissions.
+- The event-queue permission is granted in two places; removing only the descriptor entry leaves the override in place, and vice versa.
 
 ## Related Pages
 

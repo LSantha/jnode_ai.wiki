@@ -7,6 +7,7 @@
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
 | [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver in the `sound` subproject: PCI/NAM/NABM setup, format-aware BDL DMA memory, playback and capture engines, `PcmFormat`, WAV I/O, `SampleRateConverter`, software mixer, mixer volumes, six shell commands, 2026-10 hardening (semaphore/RCS, alignment and 4 GB bounds, clean stop, diagnostics) | `sound/src/driver/org/jnode/driver/sound/ac97/`, `sound/src/test/org/jnode/driver/sound/ac97/`, `sound/descriptors/org.jnode.driver.sound.ac97*.xml` |
+| [[Agent-Factory-Controls]] | Role → model routing (`coding`/`review`/`triage`), capability-based compare route, base-currency merge refusal, squash-subject normalisation | `.github/scripts/model-config.js`, `.github/scripts/orchestrator-helpers.js` |
 | [[Agent-Issue-Pipeline]] | Agent issue automation: trusted-author gate, receptionist triage, per-ticket DEV/REVIEW loop, `/oc approve`, CI-gated merge safety, lost-state recovery, stall watchdog, model attribution, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
@@ -48,20 +49,21 @@
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[ExFAT-Filesystem]] | ExFAT filesystem for flash drives with large file support | `fs/src/fs/org/jnode/fs/exfat/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
-| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support; JFAT durability/allocator fixes (FAT flush, free-hint wraparound, circular chain detection, synchronous mount) | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
+| [[FAT-Boot-Sector]] | BPB decode/validation, FAT32 detection, 512-byte-sector guard, FSInfo policy, active FAT copy, formatter geometry | `fs/src/fs/org/jnode/fs/jfat/BootSector.java`, `fs/src/fs/org/jnode/fs/jfat/FatFormatter.java` |
+| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support; strict BPB validation, active FAT, directory index, rename, typed chain errors, O(1) chain size, write-back durability | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
-| [[Font-Rendering]] | TrueType and BDF font rendering, FontManager, GlyphRenderer | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
+| [[Font-Rendering]] | BDF and TrueType font rendering, anti-aliased DejaVu BDF selection, fixed TTF cmap/metrics/raster path, CP437 box glyphs | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FSEntry-Table]] | Per-directory FSEntry data structure with lazy loading, case sensitivity, free-slot management | `fs/src/fs/org/jnode/fs/spi/FSEntryTable.java`, `fs/src/fs/org/jnode/fs/FSEntryTableIgnoreCase.java` |
 | [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
 | [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, boot verification, agent-driven issue resolution, stall watchdog, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
-| [[GUI-AWT]] | Video drivers, AWT, input handling | `gui/src/` |
+| [[GUI-AWT]] | Video drivers, AWT, input handling, shared brown desktop/console background, AWT event-queue permission | `gui/src/`, `core/src/core/org/jnode/security/` |
 | [[HFS+-Filesystem]] | HFS+ (MacOS) implementation: volume header, catalog B-Tree, extent overflow, hard links | `fs/src/fs/org/jnode/fs/hfsplus/` |
-| [[IDEDisk-Driver]] | ATA/IDE disk driver with PIO, LBA addressing, partition detection, full-polling mode | `fs/src/driver/org/jnode/driver/block/ide/` |
+| [[IDEDisk-Driver]] | ATA/IDE disk driver: PIO, LBA, partitions, event-driven completion, write-back default, FUA, DRQ/error mapping | `fs/src/driver/org/jnode/driver/block/ide/`, `fs/src/driver/org/jnode/driver/bus/ide/` |
 | [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[InitialNaming-Service-Registry]] | Type-keyed singleton service registry, bind/lookup pattern, listener notifications | `core/src/core/org/jnode/naming/` |
 | [[Input-Drivers]] | Keyboard and mouse input: scancode interpretation, keyboard layouts, mouse protocol handlers | `core/src/driver/org/jnode/driver/input/` |
@@ -72,6 +74,7 @@
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
 | [[JDWP-Debugging]] | Java Debug Wire Protocol remote debugging backend, JDWP test suite | `core/src/classpath/ext/gnu/classpath/jdwp/`, `tests/jdwp/` |
+| [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, free hint, typed chain errors, dirty-set flush, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
 | [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[JNasm-Assembler-Design]] | JNode's custom x86 assembler design: two-pass assembly, macro preprocessing, instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
@@ -173,7 +176,11 @@
 | ARP cache | [[ARP]] | [[Network-Stack]] |
 | MAC address | [[Ethernet-Driver]] | [[Network-Stack]], [[ARP]] |
 | MAC resolution | [[ARP]] | [[Network-Stack]] |
+| **Agent Factory Controls** | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | **Agent Issue Pipeline** | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]], [[Testing]], [[Build-System]], [[Code-Conventions]] |
+| base-currency guard | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| capability-based compare route | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]] |
+| mergeSubject | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[Code-Conventions]] |
 | ticket-runner | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
 | orchestrator | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
 | auto-triage | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
@@ -223,11 +230,18 @@
 | **Ext2-Ext3-Filesystem** | [[Ext2-Ext3-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
 | **ExFAT Filesystem** | [[ExFAT-Filesystem]] | [[Filesystem-Layer]], [[VFS-Layer]] |
 | **File handle** | [[FileHandle-Implementation]] | [[VFS-Layer]], [[Filesystem-Layer]] |
+| **FAT-Boot-Sector** | [[FAT-Boot-Sector]] | [[FAT-Filesystem]], [[JFAT-FatChain]], [[Block-Device-Layer]] |
 | **FAT-Filesystem** | [[FAT-Filesystem]] | [[Filesystem-Layer]], [[Block-Device-Layer]], [[VFS-Layer]] |
 | FAT12 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT16 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | FAT32 | [[FAT-Filesystem]] | [[Filesystem-Layer]] |
 | JFAT free-hint / FAT flush durability | [[FAT-Filesystem]] | [[Block-Device-Layer]], [[VFS-Layer]] |
+| **JFAT-FatChain** | [[JFAT-FatChain]] | [[FAT-Filesystem]], [[FAT-Boot-Sector]], [[Block-Device-Layer]] |
+| active FAT | [[FAT-Boot-Sector]] | [[FAT-Filesystem]], [[JFAT-FatChain]] |
+| BPB validation | [[FAT-Boot-Sector]] | [[FAT-Filesystem]] |
+| chain size/tail cache | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
+| typed chain error | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
+| FSInfo | [[FAT-Boot-Sector]] | [[FAT-Filesystem]], [[JFAT-FatChain]] |
 | **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FileHandle-Implementation]] |
 | FSEntry cache | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **FSEntry Table** | [[FSEntry-Table]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FSEntry-Cache]] |
@@ -278,6 +292,8 @@
 | Descriptor (plugin XML) | [[Plugin-Descriptor-Schema]] | [[Build-System]], [[Driver-Framework]] |
 | Extension / Extension point | [[Plugin-System]] | [[Driver-Framework]] |
 | **Font-Rendering** | [[Font-Rendering]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]] |
+| anti-aliased BDF | [[Font-Rendering]] | [[GUI-AWT]] |
+| CP437 box glyph | [[Font-Rendering]] | [[GUI-AWT]] |
 | Font provider | [[Font-Rendering]] | [[GUI-AWT]] |
 | BDF (Bitmap Distribution Format) | [[Font-Rendering]] | [[GUI-AWT]] |
 | TrueType | [[Font-Rendering]] | [[GUI-AWT]] |
@@ -312,6 +328,8 @@
 | route prefix (`/N` or dotted mask) | [[IPv4-Routing]] | [[IPv4-Protocol]], [[Shell-Commands]] |
 | route argument order | [[IPv4-Routing]] | [[Shell-Commands]] |
 | **IDEDisk-Driver** | [[IDEDisk-Driver]] | [[Block-Device-Layer]], [[Driver-Framework]], [[Filesystem-Layer]] |
+| write-back / FUA | [[IDEDisk-Driver]] | [[Block-Device-Layer]], [[FAT-Filesystem]] |
+| DRQ polling | [[IDEDisk-Driver]] | [[Block-Device-Layer]] |
 | Full-Polling Mode | [[IDEDisk-Driver]] | [[Interrupt-Handling]], [[Core-Thread-Scheduling]] |
 | | **Input Drivers** | [[Input-Drivers]] | [[Driver-Framework]], [[GUI-AWT]], [[Bus-Drivers]] |
 | | Keyboard | [[Input-Drivers]] | [[GUI-AWT]] |
@@ -536,6 +554,9 @@
 | `fs/src/fs/org/jnode/fs/exfat/` | [[ExFAT-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/fat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/jfat/` | [[FAT-Filesystem]], [[Filesystem-Layer]] |
+| `fs/src/fs/org/jnode/fs/jfat/BootSector.java` | [[FAT-Boot-Sector]], [[FAT-Filesystem]] |
+| `fs/src/fs/org/jnode/fs/jfat/FatChain.java` | [[JFAT-FatChain]], [[FAT-Filesystem]] |
+| `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `FatCache.java` | [[JFAT-FatChain]], [[FAT-Filesystem]] |
 | `fs/src/fs/org/jnode/fs/hfsplus/` | [[HFS+-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ntfs/` | [[NTFS-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/iso9660/` | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
@@ -559,6 +580,8 @@
 | `gui/src/thinlet/` | [[Thinlet]] |
 | `.github/workflows/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
 | `.github/scripts/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
+| `.github/scripts/model-config.js` | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]] |
+| `.github/scripts/orchestrator-helpers.js` | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]] |
 | `.github/scripts/report-signals.js` | [[Agent-Issue-Pipeline]] |
 | `.github/scripts/tests/*.test.js` | [[Agent-Issue-Pipeline]] |
 | `.github/AGENTS.md` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
@@ -619,6 +642,7 @@
 | Debugging shell tab-completion or `MuParser` backtracking | [[Shell-Syntax]], [[Shell-Interpreter]] |
 | Writing tests for shell syntax, arguments or pipeline streams | [[Shell-Syntax]], [[Testing]], [[Core-Test-Suite]] |
 | Changing the auto-merge diff budget, the CI gate or the review flow | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Changing agent role models, compare routing or merge refusal | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Approving or forcing a merge without GitHub self-approval | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Debugging a lost workflow wakeup / stalled ticket | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Debugging blocked or dropped serial console output | [[Async-Serial-Console-Writer]], [[Serial-Port-Driver]], [[Core-Test-Suite]] |
@@ -627,6 +651,9 @@
 | Debugging a stuck class initialization / `<clinit>` deadlock | [[VM-Class-Manager]], [[Type-System-Internals]], [[JIT-Compilers]] |
 | Reading Java 7 class files or invokedynamic | [[VM-Class-Manager]], [[OpenJDK-Patches]] |
 | Debugging FAT corruption or lost writes | [[FAT-Filesystem]], [[Block-Device-Layer]], [[Filesystem-Layer]] |
+| Debugging a FAT cluster-chain, allocation or truncate bug | [[JFAT-FatChain]], [[FAT-Filesystem]], [[Block-Device-Layer]] |
+| Diagnosing a FAT mount, BPB, FSInfo or active-FAT rejection | [[FAT-Boot-Sector]], [[FAT-Filesystem]], [[JFAT-FatChain]] |
+| Understanding IDE write-back, FUA or flush durability | [[IDEDisk-Driver]], [[Block-Device-Layer]], [[FAT-Filesystem]] |
 | Removing or pruning a classpath extension (e.g. CORBA) | [[Class-Library-Integration]], [[Plugin-System]] |
 | Running or repairing the weekly wiki update workflow | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]], [[Changelog]] |
 | Debugging a ticket stalled in REVIEW or HUMAN_REVIEW | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |

@@ -123,7 +123,7 @@ Workflow `Ticket Runner`, single job `run-ticket` calling `.github/scripts/ticke
 <!-- TICKET_RUNNER_STATE:
 { "phase": "DEV|REVIEW|FEEDBACK|HUMAN_REVIEW|MERGE|DONE|FAILED",
   "pr": 123,
-  "turn": 0, "max_turns": 3, "retries": 0,
+  "turn": 0, "max_turns": 7, "retries": 0,
   "review_in_progress": false,
   "started": "2026-09-06T22:00:00.000Z",
   "history": [] }
@@ -197,13 +197,14 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 | `menu-ci-32.lst` / `menu-ci-64.lst` | `.github/qemu/` | GRUB menus injected by the CI boot jobs |
 | `opencode-post-step.js` | `.github/scripts/opencode-post-step.js` | Report scanners, `agent/*` label decision, evidence-gated closure |
 | `ticket-runner.js` | `.github/scripts/ticket-runner.js` | Per-ticket multi-turn state machine |
-| `orchestrator-helpers.js` | `.github/scripts/orchestrator-helpers.js` | Shared REST helpers, verdict parsing, merge-safety gate, verified `mergePR` |
+| `orchestrator-helpers.js` | `.github/scripts/orchestrator-helpers.js` | Shared REST helpers, verdict parsing, merge-safety gate, base-currency check, `mergeSubject`, verified `mergePR` |
+| `model-config.js` | `.github/scripts/model-config.js` | Role → model/effort mapping (`coding`, `review`, `triage`) |
 | `orchestrator.js` | `.github/scripts/orchestrator.js` | Batch orchestration logic |
 | `trusted-author.js` | `.github/scripts/trusted-author.js` | Allowlist and bot detection shared by the runners and workflow guards |
 | `watchdog.js` | `.github/scripts/watchdog.js` | Evidence-based trigger re-emitter (dry-run by default) |
 | `prepare-commit-msg` | `.github/hooks/prepare-commit-msg` | `Assisted-by:` trailer + agent co-author strip |
 | `sync-labels.js` | `.github/scripts/sync-labels.js` | Label bootstrap CLI |
-| `tests/*.test.js` | `.github/scripts/tests/` | 225 `node:test` unit tests |
+| `tests/*.test.js` | `.github/scripts/tests/` | 305 `node:test` unit tests |
 | `AGENTS.md` | `.github/AGENTS.md` | 304-line pipeline spec |
 
 ## Gotchas
@@ -213,7 +214,8 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 - **Wiki auto-push** — the wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push. See [[Changelog]].
 - **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml`, `orchestrator.yml` and `watchdog.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
 - **Agent pushes use the PAT, not `GITHUB_TOKEN`.** `opencode.yml` checks out with `persist-credentials: false` and installs `GH_PAT` as the https extraheader. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and GitHub parks the PR's Java CI run in `action_required`, stalling the loop.
-- **Agent workflows are pinned to the current free model.** `OPENCODE_MODEL = opencode/deepseek-v4.1-flash-free` in `opencode.yml`; `triage.yml` and `wiki-update.yml` pass the same value as `with: model`. It replaced `opencode/space-bunny-free`, which was retired and made every run fail with *Model not found*.
+- **Agent models are selected per role, not only by the workflow default.** `.github/scripts/model-config.js` maps `coding` to `opencode/inkling-2-small-free` and both `review` and `triage` to `opencode/deepseek-v4.1-flash-free` (all at `max` effort). `opencode.yml` still carries `OPENCODE_MODEL` as a fallback and exports the selected role model into the job; `triage.yml` and `wiki-update.yml` pass the DeepSeek model as `with: model`. A per-run `<!-- MODEL: -->` override is limited to `allowedModels()`. See [[Agent-Factory-Controls]].
+- **A stale base refuses the merge.** `checkBaseCurrency()` runs before MERGE (including `--force`) and before auto-merge; a branch that does not contain the base tip records `merge_refused_base_stale` and returns to REVIEW/HUMAN_REVIEW. The documented escape is the GitHub UI merge button.
 - **Permissions** — agent workflows need `id-token: write` for OIDC and `contents: write` for wiki cloning. `triage.yml` deliberately has neither, which is what makes a push impossible.
 - **Workflow run names are load-bearing** — `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `workflow_run.display_title`. Renaming the workflow breaks auto-start after triage.
 - **A merge that returns 204 or an unparseable body is not a failure** — `mergePR` re-fetches the PR and requires `merged === true`. See [[Agent-Issue-Pipeline]].
@@ -225,6 +227,7 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 ## Related Pages
 
 - [[Agent-Issue-Pipeline]] — Deep dive on the triage/ticket-runner/orchestrator state machines, labels, and gates
+- [[Agent-Factory-Controls]] — Model routing, compare-route capability, base-currency guard and `mergeSubject`
 - [[Build-System]] — Ant build targets and BootImageBuilder
 - [[Testing]] — JUnit tests, black-box command tests, and boot testing
 - [[Boot-Log]] — Serial output used by boot job verification

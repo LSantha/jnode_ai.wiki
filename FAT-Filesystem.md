@@ -1,131 +1,207 @@
 # FAT Filesystem
 
-> JNode's FAT12/FAT16/FAT32 filesystem implementation with Long File Name (LFN) support.
+> JNode's FAT12/FAT16/FAT32 implementation (`jfat`) with Long File Name support and 2026-11 hardening.
 
 ## Overview
 
-The FAT (File Allocation Table) filesystem in JNode provides read-write support for FAT12, FAT16, and FAT32 variants. It integrates with JNode's VFS layer through the `FatFileSystemType` factory and uses the block device layer for sector-level I/O. The implementation includes support for Long File Names (VFAT) to overcome the 8.3 filename limitation.
+The FAT (File Allocation Table) filesystem in JNode provides read-write support for FAT12, FAT16 and FAT32. Two implementations live under `fs/src/fs/org/jnode/fs/`:
+
+- **`fat/`** — the original implementation; legacy, less actively maintained.
+- **`jfat/`** — the active implementation, registered through `FatFileSystemType` and used by the installer and boot images.
+
+`jfat` integrates with the VFS through `FatFileSystemType` and talks to storage through `BlockDeviceAPI`. The 2026-11 hardening round (roughly #876–#968) turned a permissive parser into a strict, concurrency-safe filesystem: BPB validation, a 512-byte-sector guard, active-FAT selection, typed chain errors, serialized FAT cache access, O(1) chain size, real `setName()` renames, a directory index and buffered root-directory reads.
 
 ## Key Components
 
-### fat Package (Legacy Implementation)
+### fat Package (Legacy)
+
 | Class / File | Purpose |
-|------------|---------|
-| `fs/src/fs/org/jnode/fs/fat/` | Original FAT12/FAT16/FAT32 implementation — legacy, less actively maintained |
+|---|---|
+| `fs/src/fs/org/jnode/fs/fat/` | Original FAT12/FAT16/FAT32 implementation — legacy |
 
-### jfat Package (Active Implementation)
+### jfat Package (Active)
+
 | Class / File | Purpose |
-|------------|---------|
-| `FatFileSystemType.java` | Factory implementing `FileSystemType`, probes block devices to determine FAT type |
-| `FatFileSystem.java` | Main filesystem, extends `AbstractFileSystem`, manages FAT and root entries |
-| `BootSector.java` | BPB parsing (offsets 11-64), FAT type detection via `RootEntCnt==0 && FATSz16==0`, computes `CountOfClusters`, `DataSec`, `FirstDataSector` |
-| `Fat.java` | Abstract FAT table, cluster chain operations, `size()` returns `CountOfClusters + 2` |
-| `Fat32.java` | FAT32 variant — 4 bytes per entry, EOF mask `0x0FFFFFFF` |
-| `Fat16.java` | FAT16 variant — 2 bytes per entry, EOF threshold `0xFFF8` |
-| `Fat12.java` | FAT12 variant — 1.5 bytes per entry, EOF threshold `0xFF8` |
-| `FatChain.java` | Cluster chain traversal, `allocateAndClear()`, `read()`, `write()` methods |
-| `FatFile.java` | File I/O via cluster chain reads/writes |
-| `FatDirectory.java` | Directory iteration via `FatEntriesFactory` |
-| `FatRootDirectory.java` | FAT32 root dir stored in cluster (not fixed-size like FAT12/16) |
-| `FatEntriesFactory.java` | Scans directory entries, handles chain errors gracefully |
-| `FatShortDirEntry.java`, `FatLongDirEntry.java` | Short 8.3 and Long File Name directory entries |
+|---|---|
+| `FatFileSystemType.java` | Factory implementing `FileSystemType`; probes block devices and creates `FatFileSystem` |
+| `FatFileSystem.java` | Main filesystem: FAT instance, root directory, flush, free space |
+| `BootSector.java` | BPB decode and validation; geometry computation; FAT type detection |
+| `Fat.java` | FAT metadata: free count, allocator hint, dirty-set flush, FAT copy comparison |
+| `FatCache.java` | 8192-entry FAT cache with a dirty deque and active-copy routing |
+| `Fat32.java`, `Fat16.java`, `Fat12.java` | Variant-specific entry encoding, EOF markers, cluster positions |
+| `FatChain.java` | Cluster-chain traversal/allocation/free; typed errors; size/tail caches |
+| `FatFile.java` | File I/O, 4 GiB limit, slack space |
+| `FatDirectory.java` | Directory entries, lazy index, short-name allocation, rename |
+| `FatRootDirectory.java` | FAT12/16 fixed root region (buffered) and FAT32 root chain |
+| `FatEntriesFactory.java`, `FatEntriesIterator.java` | Directory scanning and iteration |
+| `FatShortDirEntry.java`, `FatLongDirEntry.java` | 8.3 and LFN directory entries |
+| `FatName.java` | Short-name generation, numeric tails, fold |
+| `FatRecord.java` | Short+long entry pair for one logical name |
+| `FatFormatter.java`, `FatFileSystemFormatter.java` | Format-time geometry, FSInfo, DOS serial |
+| `FatFsInfo.java` | FSInfo sector structure |
+| `ChainException.java`, `ChainBeyondEndException.java`, `ChainCorruptException.java` | Typed chain failures |
 
-## Architecture
-
-### Filesystem Type Registration
-
-The `FatFileSystemType` class implements the `FileSystemType` interface, allowing the VFS to probe block devices and instantiate `FatFileSystem` instances. This follows the plugin extension point pattern used throughout JNode.
-
-### Boot Sector Parsing
-
-The `BootSector` class parses the BIOS Parameter Block (BPB) from the first sector:
-- `getBytesPerSector()`, `getSectorsPerCluster()` — cluster size calculation
-- `getNrFats()` — number of FAT copies
-- `getSectorsPerFat()` — FAT size
-- `getNrRootDirEntries()` — root directory size (FAT12/FAT16 only)
-- `getMediumDescriptor()` — determines FAT12 vs FAT16
-
-### FAT Table Management
-
-The `Fat` class handles cluster chain operations:
-- **Read/Write**: Binary encoding for each FAT variant (1.5 bytes/entry for FAT12, 2 bytes for FAT16, 4 bytes for FAT32)
-- **Cluster allocation**: `allocNew()`, `allocAppend()` for file growth
-- **Chain traversal**: `getChain()`, `getNextCluster()` for file I/O
-- **EOF detection**: Uses variant-specific EOF markers from `FatType`
-
-### Directory Structure
-
-`FatDirectory` extends `AbstractDirectory` and handles:
-- Root directory vs subdirectory (root has fixed size, subdirectories are cluster-based)
-- Entry iteration via `FSEntry` interface
-- Label (volume name) management in root directory
-- LFN sequence handling via `FatLfnDirectory`
-
-### LFN Support
-
-Long File Names are stored in special directory entries (`FatLfnDirEntry`) preceding the 8.3 alias entry:
-- Unicode name storage (up to 255 characters)
-- Checksum-based association with the short name
-- Unicode conversion via `LfnEntry` utilities
+Deep dives: [[JFAT-FatChain]] and [[FAT-Boot-Sector]].
 
 ## How It Works
 
-### Mounting a FAT Volume
+### Mounting and validation
 
 ```
 FatFileSystem constructor:
-1. Read boot sector (512 bytes)
-2. Determine FAT type from medium descriptor (0xf8 = FAT16)
-3. Create Fat instances for each FAT copy
-4. Read root directory (fixed-size for FAT12/16, cluster-based for FAT32)
-5. Validate FAT consistency across copies
+1. Fat.create(device) — check 512-byte sectors, read boot sector
+2. BootSector.decode() — validateBpb → compute → validateGeometry → validateFat32
+3. Compare FAT copies (unless single-active-FAT is declared)
+4. Seed the free-cluster count and allocator hint
+5. Read the root directory (fixed region for FAT12/16, cluster chain for FAT32)
 ```
 
-### File Access
+A malformed BPB fails at mount with `FileSystemException` and the offending field/value. See [[FAT-Boot-Sector]] for the full validation table.
 
-```
-FatFile.getData():
-1. Get starting cluster from directory entry
-2. Fat.getChain(startCluster) → array of cluster numbers
-3. Map clusters to sector offsets
-4. Read data from block device
-```
+### FAT table, cache and free space
 
-### Writing Changes
+`Fat` owns a `FatCache` and a free-cluster count. The count is **not** read from FSInfo: it is seeded by a full scan at mount and maintained incrementally by `noteFreeTransition`. `getFreeSpace()` is built on it and must not regress to an O(n) scan. The formatter writes FSInfo free count/next-free as `0xFFFFFFFF` ("unknown") for foreign readers.
+
+`FatCache` keys every element to the active FAT copy. With mirroring enabled, reads hit copy 0 and dirty elements are written to all copies; with FAT32 `BPB_ExtFlags` bit 7 set, only the declared active copy is read and written, and copy comparison reports no divergence.
+
+### Cluster chains
+
+Allocation, append, truncate and traversal live in `FatChain`. The 2026-11 changes include:
+
+- incrementally maintained `cachedClusterCount`/`cachedTailCluster`, making `size()` and `getEndCluster()` O(1)
+- per-call `ChainPosition`/`ChainIterator` (no shared cursor state)
+- typed errors: `ChainCorruptException` for cycles/free/reserved/out-of-range links; `ChainBeyondEndException` for past-end seeks
+- allocation/free walks serialized on the `Fat` monitor
+- a lower-bound free hint that moves down on frees and up only after a provable allocation
+- truncate using the directory-entry cluster count, avoiding a chain walk
+- a hard `0xFFFFFFFF` (4 GiB) limit on file offset/length
+
+See [[JFAT-FatChain]].
+
+### Directory index and insertion
+
+`FatDirectory.ensureIndex()` lazily builds one include-deleted index, reconciling dirty or byte-identical cached entries, and populates:
+
+- `children` (`FatTable`)
+- `idMap` (entry ID → entry)
+- `shortNames` (short-name key → entry)
+- `tailFamilies` (numeric-tail allocation state)
+
+`getFatFreeEntries` uses a `freeSlotHint` and `ChainEndException`; `MAXENTRIES = 65535` still applies, and FAT12/16 fixed roots enforce the BPB entry count. The index is invalidated by writes and renames rather than maintained piecemeal.
+
+Directory entry reads are buffered per cluster (`entryClusterBuffer`), so a 4 KiB cluster costs one disk read instead of 128 small reads. The buffer is invalidated on every write.
+
+### Short names and numeric tails
+
+`FatName` generates the 8.3 alias:
+
+- `FatUtils.toUpperCase` and short-name decode are pinned to `Locale.ROOT`, so generation and lookup agree regardless of host locale
+- `numericTail()` writes the `~N` tail directly into the 11-byte basis and probes `FatDirectory.shortNameInUse`
+- `tailStart(p, tailLength)` returns `Math.min(p + 1, 7 - tailLength)`, keeping the digits out of the extension; the previous off-by-one could write tail digits into the extension
+- `FatDirectory` tracks per-family released/blocked tails, so a freed `FOO~1` is reused before a fresh number
+
+### Rename (`setName`)
+
+`FatEntry.setName()` is a real on-disk rename, not a no-op:
+
+1. Validate the new long name and check collisions against long names and the generated short name (self excluded, so case-only renames work).
+2. Build a new `FatRecord` (short + LFN entries) and copy created/modified/accessed timestamps, start cluster, length and attributes.
+3. Write the new short and long entries.
+4. Delete the old long entries and the old short entry.
+5. Update `children`, `idMap` and the index.
+
+Failure between steps can leave duplicate or missing entries; there is no transactional rollback.
+
+### LFN handling
+
+Long names are stored in `FatLongDirEntry` records immediately preceding their 8.3 alias, with a checksum tying them together. The 2026-11 fold fix made uppercase normalisation consistent (`Locale.ROOT`) between LFN encoding and short-name lookup, fixing names whose generated alias did not match the scanned alias.
+
+### Root directory buffering
+
+`FatRootDirectory.rootEntryOffset(bootSector, index)` centralises the fixed-root bounds check and `32L * index` offset arithmetic. FAT12/16 root reads buffer one cluster at a time, bounded by the root region, and invalidate that buffer on write. FAT32 delegates to `FatDirectory`, because the FAT32 root is an ordinary cluster chain.
+
+### Writing and durability
 
 ```
 FatFileSystem.flush():
-1. Write dirty boot sector
-2. Flush all open FatFile instances
-3. Write dirty FAT copies
-4. Flush dirty root/subdirectories
+1. Write the dirty boot sector
+2. Flush open FatFile chains
+3. Flush the FAT dirty set / FAT copies
+4. Flush dirty directories
+5. Reach BlockDeviceAPI.flush()
 ```
 
-### JFAT Durability and Allocator Fixes (2026-10-14)
+`Fat.flushDirty()` drains only the ordered dirty deque and is used by chain operations; `Fat.flush()` is the durability boundary. A failed `flushDirty()` invalidates the chain cache and rebuilds the dirty set/free count. IDE write-back default and `sync` are covered in [[IDEDisk-Driver]].
 
-Commit `18fb3f1bf` (#666) fixed four defects that showed up as data loss or allocation failure:
+### File access and write path
 
-- **`flush()` lost data.** `FatEntry.flush()` wrote the directory entry but not the FAT table, so a file longer than one cluster could read back truncated after a remount. It now calls `getFatFileSystem().getFat().flush()` and `getApi().flush()`, flushing both the FAT and the block device.
-- **A free-hint wraparound allocated the wrong cluster.** `FatChain.allocateAndClear` scans from `fat.getLastFree()` to the end, then wraps to `firstCluster()`. The wrap loop overwrote `l` on every free entry (instead of keeping the last one from the suffix scan), and it could fall through with `l` still 0 when nothing was free. The loop now tracks `suffixFound`/`l` correctly, bounds every backward scan at `firstCluster()`, and throws `FileSystemFullException` when the allocation is short — instead of returning a bogus chain.
-- **A circular chain looped forever.** The `FatChain` iterator now throws `IOException("circular chain at: …")` once its index reaches `fat.size()`, rather than following the cycle indefinitely.
-- **Mounting raced device start.** `FileSystemMounter.deviceStarted` queued mounting through `WorkUtils.add(...)`, so a filesystem could be used before the mount finished. It now calls `asyncDeviceStarted(device)` synchronously from the listener.
+```
+FatFile.getData():
+1. Get the starting cluster from FatRecord/FatShortDirEntry
+2. FatChain(listIterator(startCluster)) maps chain index → cluster
+3. Map cluster → sector offset via variant-specific getClusterPosition()
+4. Read/write through FatFileSystem.getApi()
 
-`FatWriteTest` gained two regressions: `testFileFlushPersistsExtendedFile` (3-cluster file, close, reopen read-only, compare bytes) and `testAllocationWrapsWhenNoFreeClustersAfterHint` (exhaust the suffix, allocate one cluster, read it back).
+FatFile.flush():
+1. FatChain.flushDirty() (FAT cache dirty set)
+2. Fat.flush() (FAT copies + block device)
+```
+
+The chain-to-cluster map is computed on demand; only the count/tail are cached. A directory entry's 32-bit length is the only authority for how much of the last cluster is live, which is why `getSlackSpace()` is defined for live entries only.
+
+## Hardening Map (2026-11)
+
+| Area | Change | Page |
+|---|---|---|
+| 4 GiB boundary | `FatFile`/`FatChain`/`FatShortDirEntry` reject > `0xFFFFFFFF` | [[JFAT-FatChain]] |
+| BPB validation | strict field sets and FAT32 version/root checks | [[FAT-Boot-Sector]] |
+| Sector size | 512-byte guard on mount and format | [[FAT-Boot-Sector]] |
+| FSInfo | write `0xFFFFFFFF`, never read at runtime | [[FAT-Boot-Sector]] |
+| Active FAT | honour `ExtFlags` bit 7 and validate the index | [[FAT-Boot-Sector]] |
+| Chain size/tail | O(1) cache, typed errors, serialized allocation | [[JFAT-FatChain]] |
+| Truncate | `free(n, chainClusters)`, fail-closed on desync | [[JFAT-FatChain]] |
+| Dirty set | `flushDirty()` for chain ops, `flush()` for durability | [[JFAT-FatChain]] |
+| Directory index | lazy `children`/`idMap`/`shortNames`/`tailFamilies` | this page |
+| Rename | real on-disk `setName()` with collision checks | this page |
+| Short names | `Locale.ROOT` fold, numeric-tail off-by-one fix | this page |
+| Root directory | cluster-buffered FAT12/16 reads | this page |
+| Formatter | `long` geometry, DOS serial from epoch millis | [[FAT-Boot-Sector]] |
+| Dates | Calendar-free DOS time/date encoding | this page |
+| Concurrency | `Fat` monitor, `FatCache` synchronization, per-call cursors | [[JFAT-FatChain]] |
+| Descriptor | remove atomics then `accessDeclaredMembers` | this page |
+
+### Test coverage
+
+New or extended JFAT test classes include:
+
+- `BootSectorValidationTest`, `FatSectorSizeGuardTest`, `FatApiConsistencyTest`
+- `FatFormatterRawStructureTest`, `FatFormatterRoundTripTest`, `FatFsInfoRuntimeTest`, `FatCopyComparisonTest`
+- `FatChainSizeCacheTest`, `FatChainReadHintTest`, `FatChainShrinkHintTest`, `FatChainFreeWithCountTest`, `FatChainConcurrencyTest`, `FatAllocHintTest`, `FatDirtyFlushTest`, `FatSizeBoundaryTest`
+- `FatDirectoryIndexTest`, `FatDirectoryExtensionTest`, `FatDirectoryConcurrencyTest`, `FatSetNameTest`, `FatShortNameGoldenTest`, `FatShortNameScanCountTest`, `FatNumericTailTest`, `JFatLongFileNameTest`
+- `FatRootDirectoryBufferTest`, `FatRootDirectoryWriteTest`, `FatSlackSpaceTest`, `FatUtilsConcurrencyTest`, `FatDosDateTimeEncodingTest`, `JfatDescriptorPermissionTest`
+
+`Fat32ImageBuilder` is the shared raw-image helper for several of these.
 
 ## Gotchas & Non-Obvious Behavior
-- **Root directory**: FAT12/FAT16 root has fixed size from BPB; FAT32 root is a cluster chain like any directory
-- **Cluster size**: Derived from `bytesPerSector * sectorsPerCluster`, used for all allocation
-- **Dirty tracking**: Files, FAT, and directories track changes independently; flush must handle all three. `FatEntry.flush()` must flush the FAT *and* the block device, or a multi-cluster file reads back short after remount.
-- **The free-cluster hint is only a hint**: allocation scans to the end and then wraps, but every scan must be bounded at `firstCluster()` and the result checked; an unbounded wrap returns cluster 0 or a short chain.
-- **Circular chains are detected by an index bound**, not by a visited set: the iterator throws once `index >= fat.size()`.
-- **FAT consistency**: On mount, JNode compares FAT copy 0 against copies 1..n-1 sector by sector (one extra sequential read per copy at mount only, for FAT12/16/32). Divergent sectors are logged by sector number and mounting continues with FAT copy 0; torn writes are detected and reported but never repaired.
-- **LFN ordering**: LFN entries must immediately precede their 8.3 alias; deletion disrupts the chain
-- **FAT32 detection (jfat)**: Must use `RootEntCnt==0 && FATSz16==0` BEFORE computing `type` — Microsoft spec. Some mkfs.fat versions set `TotSec16` with actual value while `TotSec32=0`, breaking naive detection
-- **FAT32 CountOfClusters (jfat)**: Must be computed in FAT32 branch of `compute()` — `DataSec = TotSec - FirstDataSector`, not including `RootDirSectors` which is 0 for FAT32
+
+- **Root directory:** FAT12/16 root is a fixed BPB-sized region; FAT32 root is a cluster chain. `Fat32.getClusterPosition(0)` throws.
+- **Cluster size:** `bytesPerSector * sectorsPerCluster`; only 512-byte sectors are supported.
+- **FAT copies:** mirrored volumes read copy 0 and write all copies; single-active-FAT volumes read/write only the declared copy. Divergence on a mirrored volume is logged but never repaired.
+- **Free count is authoritative in memory, not FSInfo.** Do not read FSInfo at runtime.
+- **Free hint is a lower bound.** It can move down on frees; allocation scans forward then wraps and is bounded at `firstCluster()`.
+- **4 GiB limit:** `FatFile.setLength`/`write` and `ChainPosition.setPosition` reject values above `0xFFFFFFFFL`; `FatShortDirEntry` encodes/decodes the length as unsigned 32-bit.
+- **Slack space is live-entry only:** `FatFile.getSlackSpace()` throws for deleted entries.
+- **Rename is not atomic.** A crash between writing the new record and deleting the old one can leave duplicates.
+- **Directory index is lazy.** The first insert/rename after mount pays a full directory scan.
+- **Case-only rename is supported** because the collision check excludes self.
+- **`clearbuf` is gone:** `Fat.clearCluster` allocates a fresh zero buffer per call; sharing one buffer was racy.
+- **jfat descriptor permissions:** `jfat` no longer imports `java.util.concurrent.atomic`; the `accessDeclaredMembers` grant is gone. Removing the atomics was required before the permission could be removed.
 
 ## Related Pages
 
+- [[JFAT-FatChain]] — cluster allocation, traversal, truncation and caches
+- [[FAT-Boot-Sector]] — BPB validation, FSInfo and active FAT
 - [[Filesystem-Layer]] — filesystem driver integration
 - [[VFS-Layer]] — mount mechanism and path resolution
-- [[Block-Device-Layer]] — sector I/O APIs
-- [[Ext2-Ext3-Filesystem]] — JNode's other filesystem (ext2/ext3)
+- [[Block-Device-Layer]] — sector I/O APIs and `FileDevice`
+- [[Ext2-Ext3-Filesystem]] — JNode's other filesystem

@@ -58,6 +58,10 @@ JNode has varying levels of support for several filesystems, implemented in `fs/
 *   **Read-Only:** `ext2`, `ntfs`, `iso9660` (CD-ROMs), `hfs`
 *   **Virtual/Network:** `nfs`, `smbfs`, `ftpfs`
 
+`ramfs` (`fs/src/fs/org/jnode/fs/ramfs/RAMFile.java`) reads and writes with `ByteBuffer.remaining()` and transfers at `arrayOffset() + position()`, advancing `position`. An earlier read used `limit()`, which corrupted partial-buffer reads.
+
+FAT (`jfat`) is the most actively hardened filesystem; its validation, allocator and durability details are in [[FAT-Filesystem]], [[FAT-Boot-Sector]] and [[JFAT-FatChain]].
+
 ## Virtual File System (VFS)
 
 See [[VFS-Layer]] for a detailed deep dive into JNode's in-memory VFS implementation, including the mount mechanism, `FileSystemType` interface, and path resolution flow.

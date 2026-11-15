@@ -14,9 +14,12 @@ The `IDEDiskDriver` is a critical JNode driver that manages Parallel ATA (PATA) 
 | `fs/src/driver/org/jnode/driver/block/ide/disk/IDEDiskPartitionDevice.java` | Partition device representation |
 | `fs/src/driver/org/jnode/driver/block/ide/disk/IDEDiskPartitionDriver.java` | Partition driver |
 | `fs/src/driver/org/jnode/driver/bus/ide/IDEBus.java` | Command queue processing bus |
+| `fs/src/driver/org/jnode/driver/bus/ide/DefaultIDEIO.java` | Register/status I/O and deadline-based `waitUntilStatus` |
 | `fs/src/driver/org/jnode/driver/bus/ide/IDEConstants.java` | ATA register definitions, commands, timeouts |
-| `fs/src/driver/org/jnode/driver/bus/ide/command/IDERWSectorsCommand.java` | Read/write sector commands |
-| `fs/src/driver/org/jnode/driver/bus/ide/IDEDriveDescriptor.java` | Drive identification data |
+| `fs/src/driver/org/jnode/driver/bus/ide/command/IDERWSectorsCommand.java` | Read/write sector commands, DRQ polling and error mapping |
+| `fs/src/driver/org/jnode/driver/bus/ide/command/IDEWriteMultipleFUACommand.java` | WRITE MULTIPLE FUA EXT (`0xCE`) |
+| `fs/src/driver/org/jnode/driver/bus/ide/command/IDEFlushCacheCommand.java` | FLUSH CACHE / FLUSH CACHE EXT barrier |
+| `fs/src/driver/org/jnode/driver/bus/ide/IDEDriveDescriptor.java` | Drive identification data, FUA/multiple-mode capability |
 
 ## How It Works
 
@@ -125,91 +128,119 @@ io.setLbaLowReg((int)((lbaStart >> 0) & 0xFF));
 
 3. **DMA mode disabled**: DMA support is commented out in the codebase (`//dma = descr.supportsDMA()`). The driver currently uses PIO mode exclusively, despite having DMA command definitions in `IDEConstants` (e.g., `CMD_READDMA`, `CMD_WRITEDMA`).
 
-4. **Command timeout handling**: Timeouts result in `InterruptedIOException`, but the controller may remain in a busy state, potentially affecting subsequent commands.
+4. **Command timeout handling**: `waitUntilFinished()` relies on the queue-processor thread completing the command; on timeout `IDEBus` sets `ERR_ABORT` and resets the bus. A controller left busy can still affect later commands.
 
-5. **No error recovery**: On command errors, the driver throws an `IOException` with minimal diagnostic information (just the error code).
+5. **Error mapping is now sector-aware**: a mid-transfer error is reported with the chunk LBA plus `failedSector`. `getFailedSector()` returns `-1` when no sector was recorded.
 
-## Disk Sync Support (2026)
+6. **Write-back is the default**: with neither `jnode.ide.writethrough` nor `jnode.ide.fua` set, a write returns before the data is durable. Use `sync`, unmount, or close the file handle to reach `FLUSH CACHE`.
 
-The IDE driver now supports deferred FLUSH CACHE with filesystem-level sync:
+7. **`jnode.ide.fua` is independent of write-through.** The `.github/qemu/jnode.properties` comment is stale: it says FUA has no effect when `writethrough=false`, but the driver resolves FUA whenever `jnode.ide.fua=true`, and an unavailable FUA request forces a per-write flush.
 
-### Deferred FLUSH CACHE
+8. **`waitUntilStatus()` always fast-fails on `ST_ERROR`**, regardless of the requested mask/value, and reads the alternate status twice per iteration.
 
-**File:** `core/src/driver/org/jnode/driver/bus/ide/command/IDEWriteSectorsCommand.java`
+## Write-Back Default and Barriers (2026-11)
 
-Write operations are write-through by default:
-- Data is written to disk immediately (write-through)
-- FLUSH CACHE command is deferred until filesystem sync
-- Configurable via property: `jnode.ide.writethrough`
-- When `true` (default): write-through with deferred flush
-- When `false`: enables write-back caching (faster but riskier)
+`IDEDiskDriver.writeThrough` now defaults to **false**. The properties are parsed strictly:
+
+```java
+writeThrough = "true".equals(
+    VmIOContext.getGlobalProperties().getProperty("jnode.ide.writethrough"));
+fuaRequested = "true".equals(
+    VmIOContext.getGlobalProperties().getProperty("jnode.ide.fua"));
+```
+
+| Setting | Per-write behaviour |
+|---|---|
+| default (`writethrough=false`, `fua=false`) | bare WRITE, **no** per-write FLUSH |
+| `jnode.ide.writethrough=true` | WRITE, then one `flush()` after the whole transfer loop |
+| `jnode.ide.fua=true` and device supports FUA | WRITE MULTIPLE FUA EXT (`0xCE`), no flush |
+| `jnode.ide.fua=true` but FUA unavailable/rejected | write-back, but `fuaRequested` forces a per-write `flush()` (fail-closed) |
+
+`enableFua()` requires ATA, 48-bit addressing, word 84 bit 14 set with bit 15 clear and bit 6 set, and multiple mode enabled (`IDESetMultipleModeCommand` with sector count 1 if needed). `supportsFUA()` is the capability check.
+
+`flush()` uses `IDEFlushCacheCommand` → `CMD_FLUSH_CACHE_EXT` on 48-bit devices, else `CMD_FLUSH_CACHE`; it waits for `ST_BUSY=0` and checks `ST_ERROR`/`ST_DEVICE_FAULT`.
+
+Durability barriers are:
+
+- `FileHandleImpl.close()` → `FSFile.flush()` → `BlockDeviceAPI.flush()`
+- `AbstractFileSystem.close()` / `FatFileSystem.flush()`
+- the `sync` shell command
+- `stopDevice()`
+
+Everything written since the last barrier is lost on power failure. **A write-through flush happens once at the end of the split transfer loop, not between 48-bit chunks.**
 
 ### Sync Command
 
-**File:** `shell/src/shell/org/jnode/shell/command/driver/system/SyncCommand.java`
+`shell/src/shell/org/jnode/shell/command/driver/system/SyncCommand.java` exposes:
 
-New shell command to flush filesystem buffers:
 ```bash
 sync
 ```
-This triggers:
-1. Flush all dirty file buffers to disk
-2. Issue FLUSH CACHE to IDE controller
-3. Ensures data persistence
+
+It flushes all dirty file buffers, the mounted filesystems and then the block device, issuing FLUSH CACHE to the controller.
 
 ### Unmount Command
 
-**File:** `shell/src/shell/org/jnode/shell/command/driver/system/UmountCommand.java`
+`shell/src/shell/org/jnode/shell/command/driver/system/UmountCommand.java`:
 
-New shell command to unmount filesystems:
 ```bash
 umount /devices/hdb1
 ```
-This:
-1. Flushes all dirty buffers for the filesystem
-2. Issues FLUSH CACHE
-3. Unmounts the filesystem from the VFS
 
-## Full-Polling Mode (2026-08)
+It flushes dirty buffers, issues FLUSH CACHE, then unmounts the filesystem from the VFS.
 
-The entire IDE/ATAPI subsystem was switched from interrupt-driven I/O to **full polling mode**. Instead of waiting for hardware IRQs (legacy IRQ14/15), every command now busy-waits on the Status register.
+## Event-Driven Wait (2026-11)
 
-### Why Polling
+The 2026-08 full-polling design has been replaced for synchronous command waits. The scheduler-pump daemon and the masked-IRQ setup remain, but `executeAndWait()` no longer sleep-polls.
 
-IRQ lines on real hardware and in QEMU/VirtualBox can be unreliable — edges get lost, interrupt routes get misrouted, and stale assertion levels cause infinite re-firing. Polling eliminates this entire class of bugs.
+### Before and after
 
-### Implementation
+- **Before:** `IDEBus.executeAndWait()` did `execute(command)`, then looped `Thread.sleep(20)` while polling `command.isFinished()`. `DefaultIDEIO.waitUntilStatus()` slept 10 ms per poll.
+- **Now:** `executeAndWait()` calls `execute()`, returns immediately if `command.isFinished()`, otherwise calls `command.waitUntilFinished(timeout)`. `IDECommand` extends `org.jnode.util.Command`; `notifyFinished()` is `synchronized` and `notifyAll()`s, and `waitUntilFinished()` loops on `wait(timeout)` with a deadline re-check.
 
-- **`IDEBus`** constructor sets `io.setControlReg(CTR_NIEN)` to mask all IRQs at the hardware level
-- **`IDEBus.executeAndWait()`** uses a sleep-poll loop (`Thread.sleep(20)` + check `isFinished()`) — the scheduler reschedule triggered by sleep dispatches pending device interrupts
-- **`IDEIdCommand.setup()`** polls `waitUntilStatus` + reads data directly
-- **`IDEPacketCommand.setup()`** polls in a loop (up to `MAX_PHASE_ITERATIONS = 1<<20`) handling each ATAPI bus phase inline
-- Both command classes have **no-op `handleIRQ()` methods** since nIEN masks everything
+The queue processor runs `cmd.setup(...)` itself and commands call `notifyFinished()`/`setError()` from setup, so completion no longer depends on IRQ delivery or a scheduler reschedule. `setError()` also notifies.
 
-### Hardened IRQ Handler
+`DefaultIDEIO.waitUntilStatus(mask, value, timeout, message)` now:
 
-`IDEBus.handleInterrupt()` was hardened:
-- Stray IRQs with no command: reads Status register to de-assert INTRQ
-- After `cmd.handleIRQ()`: always reads Status to acknowledge unconsumed interrupt levels
+- computes an absolute deadline and re-reads the alternate status each iteration
+- fast-fails on `ST_ERROR` with `TimeoutException("IDE error " + hex(errorReg))`
+- escalates from `Thread.yield()` (< 1 ms) to 1 ms sleeps (< 10 ms) to 10 ms sleeps
+- costs one status read and no sleep when the condition is already satisfied
 
-### Scheduler-Pump Daemon
+This removes the expected ~10 ms per synchronous command. Waits remain bounded by `IDE_DATA_XFER_TIMEOUT` (10 s, or 1 s for `IDE_TIMEOUT`).
 
-A `scheduler-pump` daemon thread in `VmIsolate` runs an infinite `Thread.yield()` loop at `MIN_PRIORITY`. `Thread.yield()` triggers yieldpoints → `VmProcessor.reschedule` → `IRQManager.dispatchInterrupts`. Without this pump, all threads blocked on untimed waits would deadlock because pending device IRQs are never dispatched.
+### DRQ and sector error mapping (2026-11)
 
-The pump was moved from `CommandShell.run()` to `VmIsolate.run()` so it covers all user-mode entry paths (including the installer).
+The old PIO path waited only for `BSY=0` and then blindly transferred 256 words, so a device error surfaced late as `ERR_ABORT`. Current commands use `pollDataPhase()`:
 
-### Immediate EOI for IDE IRQs
+1. `waitUntilStatus(ST_BUSY | ST_DATA_REQUEST, ST_DATA_REQUEST, ...)` — wait for BSY=0 **and** DRQ=1.
+2. `checkDeviceState(io, sectorIndex)` — `ST_ERROR` → `getErrorReg()`; `ST_DEVICE_FAULT` or `!ST_DEVICE_READY` → `ERR_ABORT`; otherwise success.
+3. On failure, `setFailedSector(i)` runs **before** `setError(error)`, giving the plain `failedSector` field a happens-before edge through the command monitor.
 
-`vm-ints.asm` introduces `def_irq_count_eoi`, a new IRQ handler path for legacy IDE lines (IRQ14/15) that sends EOI immediately after counting the IRQ. This prevents the in-service bit from blocking lower-priority IRQ lines indefinitely — a problem with the previous deferred EOI path where completion interrupts were dropped by "resume-overrun" logic.
+A mid-transfer `ST_ERROR` from `waitUntilStatus` is caught, checked with `hasDeviceError()`, and routed through `checkDeviceState` so the failing sector is recorded; genuine timeouts are rethrown. Read, write and FUA commands finish with `pollWait(io, true, sectorCount - 1)` to validate final completion. `IDEDiskDriver` reports:
+
+```java
+IOException("IDE read|write error:" + cmd.getError() + " at lba " + (partLbaStart + failed))
+```
+
+`IDEBus.softwareReset()` now waits the ACS-4 400 ns, polls `ST_BUSY=0`, and logs the `SC/SN/CL/CH` diagnostic signature plus ATA-vs-ATAPI.
+
+### Scheduler-Pump Daemon (still required)
+
+A `scheduler-pump` daemon thread in `VmIsolate` runs an infinite `Thread.yield()` loop at `MIN_PRIORITY`. Yieldpoints reach `VmProcessor.reschedule` → `IRQManager.dispatchInterrupts`, which keeps pending device IRQs moving for untimed waits. It lives in `VmIsolate.run()` so it covers every user-mode entry path.
+
+### Immediate EOI for IDE IRQs (still required)
+
+`vm-ints.asm` has `def_irq_count_eoi`, which sends EOI immediately after counting IRQ14/15. Immediate EOI prevents the in-service bit from blocking lower-priority lines while completion interrupts are still arriving.
 
 | Class | Method | Role |
 |-------|--------|------|
-| `IDEBus` | `executeAndWait()` | Sleep-poll loop for command completion |
-| `IDEBus` | `handleInterrupt()` | Hardened IRQ handler with stray-IRQ quench |
-| `IDEIdCommand` | `setup()` | Polls identify command |
-| `IDEPacketCommand` | `setup()` | Polls all ATAPI phases |
-| `IDEConstants` | `CTR_NIEN` | New constant for nIEN control |
-| `VmIsolate` | `startSchedulerPump()` | Daemon yield-loop for scheduler alive |
+| `IDEBus` | `executeAndWait()` | Submits and waits on the command monitor |
+| `Command` | `waitUntilFinished()`/`notifyFinished()` | Monitor-based completion |
+| `DefaultIDEIO` | `waitUntilStatus()` | Deadline-based status wait with fast-fail |
+| `IDERWSectorsCommand` | `pollDataPhase()`, `checkDeviceState()` | DRQ wait + error mapping |
+| `IDEConstants` | `CTR_NIEN` | nIEN control constant |
+| `VmIsolate` | `startSchedulerPump()` | Daemon yield-loop for scheduler/IRQ liveness |
 
 ## Related Pages
 

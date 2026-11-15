@@ -25,7 +25,7 @@ Wrapper classes inject cross-cutting concerns (alignment, offset-mapping) withou
 | `fs/src/driver/org/jnode/driver/block/MappedBlockDeviceSupport.java` | Virtual sub-device: maps an offset/length region of a parent device |
 | `fs/src/driver/org/jnode/driver/block/MappedFSBlockDeviceSupport.java` | `FSBlockDeviceAPI`-aware version of mapped support |
 | `fs/src/driver/org/jnode/driver/block/BlockDeviceAPIHelper.java` | Static helpers: `checkBounds`, `checkAlignment` |
-| `fs/src/driver/org/jnode/driver/block/FileDevice.java` | `FSBlockDeviceAPI` backed by a host file (for testing) |
+| `fs/src/driver/org/jnode/driver/block/FileDevice.java` | Thread-safe `FSBlockDeviceAPI` backed by a host file (for testing) |
 | `fs/src/driver/org/jnode/driver/block/ByteArrayDevice.java` | `BlockDeviceAPI` backed by an in-memory byte array |
 | `fs/src/driver/org/jnode/driver/block/JarFileDevice.java` | Read-only `FSBlockDeviceAPI` backed by a JAR |
 | `fs/src/driver/org/jnode/driver/block/Geometry.java` | CHS geometry descriptor (cylinders/heads/sectors) |
@@ -139,6 +139,8 @@ Concrete `BlockDeviceAPI` implementations:
 - **Offset translation**: When reading from a `MappedBlockDeviceSupport`, the passed offset is relative to the partition start, **not** the start of the whole device. This is handled by the mapping class itself, delegating `offset + devOffset` to the parent.
 - **Alignment is a wrapper, not automatic**: Drivers do not automatically enforce sector alignment. Code that needs alignment must explicitly wrap with `BlockAlignmentSupport` or `FSBlockAlignmentSupport`.
 - **`ByteArrayDevice` read is non-seekable**: It copies bytes directly from the array using `System.arraycopy` with a cast to `int` offset. Works for small in-memory devices but cannot address byte ranges beyond `Integer.MAX_VALUE`.
+- **`FileDevice` serializes each device instance**: `read()` and `write()` are `synchronized`, making `checkBounds` + `RandomAccessFile.seek` + transfer atomic. Before that, a concurrent reader's `seek` could interleave between another thread's `seek` and `read`, returning bytes from the wrong offset. The monitor protects threads sharing one `FileDevice`; it does not protect two `FileDevice` instances over the same host file, and `setLength()`/`close()` remain unsynchronized.
+- **`flush()` is the durability boundary, not the write**: with IDE write-back now the default, a successful `write()` does not mean the data is on media. Close the file handle, unmount, or run `sync` to reach `FLUSH CACHE`. See [[IDEDisk-Driver]].
 - **Partition table parsing**: `getPartitionTable()` can return `null` if no valid partition table is found (e.g., unformatted disk or newer GPT not yet supported).
 
 ## Related Pages
