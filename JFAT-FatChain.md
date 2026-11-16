@@ -101,16 +101,17 @@ synchronized void flushDirty() throws IOException {
 Gap-extending writes (seek past EOF followed by a write, `FatFile.setLength` grow) allocate the backing clusters but no longer zero them on the device. The chain records the gap as a **hole range** in `FatChain.holes`, a merged, sorted, non-overlapping list of `{from, to}` byte ranges in chain-offset terms. Any byte exposed beyond the old file length is either written (carved out of the holes) or recorded as a hole, so newly exposed bytes always read as zeros; this also covers pre-existing slack in the current cluster for within-cluster beyond-EOF writes (a case that reads stale bytes even on master):
 
 - reads through a hole return zeros (`hasHoleIntersection`/`readChunkWithHoles`); the underlying on-disk bytes may be stale without leaking into the file. When `holes` is non-empty, read-run coalescing is bypassed so a hole never gets coalesced into a device read;
-- `write(length, offset, src)` (the length-aware overload used by `FatFile`) defers two ranges as holes after the data copy succeeds: `[length, offset)` — the beyond-EOF gap a write leaves behind — and `[writtenEnd, chain coverage end)` — the slack of clusters grown by the write. `write(offset, src)` (the length-less overload used by `FatDirectory`) never defers exposure holes, because everything in a directory chain is live content;
+- `write(length, offset, src)` (the length-aware overload used by `FatFile`) defers two ranges as holes after the data copy succeeds: `[length, offset)` — the beyond-EOF gap a write leaves behind — and `[writtenEnd, chain coverage end)` — the slack of clusters grown by the write. `write(offset, src)` (the length-less overload used by `FatDirectory`) never defers exposure holes because everything in a directory chain is live content; because no hole is recorded for those bytes, every newly linked cluster is zeroed eagerly there instead (stale device bytes never leak into a grown chain);
 - the freshly written range `[offset, offset + src.remaining())` is carved out of the pending holes after the data copy succeeds;
 - holes recorded by a failed write are handed back by `WriteRollback.deferredZeros` in `rollbackTo`;
+- every access to `holes` is guarded by the per-chain `holeLock`, and hole realization runs under the same lock as the data-write + hole-carve sequence of the write path (`writeInternal`), so a concurrent flush can never zero bytes a writer just wrote (`FatChainConcurrencyTest.testConcurrentGapWriterAndFlusher`);
 - `FatChain.flush()` realizes every pending hole on the device (`realizeHoles`/`zeroHoleRange`): whole contiguous clusters are coalesced into one device request per `getMaxRunClusters()` run instead of one per cluster, partial edge clusters are zeroed individually, and the holes list is drained range by range so a failure leaves exactly the unrealized ranges behind (re-zeroing is idempotent).
 
 Gap-extend device writes dropped from one device request per 4 KiB cluster (zeroed twice on master, ~2 bytes of device write per gap byte) to one multi-sector run per `getMaxRunClusters()` clusters at flush time; the seek+write itself issues device writes proportional to the written data (see `FatDeferredZeroFillTest.testGapExtendWriteDeviceWritesProportionalToData`).
 
 **Crash / power-loss contract** (pinned by `FatDeferredZeroFillTest`):
 
-- The hole list is **volatile**; it is not persisted and is not recovered after a crash. This is sound because a hole is never reachable from the recovered on-disk state.
+- The hole list is transient, in-memory state guarded by the chain's `holeLock`; it is not persisted and is not recovered after a crash. This is sound because a hole is never reachable from the recovered on-disk state.
 - `FatEntry.flush()` calls `chain.flush()` **before** persisting the directory entry that exposes the extended length, and `FatChain.flush()` realizes the holes before returning. After any clean flush the gap is zero on the device and reads as zero after remount.
 - On an unclean shutdown, the recovered file length is the last durably flushed directory-entry length. A gap-extending write that was never flushed is unreachable: the exposing length was never persisted, and neither were the FAT links that would make the gap clusters reachable. A crash *during* a flush can leave a partially realized gap on the device, but the exposing entry is still the old length, so the gap is unreachable after recovery.
 - A failed flush keeps the chain dirty and leaves exactly the unrealized ranges in the hole list; in-memory reads still return zeros and a later flush retries the realization (`FatDeferredZeroFillTest.testCrashDuringGapRealizationKeepsGapUnexposed`, `testGapFlushesRetryAfterFailure`).
@@ -144,10 +145,11 @@ If the append fails after the cluster is linked but before the data is written, 
 | `FatCache` entry read/write | `FatCache` instance monitor |
 | `FatChain.size()`/`getEndCluster()` cache read | `volatile` fields; no lock |
 | `FatChain` read/write cursor | per-call object; no shared state |
+| `FatChain.holes` access, hole realization, write + carve | per-chain `holeLock` |
 | Rename/create/delete in a directory | `FatDirectory` monitor |
 | `FileDevice` host-file I/O | `FileDevice` instance monitor |
 
-The lock order is directory → FAT. Code must not call back into a `FatDirectory` while holding the `Fat` monitor.
+The lock order is directory → `holeLock` → FAT monitor. Code must not call back into a `FatDirectory` while holding the `Fat` monitor, and `holeLock` is only ever taken before the `Fat` monitor, never the other way around. Reads hold `holeLock` only for the hole-list scan, never for the device transfer.
 
 ## Failure and Recovery
 
@@ -178,11 +180,12 @@ The 2026-11 round added targeted regression classes under `fs/src/test/org/jnode
 | `FatChainReadHintTest` | read hint reuse and invalidation |
 | `FatChainShrinkHintTest` | shrink/free drops stale hints |
 | `FatChainFreeWithCountTest` | `free(n, chainClusters)` fast path and desync policy |
-| `FatChainConcurrencyTest` | parallel reads/allocations |
+| `FatChainConcurrencyTest` | parallel reads/allocations; gap writer vs concurrent flusher/reader |
 | `FatAllocHintTest` | hint lower-bound and wrap behavior |
 | `FatDirtyFlushTest` | dirty-set vs full flush |
 | `FatSizeBoundaryTest` | 4 GiB offset/length guards |
-| `FatDeferredZeroFillTest` | deferred hole zeroing: proportional device writes, zero-read invariant, flush-time realization, crash-contract (mid-flush failure) |
+| `FatDeferredZeroFillTest` | deferred hole zeroing: proportional device writes, zero-read invariant, flush-time realization (bulk runs per `getMaxRunClusters()`, pinned by a large-write counting assertion), crash-contract (mid-flush failure) |
+| `FatLengthlessWriteGapTest` | length-less `write(offset, src)`: grown gap clusters are zeroed eagerly |
 | `FatBeyondEofWriteTest` | beyond-EOF write gap zero-fill, persisted across remount |
 | `FatSetLengthTest` | `setLength` grow zero-fill semantics |
 | `FatFailurePathTest` | typed errors and short-chain truncate |
@@ -203,7 +206,7 @@ The 2026-11 round added targeted regression classes under `fs/src/test/org/jnode
 - **The free hint moves down on frees.** Code that treats `getLastFree()` as monotonic is wrong; it is only a lower bound and allocation may wrap.
 - **Allocation is serialised on the `Fat` monitor**, not on the `FatChain`. Two chains of the same file are not a supported concurrency pattern either.
 - **`flushDirty()` is not a durability barrier.** It only drains the dirty deque; use `Fat.flush()`/`BlockDeviceAPI.flush()`/`sync` for persistence.
-- **Holes are volatile and merged.** Do not add a hole for bytes that are actually written; the write path carves `[offset, offset+remaining)` out of the pending holes after the data copy succeeds.
+- **Holes are transient and merged.** Do not add a hole for bytes that are actually written; the write path carves `[offset, offset+remaining)` out of the pending holes after the data copy succeeds, and the flush + write paths are mutually exclusive under `holeLock`.
 - **Read-run coalescing is bypassed while holes are pending.** It resumes after the flush that realizes them; correctness over speed.
 - **`FatFile.setLength`/`seek` growth no longer flushes eagerly.** The gap is realized only at the next flush boundary; in-memory reads between the grow and the flush are served by the hole list.
 - **4 GiB is a hard FAT32 ceiling.** `FatFile.setLength`/`write` and `ChainPosition.setPosition` reject offsets above `0xFFFFFFFFL` with an `IOException`; the directory-entry length is encoded/decoded as an unsigned 32-bit value.
