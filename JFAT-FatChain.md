@@ -98,10 +98,11 @@ synchronized void flushDirty() throws IOException {
 
 ### Deferred hole zeroing
 
-Gap-extending writes (seek past EOF followed by a write, `FatFile.setLength` grow) allocate the backing clusters but no longer zero them on the device. The chain records the gap as a **hole range** in `FatChain.holes`, a merged, sorted, non-overlapping list of `{from, to}` byte ranges in chain-offset terms:
+Gap-extending writes (seek past EOF followed by a write, `FatFile.setLength` grow) allocate the backing clusters but no longer zero them on the device. The chain records the gap as a **hole range** in `FatChain.holes`, a merged, sorted, non-overlapping list of `{from, to}` byte ranges in chain-offset terms. Any byte exposed beyond the old file length is either written (carved out of the holes) or recorded as a hole, so newly exposed bytes always read as zeros; this also covers pre-existing slack in the current cluster for within-cluster beyond-EOF writes (a case that reads stale bytes even on master):
 
 - reads through a hole return zeros (`hasHoleIntersection`/`readChunkWithHoles`); the underlying on-disk bytes may be stale without leaking into the file. When `holes` is non-empty, read-run coalescing is bypassed so a hole never gets coalesced into a device read;
-- `write()` carves the freshly written range `[offset, offset + src.remaining())` out of the pending holes after the data copy succeeds;
+- `write(length, offset, src)` (the length-aware overload used by `FatFile`) defers two ranges as holes after the data copy succeeds: `[length, offset)` — the beyond-EOF gap a write leaves behind — and `[writtenEnd, chain coverage end)` — the slack of clusters grown by the write. `write(offset, src)` (the length-less overload used by `FatDirectory`) never defers exposure holes, because everything in a directory chain is live content;
+- the freshly written range `[offset, offset + src.remaining())` is carved out of the pending holes after the data copy succeeds;
 - holes recorded by a failed write are handed back by `WriteRollback.deferredZeros` in `rollbackTo`;
 - `FatChain.flush()` realizes every pending hole on the device (`realizeHoles`/`zeroHoleRange`): whole contiguous clusters are coalesced into one device request per `getMaxRunClusters()` run instead of one per cluster, partial edge clusters are zeroed individually, and the holes list is drained range by range so a failure leaves exactly the unrealized ranges behind (re-zeroing is idempotent).
 
