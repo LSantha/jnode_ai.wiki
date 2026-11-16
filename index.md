@@ -74,7 +74,7 @@
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
 | [[JDWP-Debugging]] | Java Debug Wire Protocol remote debugging backend, JDWP test suite | `core/src/classpath/ext/gnu/classpath/jdwp/`, `tests/jdwp/` |
-| [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, free hint, typed chain errors, dirty-set flush, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
+| [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, free hint, typed chain errors, dirty-set flush, deferred hole zeroing, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
 | [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[JNasm-Assembler-Design]] | JNode's custom x86 assembler design: two-pass assembly, macro preprocessing, instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
@@ -240,6 +240,8 @@
 | active FAT | [[FAT-Boot-Sector]] | [[FAT-Filesystem]], [[JFAT-FatChain]] |
 | BPB validation | [[FAT-Boot-Sector]] | [[FAT-Filesystem]] |
 | chain size/tail cache | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
+| deferred hole zeroing | [[JFAT-FatChain]] | [[FAT-Filesystem]], [[Block-Device-Layer]] |
+| hole range | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
 | typed chain error | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
 | FSInfo | [[FAT-Boot-Sector]] | [[FAT-Filesystem]], [[JFAT-FatChain]] |
 | **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FileHandle-Implementation]] |
