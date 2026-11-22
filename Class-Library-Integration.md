@@ -64,6 +64,8 @@ Beyond compatibility, JNode extends the standard Java API:
 
 - **CORBA is gone.** The CORBA APIs (`org.omg.*`, `javax.rmi.CORBA`, `com.sun.corba.*`, `com.sun.org.omg.*`, `sun.corba.*`, rmic-IIOP and the CosNaming JNDI provider) were removed from the classlib on 2026-10-13 (`580117cc2`). The now-empty `org.classpath.ext.corba` plugin descriptor and its `default-plugin-list.xml` entry were deleted, and 72 dangling package exports were removed from `core/descriptors/org.classpath.ext.core.xml`. A descriptor that still names one of those packages is a build error.
 
+- **The java.io file classes are now OpenJDK's.** Classlib `2026.11.22_01` replaced the GNU Classpath `java.io` file classes with the OpenJDK ones (`FileInputStream`, `FileOutputStream`, `RandomAccessFile`, solaris `FileDescriptor`). Their native methods are provided by JNode's `Native*` replacements in `core/src/openjdk/vm/java/io/`; see [[OpenJDK-Patches]]. The classlib coordinates live in `all/lib/classlib.properties`.
+
 - **No JNI**: Standard JNI is not available. All "native" methods must have JNode-specific implementations.
 - **Boot Image Order**: Class resolution order matters - JNode VM classes must be resolved before standard classes in the boot image.
 - **Package Visibility**: Some JNode VM classes are in `gnu.classpath` or `sun.*` packages to maintain compatibility with code that expects those namespaces.

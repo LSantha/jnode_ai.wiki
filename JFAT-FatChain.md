@@ -6,7 +6,7 @@
 
 `FatChain` (`fs/src/fs/org/jnode/fs/jfat/FatChain.java`, ~1600 lines) is the layer between a FAT directory entry's `startCluster` and the bytes of a file. It walks and mutates the on-disk FAT through `Fat`/`FatCache`, allocates and frees clusters, and exposes `read`/`write`/`seek`/`size`/`getLength` to `FatFile`.
 
-The 2026-11 JFAT hardening round changed the class substantially. It now keeps an incremental cluster-count/tail cache, validates chain structure with typed exceptions, serialises allocator and free walks on the `Fat` monitor, and separates a cheap dirty-set flush from the durability boundary in `Fat.flush()`. The same round added **deferred hole zeroing** for gap-extending writes: the gap clusters are allocated but never synchronously zeroed; reads through the hole return zeros and `flush()` realizes the range on the device in bulk multi-sector runs.
+The 2026-11 JFAT hardening round changed the class substantially. It now keeps an incremental cluster-count/tail cache, validates chain structure with typed exceptions, serialises allocator and free walks on the `Fat` monitor, and separates a cheap dirty-set flush from the durability boundary in `Fat.flush()`. The same round added **deferred hole zeroing** for gap-extending writes: the gap clusters are allocated but never synchronously zeroed; reads through the hole return zeros and `flush()` realizes the range on the device in bulk multi-sector runs. Contiguous cluster runs are also coalesced into bulk device requests, and directory reads reuse a per-chain cluster scratch.
 
 ## Key Components
 
@@ -14,7 +14,7 @@ The 2026-11 JFAT hardening round changed the class substantially. It now keeps a
 |---|---|
 | `fs/src/fs/org/jnode/fs/jfat/FatChain.java` | Chain traversal, allocation, free, read/write, hints and caches |
 | `fs/src/fs/org/jnode/fs/jfat/Fat.java` | FAT metadata, free count, allocator hint, dirty-set entry points |
-| `fs/src/fs/org/jnode/fs/jfat/FatCache.java` | 8192-entry FAT cache; dirty deque; active-FAT copy selection |
+| `fs/src/fs/org/jnode/fs/jfat/FatCache.java` | Volume-sized FAT cache (computed ≤ 8192 entries, `jnode.fat.cacheSize` override); dirty deque; active-FAT copy selection |
 | `fs/src/fs/org/jnode/fs/jfat/ChainException.java` | Base typed chain failure (`extends IOException`) |
 | `fs/src/fs/org/jnode/fs/jfat/ChainBeyondEndException.java` | Seek/read past end-of-chain |
 | `fs/src/fs/org/jnode/fs/jfat/ChainCorruptException.java` | Cycle, free entry, reserved/bad entry, out-of-range link |
@@ -95,6 +95,21 @@ synchronized void flushDirty() throws IOException {
 ### Read/write hints
 
 `readHint` and `writeHint` cache the last `ChainPosition` for sequential I/O. A hint carries the `modificationStamp` and the chain head it was created under; any mutation invalidates both hints and bumps the stamp, so a stale hint is discarded rather than reused after a truncate, append or free.
+
+### Bulk I/O: contiguous cluster runs
+
+`FatChain.read`/`write` used to issue one `BlockDeviceAPI` request per cluster even when the chain walk yielded physically contiguous clusters. Whole-cluster, cluster-aligned I/O now coalesces a contiguous run into one request per 256-sector window:
+
+- `ChainIterator.peekNext()` returns the next cluster without advancing; the walk consumes clusters only while the next number is `prev + 1`.
+- `extendRun(iterator, firstCluster, remainingBytes, clusterSize)` counts the run, bounded by the remaining bytes and `Fat.getMaxRunClusters()`.
+- `Fat.readClusterRun`/`writeClusterRun` issue a single request per run, chunked internally so no request exceeds `MAX_REQUEST_SECTORS = 256` (the IDE LBA28 command cap). `checkClusterRun` rejects a buffer larger than `clusterCount * clusterSize` and an out-of-range cluster (overflow-safe in `long`).
+- Fragmented and single-cluster chains keep the unchanged per-cluster path; the run is the caller's contiguity contract, not a re-validation of the FAT links.
+
+A 1 MiB unfragmented read or write now issues 8 requests with 4 KiB clusters instead of 256; a fragmented chain still issues 256 with byte-identical content (`FatClusterRunCoalesceTest`). When a write starts inside an existing contiguous run and extends past EOF, the link target must be the run's **last** cluster, not its first, or the appended tail overwrites `FAT[firstCluster]` and orphans the rest of the run.
+
+### Directory cluster reads and the per-chain scratch
+
+`FatChain.readClusterData(clusterIndex)` returns a per-chain `clusterDataScratch` array that is reused between calls and fully overwritten on success. Its only consumer, `FatDirectory.getFatDirEntry`, byte-copies the 32-byte entry out immediately and never retains the array. On a failed read the scratch may be partially written, so `FatDirectory` drops its `entryClusterBuffer`/`entryClusterIndex` and rethrows rather than serving the stale cluster under the old index.
 
 ### Deferred hole zeroing
 
@@ -181,6 +196,7 @@ The 2026-11 round added targeted regression classes under `fs/src/test/org/jnode
 | `FatChainShrinkHintTest` | shrink/free drops stale hints |
 | `FatChainFreeWithCountTest` | `free(n, chainClusters)` fast path and desync policy |
 | `FatChainConcurrencyTest` | parallel reads/allocations; gap writer vs concurrent flusher/reader |
+| `FatClusterRunCoalesceTest` | contiguous run coalescing (8 vs 256 requests), fragmented-chain equivalence, write extending past a coalesced run end |
 | `FatAllocHintTest` | hint lower-bound and wrap behavior |
 | `FatDirtyFlushTest` | dirty-set vs full flush |
 | `FatSizeBoundaryTest` | 4 GiB offset/length guards |

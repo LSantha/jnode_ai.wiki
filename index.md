@@ -7,8 +7,8 @@
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
 | [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver in the `sound` subproject: PCI/NAM/NABM setup, format-aware BDL DMA memory, playback and capture engines, `PcmFormat`, WAV I/O, `SampleRateConverter`, software mixer, mixer volumes, six shell commands, 2026-10 hardening (semaphore/RCS, alignment and 4 GB bounds, clean stop, diagnostics) | `sound/src/driver/org/jnode/driver/sound/ac97/`, `sound/src/test/org/jnode/driver/sound/ac97/`, `sound/descriptors/org.jnode.driver.sound.ac97*.xml` |
-| [[Agent-Factory-Controls]] | Role → model routing (`coding`/`review`/`triage`), capability-based compare route, base-currency merge refusal, squash-subject normalisation | `.github/scripts/model-config.js`, `.github/scripts/orchestrator-helpers.js` |
-| [[Agent-Issue-Pipeline]] | Agent issue automation: trusted-author gate, receptionist triage, per-ticket DEV/REVIEW loop, `/oc approve`, CI-gated merge safety, lost-state recovery, stall watchdog, model attribution, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
+| [[Agent-Factory-Controls]] | Role → model routing (`coding`=`beam-free`, review/triage=`deepseek-v4.1-flash-free`), capability-based compare route, base-currency merge refusal, squash-subject normalisation | `.github/scripts/model-config.js`, `.github/scripts/orchestrator-helpers.js` |
+| [[Agent-Issue-Pipeline]] | Agent issue automation: trusted-author gate, receptionist triage, triage-gate exemption, rate-limit preflight and `agent/blocked`, per-ticket DEV/REVIEW loop, `/oc approve`, CI-gated merge safety, lost-state recovery, stall watchdog, model attribution, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
@@ -16,7 +16,7 @@
 | [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, window activation and rate-limited failure logging, taskbar stacking (2026-09-26 fix reverted 2026-10-01), input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/`, `gui/src/desktop/org/jnode/desktop/classic/` |
 | [[BJorne-Arithmetic-Evaluator]] | Arithmetic expression evaluator for shell $((expr)) syntax | `shell/src/shell/org/jnode/shell/bjorne/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
-| [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration, combined 32+64-bit, VESA mode entries | `all/build-x86.xml`, `builder/lib/` |
+| [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration, combined 32+64-bit, VESA mode entries, enabled `JNode Install` entries (`CommandShell boot` + ext plugins) | `all/build-x86.xml`, `builder/lib/` |
 | [[Boot-Floppy-Builder]] | GRUB-bootable FAT disk image creation, BootDiskBuilder, USB disk target, multi-arch | `builder/src/builder/org/jnode/build/BootFloppyBuilder.java`, `builder/src/builder/org/jnode/build/BootDiskBuilder.java` |
 | [[Boot-Log]] | Logging system: pre-log4j boot logging, kernel-uptime timestamps, Log4j runtime config, serial debug output, `kdb`/`lkd` flags | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/log4j/config/`, `core/src/native/x86/kdb.asm` |
 | [[Boot-Sequence]] | Full boot chain: BIOS → El Torito → GRUB → assembly → VM init → plugins | `core/src/native/x86/kernel.asm`, `core/src/native/x86/jnode.asm`, `core/src/native/x86/vm.asm`, `org/jnode/boot/`, `all/conf/x86/menu-cdrom.lst` |
@@ -26,7 +26,7 @@
 | [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
-| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal | `core/src/classpath/`, `core/src/openjdk/` |
+| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal; OpenJDK `java.io` adoption in classlib 2026.11.22_01 | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
@@ -50,7 +50,7 @@
 | [[ExFAT-Filesystem]] | ExFAT filesystem for flash drives with large file support | `fs/src/fs/org/jnode/fs/exfat/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[FAT-Boot-Sector]] | BPB decode/validation, FAT32 detection, 512-byte-sector guard, FSInfo policy, active FAT copy, formatter geometry | `fs/src/fs/org/jnode/fs/jfat/BootSector.java`, `fs/src/fs/org/jnode/fs/jfat/FatFormatter.java` |
-| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support; strict BPB validation, active FAT, directory index, rename, typed chain errors, O(1) chain size, write-back durability | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
+| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support; strict BPB validation, active FAT, directory index, lazy entry decode, batched directory writes, volume-sized FAT cache, rename, typed chain errors, O(1) chain size, write-back durability | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
@@ -59,7 +59,7 @@
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FSEntry-Table]] | Per-directory FSEntry data structure with lazy loading, case sensitivity, free-slot management | `fs/src/fs/org/jnode/fs/spi/FSEntryTable.java`, `fs/src/fs/org/jnode/fs/FSEntryTableIgnoreCase.java` |
 | [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
-| [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, boot verification, agent-driven issue resolution, stall watchdog, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
+| [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, boot verification, agent-driven issue resolution, rate-limit preflight, pinned OpenCode action, stall watchdog, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
 | [[GUI-AWT]] | Video drivers, AWT, input handling, shared brown desktop/console background, AWT event-queue permission | `gui/src/`, `core/src/core/org/jnode/security/` |
 | [[HFS+-Filesystem]] | HFS+ (MacOS) implementation: volume header, catalog B-Tree, extent overflow, hard links | `fs/src/fs/org/jnode/fs/hfsplus/` |
@@ -74,7 +74,7 @@
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
 | [[JDWP-Debugging]] | Java Debug Wire Protocol remote debugging backend, JDWP test suite | `core/src/classpath/ext/gnu/classpath/jdwp/`, `tests/jdwp/` |
-| [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, free hint, typed chain errors, dirty-set flush, deferred hole zeroing, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
+| [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, contiguous-run coalescing, free hint, typed chain errors, dirty-set flush, deferred hole zeroing, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
 | [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[JNasm-Assembler-Design]] | JNode's custom x86 assembler design: two-pass assembly, macro preprocessing, instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
@@ -103,7 +103,7 @@
 | [[NoCloseInputStream]] | Decorator InputStream that prevents close() from propagating to wrapped stream | `core/src/core/org/jnode/boot/NoCloseInputStream.java` |
 | [[NTFS-Filesystem]] | NTFS filesystem with MFT, B+-tree indexes, data runs, non-resident attributes | `fs/src/fs/org/jnode/fs/ntfs/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
-| [[OpenJDK-Patches]] | VM-specific implementations of OpenJDK classes for JNode compatibility | `core/src/openjdk/vm/` |
+| [[OpenJDK-Patches]] | VM-specific implementations of OpenJDK classes for JNode compatibility; adopted `java.io` streams and `FileDescriptor.sync()` natives | `core/src/openjdk/vm/` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
@@ -180,6 +180,10 @@
 | **Agent Issue Pipeline** | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]], [[Testing]], [[Build-System]], [[Code-Conventions]] |
 | base-currency guard | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | capability-based compare route | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]] |
+| beam-free coding model | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| triage-gate exemption | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
+| rate-limit preflight | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
+| agent/blocked | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
 | mergeSubject | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[Code-Conventions]] |
 | ticket-runner | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
 | orchestrator | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
@@ -242,6 +246,13 @@
 | chain size/tail cache | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
 | deferred hole zeroing | [[JFAT-FatChain]] | [[FAT-Filesystem]], [[Block-Device-Layer]] |
 | hole range | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
+| contiguous cluster run | [[JFAT-FatChain]] | [[FAT-Filesystem]], [[Block-Device-Layer]] |
+| cluster-run coalescing | [[JFAT-FatChain]] | [[FAT-Filesystem]], [[Block-Device-Layer]] |
+| `readClusterData` scratch | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
+| FAT cache sizing | [[FAT-Filesystem]] | [[JFAT-FatChain]] |
+| `jnode.fat.cacheSize` | [[FAT-Filesystem]] | [[JFAT-FatChain]] |
+| lazy directory-entry decode | [[FAT-Filesystem]] | [[JFAT-FatChain]] |
+| batched directory-entry write | [[FAT-Filesystem]] | [[JFAT-FatChain]] |
 | typed chain error | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
 | FSInfo | [[FAT-Boot-Sector]] | [[FAT-Filesystem]], [[JFAT-FatChain]] |
 | **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FileHandle-Implementation]] |
@@ -397,6 +408,11 @@
 | Object layout | [[Object-Layout]] | [[Memory-Management]], [[JIT-Compilers]] |
 | OpenJDK | [[Class-Library]] | [[Architecture]], [[Build-System]] |
 | **OpenJDK Patches** | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[VM-Magic]], [[Class-Library]] |
+| NativeFileInputStream / NativeFileOutputStream | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[FileHandle-Implementation]] |
+| NativeRandomAccessFile | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[FileHandle-Implementation]] |
+| NativeFileDescriptor / `FileDescriptor.sync()` | [[OpenJDK-Patches]] | [[FileHandle-Implementation]], [[Block-Device-Layer]] |
+| `VMFileHandle.flush()` | [[FileHandle-Implementation]] | [[OpenJDK-Patches]], [[Block-Device-Layer]] |
+| adopted OpenJDK java.io streams | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[Class-Library]] |
 | Paging | [[Paging-Implementation]] | [[Memory-Management]], [[Boot-Sequence]] |
 | **PCI Capability Structure** | [[PCI-Capability-Structure]] | [[Bus-Drivers]], [[Interrupt-Handling]], [[Resource-Management]] |
 | **RamDisk-Driver** | [[RamDisk-Driver]] | [[Block-Device-Layer]], [[VirtualDevices]], [[Driver-Framework]], [[Testing]] |
@@ -476,6 +492,7 @@
 | `all/build.xml` | [[Build-System]] |
 | `all/build-x86.xml` | [[Boot-CD-ROM-Builder]], [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
+| `all/conf/install-plugin-list.xml`, `all/conf/x86/menu*.lst` | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |
 | `builder/src/` | [[Build-System]], [[Build---BootImageBuilder-Internals]] |
 | `builder/src/builder/org/jnode/build/` | [[Build---BootImageBuilder-Internals]], [[Plugin-Dependency-Checker]], [[Plugin-Documentation-Task]], [[Boot-Floppy-Builder]] |
 | `builder/src/builder/org/jnode/build/packager/` | [[Builder-Packager]], [[Plugin-System]] |
@@ -488,8 +505,11 @@
 | `shell/src/shell/org/jnode/shell/PathnamePattern.java` | [[Shell-Interpreter]] |
 | `core/src/core/org/jnode/vm/classmgr/VmType.java`, `VmTypeState.java` | [[VM-Class-Manager]] |
 | `.github/scripts/trusted-author.js`, `.github/scripts/watchdog.js` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| `.github/scripts/opencode-trigger.js`, `.github/scripts/triage-trigger.js` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | `.github/hooks/prepare-commit-msg` | [[Agent-Issue-Pipeline]], [[Code-Conventions]] |
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
+| `core/src/classlib/org/jnode/java/io/VMFileHandle.java` | [[OpenJDK-Patches]], [[FileHandle-Implementation]] |
+| `all/lib/classlib.properties` | [[Build-System]], [[Class-Library-Integration]], [[Class-Library]] |
 | `core/src/core/org/jnode/boot/` | [[Boot-Sequence]], [[Kernel-Entry-Point]], [[NoCloseInputStream]] |
 | `core/src/core/org/jnode/bootlog/` | [[Boot-Log]], [[Boot-Sequence]] |
 | `core/src/core/org/jnode/naming/` | [[Architecture]], [[InitialNaming-Service-Registry]] |
@@ -539,6 +559,7 @@
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]], [[TSI]], [[Yieldpoint]], [[X87-FPU-Support]] |
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]], [[OpenJDK-Patches]] |
 | `core/src/openjdk/vm/java/lang/` | [[OpenJDK-Patches]], [[X87-FPU-Support]] |
+| `core/src/openjdk/vm/java/io/Native*.java` | [[OpenJDK-Patches]], [[Class-Library-Integration]], [[FileHandle-Implementation]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types-and-VM-Magic]], [[VMMagic-Annotations]], [[Code-Conventions]] |
 | `core/src/classlib/org/jnode/annotation/` | [[VMMagic-Annotations]], [[LoadStatics-Annotation]], [[VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
@@ -582,7 +603,7 @@
 | `gui/src/thinlet/` | [[Thinlet]] |
 | `.github/workflows/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
 | `.github/scripts/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
-| `.github/scripts/model-config.js` | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]] |
+| `.github/scripts/model-config.js` | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | `.github/scripts/orchestrator-helpers.js` | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]] |
 | `.github/scripts/report-signals.js` | [[Agent-Issue-Pipeline]] |
 | `.github/scripts/tests/*.test.js` | [[Agent-Issue-Pipeline]] |
@@ -647,13 +668,16 @@
 | Changing agent role models, compare routing or merge refusal | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Approving or forcing a merge without GitHub self-approval | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Debugging a lost workflow wakeup / stalled ticket | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Debugging the triage gate, rate-limit preflight or `agent/blocked` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Debugging blocked or dropped serial console output | [[Async-Serial-Console-Writer]], [[Serial-Port-Driver]], [[Core-Test-Suite]] |
 | Adding a shell command or decoding base64 | [[Shell-Commands]], [[Testing]] |
 | Debugging glob/wildcard expansion | [[Shell-Interpreter]], [[Shell-Syntax]], [[Shell-Commands]] |
 | Debugging a stuck class initialization / `<clinit>` deadlock | [[VM-Class-Manager]], [[Type-System-Internals]], [[JIT-Compilers]] |
 | Reading Java 7 class files or invokedynamic | [[VM-Class-Manager]], [[OpenJDK-Patches]] |
+| Debugging the adopted `java.io` streams or `FileDescriptor.sync()` | [[OpenJDK-Patches]], [[FileHandle-Implementation]], [[Class-Library-Integration]] |
 | Debugging FAT corruption or lost writes | [[FAT-Filesystem]], [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | Debugging a FAT cluster-chain, allocation or truncate bug | [[JFAT-FatChain]], [[FAT-Filesystem]], [[Block-Device-Layer]] |
+| Tuning the FAT cache, coalesced I/O or batched directory writes | [[FAT-Filesystem]], [[JFAT-FatChain]], [[Block-Device-Layer]] |
 | Diagnosing a FAT mount, BPB, FSInfo or active-FAT rejection | [[FAT-Boot-Sector]], [[FAT-Filesystem]], [[JFAT-FatChain]] |
 | Understanding IDE write-back, FUA or flush durability | [[IDEDisk-Driver]], [[Block-Device-Layer]], [[FAT-Filesystem]] |
 | Removing or pruning a classpath extension (e.g. CORBA) | [[Class-Library-Integration]], [[Plugin-System]] |
@@ -773,6 +797,7 @@
 | Creating bootable ISO images | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |
 | Building multi-architecture ISOs | [[Build-System]], [[Boot-CD-ROM-Builder]], [[Boot-Floppy-Builder]] |
 | Running the installer | [[Shell-Commands]], [[Boot-Floppy-Builder]], [[FAT-Filesystem]], [[Device-Manager]] |
+| Building or booting a live install CD (`JNode Install`) | [[Boot-CD-ROM-Builder]], [[Boot-Sequence]], [[Build-System]], [[Shell-Commands]] |
 | Packaging third-party JARs as plugins | [[Builder-Packager]], [[Plugin-System]], [[Build-System]] |
 | Understanding the build | [[Build-System]], [[Plugin-System]] |
 | Updating the LLM wiki | [WIKI_SCHEMA.md](../WIKI_SCHEMA.md), [[index]], [[Changelog]] |

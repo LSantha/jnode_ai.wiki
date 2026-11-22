@@ -30,29 +30,28 @@ These were hardened in the 2026-11 round. The design rule is to keep the edit su
 
 ```js
 const ROLE_MODELS = {
-  coding: "opencode/inkling-2-small-free",
+  coding: "opencode/beam-free",
   review: "opencode/deepseek-v4.1-flash-free",
   triage: "opencode/deepseek-v4.1-flash-free"
 };
 ```
 
-For the second JFAT round (2026-11-09):
+From 2026-11-20:
 
-- **coding** moved to `inkling-2-small-free`, promoted out of the review slot. It had earned the slot on review: five rounds on the #851 robustness ticket and catches the coder missed (#847 boundary regression, #849 read-only HFS+ break, a half-done formatter fix on #873).
-- **review** returned to `deepseek-v4.1-flash-free`, the known-good fallback. The independence the review slot exists for is preserved: Inkling writes, DeepSeek checks.
+- **coding** moved to `beam-free`, a coding-focused 501B sparse MoE (23B active, 1M context, effort ladder to `max`). It replaced `inkling-2-small-free` only because the provider deprecated Inkling and the endpoint began answering "Model unavailable", which broke every DEV and `/oc fix` run. Beam was chosen over the other active free models on status, coding/agentic positioning, structured output and the fastest multi-file tool-use probe.
+- **review** stays on `deepseek-v4.1-flash-free`, the known-good fallback. The independence the review slot exists for is preserved: Beam writes, DeepSeek checks.
 - **triage** is also DeepSeek, so review and triage are the same model. The reviewer is still independent of the *writer*, but no longer a third family independent of the triager.
 
 `MODEL_VARIANTS` records the effort each model wants. Only models whose preference differs from `DEFAULT_VARIANT` (`"high"`) are listed:
 
 ```js
 const MODEL_VARIANTS = {
-  "opencode/deepseek-v4.1-flash-free": "max",
-  "opencode/crouton-alpha-free": "max",
-  "opencode/inkling-2-small-free": "max"
+  "opencode/beam-free": "max",
+  "opencode/deepseek-v4.1-flash-free": "max"
 };
 ```
 
-An unlisted model keeps the default rather than failing on a typo. A per-run `<!-- MODEL: ... -->` override is accepted only for `allowedModels()`; it lets a reviewer post an Inkling review when DeepSeek is quota-blocked, without editing the file.
+An unlisted model keeps the default rather than failing on a typo. A per-run `<!-- MODEL: ... -->` override is accepted only for `allowedModels()`; it lets a reviewer post a review on another known model when DeepSeek is quota-blocked, without editing the file.
 
 `resolveModel(body)` picks `review` on `/^\s*\/oc\s+review\b/`, otherwise `coding`. `triage.yml` asks for `triage` by name. The workflow contains a default `OPENCODE_MODEL`, but the selected role model is exported into the job environment at run time.
 
@@ -122,7 +121,7 @@ Verification belongs in the PR body. The issue number must not be repeated after
 
 | Role | Model | Effort | Independence |
 |---|---|---|---|
-| `coding` (DEV/`/oc fix`) | `opencode/inkling-2-small-free` | `max` | writes the change |
+| `coding` (DEV/`/oc fix`) | `opencode/beam-free` | `max` | writes the change |
 | `review` (`/oc review`) | `opencode/deepseek-v4.1-flash-free` | `max` | different model from the writer |
 | `triage` | `opencode/deepseek-v4.1-flash-free` | `max` | same model as review |
 
@@ -133,7 +132,7 @@ A model switch is a map edit plus a comment; it is not a workflow edit. The per-
 A trigger comment may carry an HTML marker:
 
 ```html
-<!-- MODEL: opencode/inkling-2-small-free -->
+<!-- MODEL: opencode/beam-free -->
 ```
 
 `resolveModel(body)` still selects the role, then the override is accepted only if the requested model is in `allowedModels()`. An unknown or disallowed model is ignored in favour of the role default, so a typo cannot take the pipeline down. The override is recorded in the run's `Assisted-by:` trailer.
@@ -145,8 +144,9 @@ A trigger comment may carry an HTML marker:
 | before 2026-11-06 | DeepSeek | DeepSeek | known-good fallback |
 | 2026-11-06 | crouton | DeepSeek | first JFAT batch |
 | 2026-11-09 | Inkling | DeepSeek | second JFAT round; review/triage same model |
+| 2026-11-20 | Beam | DeepSeek | Inkling deprecated (`Model unavailable`); Beam is coding-focused |
 
-The `crouton-alpha-free` entry remains in `MODEL_VARIANTS` because it is still an allowed override.
+`crouton-alpha-free` and `inkling-2-small-free` are no longer in `MODEL_VARIANTS`; an override naming them is rejected by `allowedModels()`.
 
 ## Control Flow
 
@@ -179,7 +179,7 @@ The order matters: the base check runs **before** the merge call, so a stale bra
 | `ticket-runner.test.js` | refusal before MERGE, `--force` does not bypass, history event |
 | `orchestrator.test.js` | auto-merge refusal and human-approval path |
 
-Run the suite with `node --test .github/scripts/tests/*.test.js` (305 cases).
+Run the suite with `node --test .github/scripts/tests/*.test.js` (347 cases).
 
 ## Gotchas & Non-Obvious Behavior
 
@@ -188,6 +188,7 @@ Run the suite with `node --test .github/scripts/tests/*.test.js` (305 cases).
 - **Compare paginates at 250.** Use `total_commits` for counters, not the synthetic lag entry.
 - **`--force` is not a base-currency override.** Only the GitHub UI merge button is.
 - **Review and triage are the same model.** Independence is preserved against the writer, not against the triager.
+- **A deprecated coding model breaks every DEV turn.** Inkling was retired because the provider answered "Model unavailable"; the role model must be a model the provider still serves, not merely one that passed a probe earlier.
 - **DeepSeek quota is a single point of failure** for review; the per-run `<!-- MODEL: -->` override is the escape hatch.
 - **`mergeSubject` only strips numeric decorations.** A status phrase in the PR title survives into the squash subject unless the author removes it.
 - **GitHub usually dismisses approvals after a branch update.** The human remedy says to approve again.

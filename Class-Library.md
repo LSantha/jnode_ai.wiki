@@ -25,6 +25,7 @@ To provide a fully compliant Java environment, JNode downloads standard class li
 
 - **No Native OS Methods:** You cannot use JNI to call C/C++ libraries. Any "native" method in standard Java classes must have a JNode-specific implementation, typically handled via `@MagicPermission` or written purely in Java using `VmMagic`.
 - **Finding the Source of Truth:** If you are debugging a standard Java class (like `java.io.File`), check `core/src/classpath/` or `core/src/openjdk/` first to see if JNode overrides its behavior. If it doesn't, the issue might be in the underlying downloaded `classlib.jar` or in how JNode's JIT compiler processes it.
+- **The shipped `java.io` file classes are OpenJDK's.** Classlib `2026.11.22_01` dropped CORBA and replaced the GNU Classpath `java.io` file streams with OpenJDK's `FileInputStream`, `FileOutputStream`, `RandomAccessFile` and solaris `FileDescriptor`; the VM-side native methods live in `core/src/openjdk/vm/java/io/Native*.java` (see [[OpenJDK-Patches]]).
 
 ## Related Pages
 - [[Architecture]]

@@ -12,6 +12,8 @@ The Boot CD-ROM Builder is the build system component that assembles all JNode a
 |------|---------|
 | `all/build.xml` | Master build file, defines CD-ROM targets |
 | `all/build-x86.xml` | Contains `create-cdrom` macro and cdrom/cdrom-lite targets |
+| `all/conf/x86/menu-cdrom.lst`, `menu-cdrom-64.lst`, `menu.lst` | GRUB menus; the `JNode Install` entries load `install.jgz` |
+| `all/conf/install-plugin-list.xml` | Plugin set and `Main-Class` for the install initjar |
 | `builder/lib/iso9660.jar` | ISOTask library for ISO-9660 image creation |
 
 ## How It Works
@@ -27,7 +29,19 @@ sh build.sh cd-x86_64-lite        # Lite x86_64 ISO
 sh build.sh cd-x86-combined-lite  # Lite combined 32+64-bit ISO
 ```
 
-The `cd-x86-combined-lite` target builds both 32-bit and 64-bit kernels (`jnode32.gz` + `jnode64.gz`) and creates one ISO with `menu-disk-combined.lst`. The GRUB menu offers paired 32-bit then 64-bit entries for each boot mode (default, all-plugins, shell, VESA, tests, DHCP).
+The `cd-x86-combined-lite` target builds both 32-bit and 64-bit kernels (`jnode32.gz` + `jnode64.gz`) and creates one ISO with `menu-disk-combined.lst`. The GRUB menu offers paired 32-bit then 64-bit entries for each boot mode (default, all-plugins, shell, VESA, tests, install, DHCP).
+
+### Install Entries
+
+The `JNode Install` entry is enabled (it was commented out before #615) in `all/conf/x86/menu-cdrom.lst`, `menu-cdrom-64.lst` and the disk `menu.lst`. It loads the normal kernel with `install.jgz`:
+
+```
+title JNode Install
+kernel /jnode32.gz
+module /install.jgz
+```
+
+`all/conf/install-plugin-list.xml` boots `org.jnode.shell.CommandShell` with `Main-Class-Arg=boot` instead of the old `org.jnode.install.Main`, so the `install` command runs with console input bound to a live shell. The list also includes `org.classpath.ext`, `org.classpath.ext.core` and `org.classpath.ext.xml`, which the install tooling needs. The result was rebuilt and verified as `cd-x86-lite`.
 
 ### VESA Mode Entries
 

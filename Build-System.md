@@ -70,6 +70,7 @@ A custom x86 assembler written in Java. Assembles the `.asm` files in `core/src/
 - Downloaded during build to `all/lib/classlib.jar`
 - Provides the GNU Classpath / OpenJDK standard library classes
 - Source also available as `classlib-src.jar`
+- Coordinates and MD5s live in `all/lib/classlib.properties`; the current release is `classlib-2026.11.22_01` (CORBA removed, GNU Classpath `java.io` file streams replaced by OpenJDK's)
 
 ## Plugin Descriptors
 

@@ -16,7 +16,7 @@ This approach allows JNode to:
 | Class / File | Role |
 |---|---|
 | `core/src/openjdk/vm/java/lang/*.java` | Java language runtime patches (String, Process, Throwable, etc.) |
-| `core/src/openjdk/vm/java/io/*.java` | I/O system patches (File, Console, Object streams) |
+| `core/src/openjdk/vm/java/io/*.java` | I/O system patches (File, Console, Object streams, adopted OpenJDK streams and their `Native*` implementations) |
 | `core/src/openjdk/vm/java/net/*.java` | Network API patches (Socket, Datagram, InetAddress) |
 | `core/src/openjdk/vm/java/awt/*.java` | AWT native peer implementations |
 | `core/src/openjdk/vm/sun/misc/*.java` | Sun internal classes (Unsafe, Signal, VM support) |
@@ -39,6 +39,26 @@ The `NativeFileSystem.java` patch replaces `java.io.FileSystem` to provide:
 - JNode-specific path resolution
 - Integration with JNode's VFS layer
 - Permission and attribute handling via JNode's security model
+
+### Example: Adopted java.io Streams and Their `Native*` Replacements
+
+Since classlib `2026.11.22_01` the class library ships the OpenJDK `java.io` file classes (`FileInputStream`, `FileOutputStream`, `RandomAccessFile` and the solaris `FileDescriptor`) in place of the GNU Classpath ones. Their native methods must be provided by the VM, through the same `Native*` replacement mechanism:
+
+| Class | Native methods implemented |
+|---|---|
+| `NativeFileInputStream` | `open`, `read`, `readBytes`, `skip`, `available`, `close0`, `initIDs` |
+| `NativeFileOutputStream` | `open`, `openAppend`, `write`, `writeBytes`, `close0`, `initIDs` |
+| `NativeRandomAccessFile` | `open`, `read`, `readBytes`, `write`, `writeBytes`, `seek`, `getFilePointer`, `length`, `setLength`, `close0`, `initIDs` |
+| `NativeFileDescriptor` | `sync`, `initIDs` |
+
+The stream classes stay byte-identical to upstream: they have no field for the open handle. `java.io.VMIOUtils` keeps the `FileDescriptor → VMFileHandle` association, so a descriptor shared by several streams also shares the handle. Every implementation works against the JNode VFS (`VMFileSystemAPI` / `VMFileHandle`):
+
+- `open` normalises through `VMFile.getNormalizedPath` and opens with `VMOpenMode.READ`, `WRITE` or `READ_WRITE`; `NativeRandomAccessFile` mirrors the private `O_RDONLY = 1` / `O_RDWR = 2` constants.
+- **Append is emulated.** `VMOpenMode` has no append mode, so `openAppend` opens `WRITE` and seeks to the end of the file — the same limitation the GNU Classpath channel implementation had.
+- `setValid` mirrors the descriptor's validity in the solaris `FileDescriptor`'s `int fd` through `sun.misc.SharedSecrets.getJavaIOFileDescriptorAccess()` (`1` valid, `-1` invalid), so `getFD().valid()` reports correctly without a handle field.
+- `FileInputStream.skip` caps the position at the file length; reads past EOF return `-1`.
+- `FileDescriptor.sync()` calls `VMFileHandle.flush()`. The missing primitive was added to the interface and `FileHandleImpl.flush()` delegates to `FSFile.flush()`, so `sync()` has the same durability guarantee as `close()` (ext2 writes the inode/superblock, jfat the FAT and directory entries, jifs its metadata). A flush failure becomes `SyncFailedException`; standard streams and unconnected descriptors have no handle and are ignored.
+- `initIDs()` is a no-op: the JNode VM has no JNI field offsets to cache.
 
 ### Example: NativeUnsafe
 
@@ -96,6 +116,10 @@ The scale factor keeps the intermediate `r*r` near 1, and `mx * sqrt(...)` recon
 - **`X86CompilerHelper.emitF2I`/`emitF2L` fix conversions for *all* patched library code.** Every `d2i`/`f2l` inside `classlib.jar` benefits; that is why the JLS conversion fix could not be scoped to the JIT.
 - **`hypot` must not square the operands directly.** `x*x + y*y` overflows for large finite inputs; the scaled `sqrt(1 + (y/x)^2)` form is the contract.
 - **A dead assertion can hide a numerical bug.** The old `hypot` was accompanied by debug assertions that did not exercise overflow; removing them was part of the cleanup, not a regression risk.
+- **The adopted java.io streams hold no handle field.** The descriptor→handle map in `VMIOUtils` is the single association; a descriptor shared by two streams shares one `VMFileHandle`.
+- **Append is not a real open mode.** `openAppend` is `WRITE` plus seek-to-end; a concurrent writer can still interleave after the seek.
+- **`FileDescriptor.sync()` is only as durable as `FSFile.flush()`.** It shares the close-time flush path and does not force a FAT copy beyond that.
+- **`classlib.jar` version sensitivity now includes the `java.io` file classes.** The classlib bump to `2026.11.22_01` replaced the GNU Classpath file streams with the OpenJDK ones; the `Native*` classes must track the native method signatures of the shipped classlib.
 
 ## Related Pages
 
@@ -107,3 +131,4 @@ The scale factor keeps the intermediate `r*r` near 1, and `mx * sqrt(...)` recon
 - [[X87-FPU-Support]] - The x87 control word and JLS float→int conversion the patched library depends on
 - [[Core-Test-Suite]] - Host-runnable `StrictMathTest` mirror for the patched math functions
 - [[VM-Class-Manager]] - Java 7 class-file read support used by patched library classes
+- [[FileHandle-Implementation]] - The `VMFileHandle`/`FileHandleImpl` implementation behind the adopted streams and `FileDescriptor.sync()`

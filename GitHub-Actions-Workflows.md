@@ -75,7 +75,9 @@ Workflow `Triage`, `run-name: "Triage #${{ github.event.issue.number }} - ${{ gi
 
 **Permissions: `contents: read`, `pull-requests: read`, `issues: write`.** No `id-token`, no `contents: write` — committing, pushing and opening PRs are structurally impossible, which is why the skill's "no branches" rule is defence in depth rather than the enforcement mechanism.
 
-Job `if`: not a PR, body starts with or contains ` /oc triage`, does not contain `opencode.ai/s/`, and `author_association` is COLLABORATOR/MEMBER/OWNER.
+Job `if`: not a PR, body starts with or contains ` /oc triage`, does not contain `opencode.ai/s/`, and `author_association` is COLLABORATOR/MEMBER/OWNER. An anchored non-triage command (`/oc <verb>` where the verb is not `triage`) is exempt even if its prose later quotes ` /oc triage` (`#866`); `triage-trigger.js` mirrors the gate for `node:test`.
+
+A `timeout-minutes: 2` preflight reads the anonymous rate limit and fails the run before the agent when the core quota is unreadable or `<= 1`; the agent step is gated on `steps.preflight.outcome == 'success'`.
 
 Steps: checkout with `persist-credentials: true` → git identity (`opencode-agent` / `opencode-agent@users.noreply.github.com`) → `gh repo clone LSantha/jnode_ai.wiki .wiki` with `secrets.GH_PAT` → JDK 8 zulu → **lock the checkout** `chmod -R a-w .` then `chmod -R u+w .git` → run the agent → `opencode-post-step.js` (`if: success() || failure() || cancelled()`) → cleanup.
 
@@ -93,8 +95,11 @@ Triggered by issue or PR comments containing `/oc`; only collaborators, members,
 1. Checkout, clone the wiki with `secrets.GH_PAT`, set up JDK 8, install `qemu-system-x86` and `socat`
 2. Copy `.github/qemu/jnode.properties` for build config
 3. Cache the ISO (`actions/cache@v4`, key `jnode-iso-${{ hashFiles('**/*.java','**/build.xml','build.sh') }}`), build `sh build.sh cd-x86-lite` if needed
-4. Run the OpenCode agent with `opencode/space-bunny-free`, `variant: high`, `use_github_token: true`
-5. Post-step: apply an `agent/*` label, and close the issue only when the evidence gate allows it
+4. **Preflight** (`timeout-minutes: 2`): read the anonymous `api.github.com/rate_limit` core remaining; fail when it is unreadable or `<= 1`, so the agent step is skipped (`steps.preflight.outcome == 'success'`)
+5. Run the OpenCode agent with the role-selected model (`beam-free` for coding, `deepseek-v4.1-flash-free` for review), `variant: max`, `use_github_token: true`, via the pinned `anomalyco/opencode/github@v1.19.6` (`timeout-minutes: 85`)
+6. Post-step: apply an `agent/*` label (a failed preflight becomes `agent/blocked`), and close the issue only when the evidence gate allows it
+
+All three agent workflows pin `anomalyco/opencode/github@v1.19.6`; there are no `@latest` references. Per-step timeouts are 85 (opencode), 15 (triage) and 45 (wiki) minutes.
 
 **Permissions:** `id-token: write`, `contents: write`, `pull-requests: write`, `issues: write`. `timeout-minutes: 90` (raised from 45 because ISO build plus QEMU plus a full agent turn overran the old limit).
 
@@ -159,7 +164,7 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 1. Checkout (`persist-credentials: false`, `fetch-depth: 0`) and clone the wiki
 2. Determine the commit range: `github.event.inputs.since` → `.wiki/.last-wiki-update` → `date -d '7 days ago'`; `until=$(date +%Y-%m-%d)`
 3. `git log --oneline --since=… --reverse`; write `commit_count` and `skip=true|false`
-4. Run the OpenCode agent with a prompt to analyze the commits and follow the `update-wiki` skill
+4. Run the OpenCode agent with a prompt to analyze the commits and follow the `update-wiki` skill, gated on the `timeout-minutes: 2` rate-limit preflight and `steps.preflight.outcome == 'success'`
 5. Update the `.wiki/.last-wiki-update` marker and push it from inside the wiki clone
 
 **Inputs:** `since` (optional) — override the start date (YYYY-MM-DD)
@@ -170,7 +175,8 @@ Workflow `Weekly Wiki Update`. Runs every Sunday at 06:00 UTC (`cron: '0 6 * * 0
 - Agent step is gated on `skip != 'true'`, so a no-commit week costs one job
 - The agent must push to the wiki repo manually, then create and close an issue titled `Weekly Wiki Update: <since> to <until>`
 - `Report results` writes to `$GITHUB_STEP_SUMMARY`
-- **60-minute job timeout** (`timeout-minutes: 60`): the pass runs the same agent on a heavier task than `/oc` (which now allows 90), and both the 2026-09-20 and 2026-10-18 runs died at exactly 30:00 mid-agent with no Weekly Wiki Update issue.
+- **60-minute job timeout** (`timeout-minutes: 60`) with a 45-minute agent step: the pass runs the same agent on a heavier task than `/oc` (which now allows 90), and both the 2026-09-20 and 2026-10-18 runs died at exactly 30:00 mid-agent with no Weekly Wiki Update issue.
+- **A rate-limit preflight gates the agent.** The wiki pass now fails fast when the anonymous core quota is unreadable or `<= 1` instead of spending a job on an action that cannot start.
 - **The marker push has credentials and an identity.** The wiki clone is a separate repo, so the step installs `GH_TOKEN` (`secrets.GH_PAT`), runs `gh auth setup-git`, sets `user.name "LSantha"` / `user.email "LSantha@users.noreply.github.com"`, skips cleanly when the marker is unchanged, and no longer masks a real push failure with `|| true`. Before this the marker was stuck at 2026-10-04: the clone had no credentials ("could not read Username") and then no identity ("Author identity unknown"), both hidden by `|| true`.
 
 **Permissions:** `id-token: write`, `contents: write`, `issues: write`. `timeout-minutes: 60`.
@@ -195,7 +201,8 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 | `jnode.properties` | `.github/qemu/jnode.properties` | QEMU build configuration |
 | `menu-cdrom.lst` | `.github/qemu/menu-cdrom.lst` | Local GRUB menu for manual QEMU boots (no `cmd=halt`) |
 | `menu-ci-32.lst` / `menu-ci-64.lst` | `.github/qemu/` | GRUB menus injected by the CI boot jobs |
-| `opencode-post-step.js` | `.github/scripts/opencode-post-step.js` | Report scanners, `agent/*` label decision, evidence-gated closure |
+| `opencode-post-step.js` | `.github/scripts/opencode-post-step.js` | Report scanners, `agent/*` label decision (incl. `agent/blocked` on preflight failure), evidence-gated closure |
+| `opencode-trigger.js` / `triage-trigger.js` | `.github/scripts/` | Trigger and triage-gate predicates shared with the workflow `if:` expressions |
 | `ticket-runner.js` | `.github/scripts/ticket-runner.js` | Per-ticket multi-turn state machine |
 | `orchestrator-helpers.js` | `.github/scripts/orchestrator-helpers.js` | Shared REST helpers, verdict parsing, merge-safety gate, base-currency check, `mergeSubject`, verified `mergePR` |
 | `model-config.js` | `.github/scripts/model-config.js` | Role → model/effort mapping (`coding`, `review`, `triage`) |
@@ -204,17 +211,18 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 | `watchdog.js` | `.github/scripts/watchdog.js` | Evidence-based trigger re-emitter (dry-run by default) |
 | `prepare-commit-msg` | `.github/hooks/prepare-commit-msg` | `Assisted-by:` trailer + agent co-author strip |
 | `sync-labels.js` | `.github/scripts/sync-labels.js` | Label bootstrap CLI |
-| `tests/*.test.js` | `.github/scripts/tests/` | 305 `node:test` unit tests |
+| `tests/*.test.js` | `.github/scripts/tests/` | 347 `node:test` unit tests |
 | `AGENTS.md` | `.github/AGENTS.md` | 304-line pipeline spec |
 
 ## Gotchas
 
+- **The OpenCode action is pinned, with per-step timeouts.** All three agent workflows use `anomalyco/opencode/github@v1.19.6` (no `@latest`) and per-step `timeout-minutes` (85/15/45); `workflow-opencode-pin.test.js` guards the wiring.
 - **ISO caching** — `opencode.yml` caches the ISO build. If build scripts or Java files change, the cache key hash changes and a rebuild occurs. Stale caches can cause boot failures.
 - **QEMU boot timeout** — each attempt gets 300s and one retry. The retry exists because a transient stall on an otherwise good ISO failed a PR; do not remove it to "speed up" failures without first making the boot deterministic.
 - **Wiki auto-push** — the wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push. See [[Changelog]].
 - **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml`, `orchestrator.yml` and `watchdog.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
 - **Agent pushes use the PAT, not `GITHUB_TOKEN`.** `opencode.yml` checks out with `persist-credentials: false` and installs `GH_PAT` as the https extraheader. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and GitHub parks the PR's Java CI run in `action_required`, stalling the loop.
-- **Agent models are selected per role, not only by the workflow default.** `.github/scripts/model-config.js` maps `coding` to `opencode/inkling-2-small-free` and both `review` and `triage` to `opencode/deepseek-v4.1-flash-free` (all at `max` effort). `opencode.yml` still carries `OPENCODE_MODEL` as a fallback and exports the selected role model into the job; `triage.yml` and `wiki-update.yml` pass the DeepSeek model as `with: model`. A per-run `<!-- MODEL: -->` override is limited to `allowedModels()`. See [[Agent-Factory-Controls]].
+- **Agent models are selected per role, not only by the workflow default.** `.github/scripts/model-config.js` maps `coding` to `opencode/beam-free` (from 2026-11-20; Inkling was deprecated) and both `review` and `triage` to `opencode/deepseek-v4.1-flash-free` (all at `max` effort). `opencode.yml` still carries `OPENCODE_MODEL` as a fallback and exports the selected role model into the job; `triage.yml` and `wiki-update.yml` pass the DeepSeek model as `with: model`. A per-run `<!-- MODEL: -->` override is limited to `allowedModels()`. See [[Agent-Factory-Controls]].
 - **A stale base refuses the merge.** `checkBaseCurrency()` runs before MERGE (including `--force`) and before auto-merge; a branch that does not contain the base tip records `merge_refused_base_stale` and returns to REVIEW/HUMAN_REVIEW. The documented escape is the GitHub UI merge button.
 - **Permissions** — agent workflows need `id-token: write` for OIDC and `contents: write` for wiki cloning. `triage.yml` deliberately has neither, which is what makes a push impossible.
 - **Workflow run names are load-bearing** — `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `workflow_run.display_title`. Renaming the workflow breaks auto-start after triage.

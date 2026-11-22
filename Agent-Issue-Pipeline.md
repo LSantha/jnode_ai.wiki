@@ -44,9 +44,11 @@ issue opened
 | `.github/scripts/trusted-author.js` | Single source of truth for `TRUSTED_AUTHOR_LOGINS` and `isBotUser`/`isTrustedAuthor`, shared by the helpers and the inline workflow guards. |
 | `.github/scripts/watchdog.js` | Trigger re-emitter for provably lost wakeups; evidence-based, dry-run by default, never merges or labels. |
 | `.github/hooks/prepare-commit-msg` | Appends `Assisted-by: <model>` to every agent commit and strips agent `Co-authored-by:` lines; no-op when `OPENCODE_MODEL` is unset or on a merge. |
-| `.github/scripts/opencode-post-step.js` | Turns the agent's report into an `agent/*` label and (sometimes) a close. |
+| `.github/scripts/opencode-post-step.js` | Turns the agent's report into an `agent/*` label and (sometimes) a close; consumes `PREFLIGHT_OUTCOME`. |
+| `.github/scripts/opencode-trigger.js` | Trigger classification (`isOpencodeTrigger`, `isAnchoredNonExcluded`, `isAnchoredNonTriage`, `isTriageTrigger`) shared by both workflows. |
+| `.github/scripts/triage-trigger.js` | Testable mirror of the `triage.yml` job-level `if:` gate; delegates to `opencode-trigger.js`. |
 | `.github/scripts/sync-labels.js` | Label bootstrap CLI; owns the `PRESERVE` set. |
-| `.github/scripts/tests/*.test.js` | 305 `node:test` unit tests for the state machines, helpers, trusted-author gate and watchdog. |
+| `.github/scripts/tests/*.test.js` | 347 `node:test` unit tests for the state machines, helpers, trigger gates, trusted-author gate and watchdog. |
 | `.github/AGENTS.md` | 304-line spec of the pipeline: triggers, labels, decision tree, state format. |
 | `opencode.json` | Repo-level OpenCode config; grants the agent `allow` on `/tmp/*` external-directory access. |
 | `.opencode/skills/jnode-triage-issue/SKILL.md` | v0.2.0 triage behaviour contract. |
@@ -112,6 +114,8 @@ function isTrustedAuthor(user) { /* allowlist membership */ }
 - `run-name: "Triage #${{ github.event.issue.number }} - ${{ github.event.issue.title }}"` — this exact string is what `ticket-runner.js` parses out of `workflow_run.display_title` via `/Triage #(\d+)/`.
 - Trigger: `issue_comment: types: [created]` only. Concurrency `triage-<n>`, `cancel-in-progress: false`. `timeout-minutes: 20`.
 - Job `if`: not a PR, body starts with or contains ` /oc triage`, does not contain `opencode.ai/s/` (the agent's own session link — the self-retrigger guard), and `author_association` is COLLABORATOR/MEMBER/OWNER.
+- **Anchored non-triage exemption (`#866`).** A comment whose first token is an anchored `/oc <verb>` where the verb is **not** `triage` has already chosen its command, so a later quoted ` /oc triage` in prose must not start a Triage run. `opencode-trigger.js` exposes `isAnchoredNonTriage` (`startsWith(text, "/oc ") && !startsWith(text, "/oc triage")`) and `isTriageTrigger`; `triage.yml` adds the negated predicate to its job `if:` and `triage-trigger.js` mirrors it for `node:test`. An embedded ` /oc triage` still starts Triage, and an anchored `/oc approve` runs nothing.
+- **Preflight.** Before running the agent, `triage.yml` curls the anonymous `api.github.com/rate_limit` and fails the step when the core quota is unreadable or `<= 1`, so a quota-exhausted run fails fast instead of failing inside the action. `opencode.yml` and `wiki-update.yml` run the same preflight; `opencode-post-step.js` turns a failed preflight into `agent/blocked`.
 - **Permissions: `contents: read`, `pull-requests: read`, `issues: write`.** No `id-token`, no `contents: write` — committing, pushing and opening PRs are structurally impossible.
 - Steps: checkout with `persist-credentials: false` → set `user.name "LSantha"` / `user.email "LSantha@users.noreply.github.com"` → install `GH_PAT` as the https extraheader → `gh repo clone LSantha/jnode_ai.wiki .wiki` with `secrets.GH_PAT` → JDK 8 zulu → **lock the checkout** `chmod -R a-w .` then `chmod -R u+w .git` → run the agent → `opencode-post-step.js` (`if: success() || failure() || cancelled()`) → cleanup.
 - `.git` is deliberately left writable so the action and the cleanup step still function; everything else is read-only.
@@ -290,13 +294,14 @@ Runs in both `opencode.yml` and `triage.yml`, `if: success() || failure() || can
 3. `## … Investigation Report` → `agent/investigated` (verb-override; **not** kind-based)
 4. `duplicate-of-#N` → `agent/duplicate`
 5. `Created|Opened PR #N` → `agent/done`
-6. clear triage → `{label: null, clearNeedsInfo: true, clearFailed: true}`
-7. `conclusion === 'failure' || 'cancelled'` → `agent/failed`
-8. an existing `agent/*` label other than `agent/failed` is respected
-9. PR context → `agent/done`
-10. default → `agent/done`
+6. preflight failure (`PREFLIGHT_OUTCOME` failure/failed/cancelled/canceled) → `agent/blocked`
+7. clear triage → `{label: null, clearNeedsInfo: true, clearFailed: true}`
+8. `conclusion === 'failure' || 'cancelled'` → `agent/failed`
+9. an existing `agent/*` label other than `agent/failed` is respected
+10. PR context → `agent/done`
+11. default → `agent/done`
 
-Reports 1-6 are evaluated **before** the failure check, so a run that dies during action finalization after the comment landed still gets the report-derived label. Steps 3-5 are evidence gates: the kind label alone is never enough. The old `isInvestigationKind(labels)` default was removed; `agent/investigated` now requires the report heading and `agent/duplicate` requires the link.
+Reports 1-7 are evaluated **before** the failure check, so a run that dies during action finalization after the comment landed still gets the report-derived label. Steps 3-5 are evidence gates: the kind label alone is never enough. The old `isInvestigationKind(labels)` default was removed; `agent/investigated` now requires the report heading and `agent/duplicate` requires the link. The preflight branch wins over a bare failure because a failed preflight produced no report: `agent/blocked` distinguishes "the action release endpoint was unreachable" from "the agent ran and failed".
 
 A `label === null` (clear triage) result removes stale `agent/needs-info` and `agent/failed` if present, but only when actually present — untouched labels are not churned. `agent/in-progress` is always removed at the end.
 
@@ -470,7 +475,7 @@ Read the failing check output, fix the code on this branch, and push. Do not ope
 
 `heal` derives the job list from `toJSON(needs)`; `ticket-runner.js` only acts for `REVIEW`/`FEEDBACK`.
 
-Run the suite with `node --test .github/scripts/tests/*.test.js` (305 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
+Run the suite with `node --test .github/scripts/tests/*.test.js` (347 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
 
 ## Gotchas & Non-Obvious Behavior
 
@@ -492,6 +497,8 @@ Run the suite with `node --test .github/scripts/tests/*.test.js` (305 `node:test
 - **`/run` is matched by prefix.** GitHub Actions does not interpret `\n`/`\r` in a single-quoted `if:`, so listing them drops multi-line comments entirely.
 - **A manual `/run` is a deliberate bypass** of every auto-guard except PR/orchestrator — but on a REVIEW ticket with red CI it parks instead of re-prompting.
 - **Triage is read-only by permissions, not by prompt.** `contents: read` and no `id-token` make a push impossible even if the agent tries; the prompt's "no branches, no commits, no PRs" is defence in depth.
+- **An anchored `/oc <verb>` is not a triage request.** A comment that already chose a non-triage verb is exempt from the Triage gate even if its prose later quotes ` /oc triage`; the workflow `if:` and `triage-trigger.js` must stay in sync.
+- **A failed preflight is `agent/blocked`, not `agent/failed`.** The action release endpoint being unreachable is not a work failure; the preflight branch is evaluated after a PR-creation report but before the failure branch.
 - **`.git` must stay writable under lockdown.** `chmod -R a-w . && chmod -R u+w .git` — without the second command the action and the branch cleanup cannot run.
 - **Workflow run names are load-bearing.** `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `display_title`, so renaming the workflow breaks auto-start.
 - **`agent/in-progress` is never added by a workflow.** The skill adds it via `gh issue edit`; `.github/AGENTS.md:204` claims otherwise. It is still consumed as a busy flag by `auto-triage.yml`, `ant.yml heal`, `postCiFixOnce` and the orchestrator.

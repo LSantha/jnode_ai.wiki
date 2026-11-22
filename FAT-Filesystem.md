@@ -9,7 +9,7 @@ The FAT (File Allocation Table) filesystem in JNode provides read-write support 
 - **`fat/`** — the original implementation; legacy, less actively maintained.
 - **`jfat/`** — the active implementation, registered through `FatFileSystemType` and used by the installer and boot images.
 
-`jfat` integrates with the VFS through `FatFileSystemType` and talks to storage through `BlockDeviceAPI`. The 2026-11 hardening round (roughly #876–#968) turned a permissive parser into a strict, concurrency-safe filesystem: BPB validation, a 512-byte-sector guard, active-FAT selection, typed chain errors, serialized FAT cache access, O(1) chain size, real `setName()` renames, a directory index and buffered root-directory reads.
+`jfat` integrates with the VFS through `FatFileSystemType` and talks to storage through `BlockDeviceAPI`. The 2026-11 hardening round (roughly #876–#979) turned a permissive parser into a strict, concurrency-safe filesystem: BPB validation, a 512-byte-sector guard, active-FAT selection, typed chain errors, serialized FAT cache access, O(1) chain size, real `setName()` renames, a directory index and buffered root-directory reads. The later pass (#970–#979) added lazy directory-entry decode, batched directory writes, contiguous-run coalescing, volume-sized FAT caches and deferred hole zeroing.
 
 ## Key Components
 
@@ -27,7 +27,7 @@ The FAT (File Allocation Table) filesystem in JNode provides read-write support 
 | `FatFileSystem.java` | Main filesystem: FAT instance, root directory, flush, free space |
 | `BootSector.java` | BPB decode and validation; geometry computation; FAT type detection |
 | `Fat.java` | FAT metadata: free count, allocator hint, dirty-set flush, FAT copy comparison |
-| `FatCache.java` | 8192-entry FAT cache with a dirty deque and active-copy routing |
+| `FatCache.java` | Volume-sized FAT cache (computed default, `jnode.fat.cacheSize` override) with a dirty deque and active-copy routing |
 | `Fat32.java`, `Fat16.java`, `Fat12.java` | Variant-specific entry encoding, EOF markers, cluster positions |
 | `FatChain.java` | Cluster-chain traversal/allocation/free; typed errors; size/tail caches |
 | `FatFile.java` | File I/O, 4 GiB limit, slack space |
@@ -64,6 +64,12 @@ A malformed BPB fails at mount with `FileSystemException` and the offending fiel
 
 `FatCache` keys every element to the active FAT copy. With mirroring enabled, reads hit copy 0 and dirty elements are written to all copies; with FAT32 `BPB_ExtFlags` bit 7 set, only the declared active copy is read and written, and copy comparison reports no divergence.
 
+The cache is no longer a fixed 8192 entries. `Fat` sizes it with `FatCache.resolveCacheSize(bootSector.getSectorsPerFat(), jnode.fat.cacheSize)`:
+
+- the computed default is the FAT's sector count, clamped to `[256, 8192]` (`computeCacheSize`), so small volumes keep the whole FAT resident and large ones stop at the cap;
+- a `jnode.fat.cacheSize` property wins when it parses as an integer, clamped to `[16, 65536]` with a warning; an unparseable value falls back to the computed default with a warning;
+- the cache-resident FAT is required for the failed-flush recompute to rescan without evicting dirty elements against a dead device. The free list is an `ArrayDeque` (the old `java.util.Stack` was replaced). `getCacheStat()` is logged at INFO on flush.
+
 ### Cluster chains
 
 Allocation, append, truncate and traversal live in `FatChain`. The 2026-11 changes include:
@@ -74,6 +80,7 @@ Allocation, append, truncate and traversal live in `FatChain`. The 2026-11 chang
 - allocation/free walks serialized on the `Fat` monitor
 - a lower-bound free hint that moves down on frees and up only after a provable allocation
 - truncate using the directory-entry cluster count, avoiding a chain walk
+- coalescing of physically contiguous cluster runs into one device request per 256-sector window (`Fat.readClusterRun`/`writeClusterRun`, `extendRun`/`peekNext`), so a 1 MiB unfragmented transfer issues 8 requests instead of 256
 - a hard `0xFFFFFFFF` (4 GiB) limit on file offset/length
 
 See [[JFAT-FatChain]].
@@ -89,7 +96,13 @@ See [[JFAT-FatChain]].
 
 `getFatFreeEntries` uses a `freeSlotHint` and `ChainEndException`; `MAXENTRIES = 65535` still applies, and FAT12/16 fixed roots enforce the BPB entry count. The index is invalidated by writes and renames rather than maintained piecemeal.
 
-Directory entry reads are buffered per cluster (`entryClusterBuffer`), so a 4 KiB cluster costs one disk read instead of 128 small reads. The buffer is invalidated on every write.
+Directory entry reads are buffered per cluster (`entryClusterBuffer`), so a 4 KiB cluster costs one disk read instead of 128 small reads. The buffer aliases the chain's per-chain `readClusterData` scratch on cluster change; each 32-byte entry is copied out immediately before the scratch can be recycled, and a failed read drops the buffer and cluster index rather than serving a partially written scratch.
+
+`FatShortDirEntry`/`FatLongDirEntry` no longer decode in the constructor. Decoding is deferred to the first accessor via `ensureDecoded()`; a scanned entry owns its 32 bytes (there is no pool or view, because `idMap`-cached entries outlive the scan). A malformed field such as the FAT32 `FstClusHi` guard therefore fires on first access, not at construction.
+
+### Batched directory-entry writes
+
+`FatDirectory.setFatDirEntries(Collection<FatDirEntry>)` groups entries by the cluster that holds them, splices each group into a span `[minIndex*32, (maxIndex+1)*32)`, and issues **one chain write per touched cluster**. The create path (a `FatRecord`'s LFN entries plus the short entry), `FatEntry.delete()`, the rename batches and `FatDirectory.initialize()` all route through it; `FatRootDirectory` overrides it for the fixed FAT12/16 root region. A create or delete with an LFN of `n` components now performs at most `ceil((n+1)/entriesPerCluster)` device writes instead of `n+1`. `onShortEntryWritten` is invoked once per entry written, not once per batch. Ordering is unchanged: chain data, then FAT, then directory entries; callers must pass entries whose target bytes are already durable. The single-entry `setFatDirEntry` remains for genuinely single-entry callers.
 
 ### Short names and numeric tails
 
@@ -165,6 +178,10 @@ The chain-to-cluster map is computed on demand; only the count/tail are cached. 
 | Rename | real on-disk `setName()` with collision checks | this page |
 | Short names | `Locale.ROOT` fold, numeric-tail off-by-one fix | this page |
 | Root directory | cluster-buffered FAT12/16 reads | this page |
+| FAT cache sizing | volume-derived default, `jnode.fat.cacheSize` override, `ArrayDeque` free list | this page |
+| Coalesced I/O | contiguous cluster runs, 256-sector request cap | [[JFAT-FatChain]] |
+| Lazy decode | `ensureDecoded()`; scanned entries own their 32 bytes | this page |
+| Batched dir writes | `setFatDirEntries`, one device write per touched cluster | this page |
 | Formatter | `long` geometry, DOS serial from epoch millis | [[FAT-Boot-Sector]] |
 | Dates | Calendar-free DOS time/date encoding | this page |
 | Concurrency | `Fat` monitor, `FatCache` synchronization, per-call cursors | [[JFAT-FatChain]] |
@@ -179,6 +196,7 @@ New or extended JFAT test classes include:
 - `FatChainSizeCacheTest`, `FatChainReadHintTest`, `FatChainShrinkHintTest`, `FatChainFreeWithCountTest`, `FatChainConcurrencyTest`, `FatAllocHintTest`, `FatDirtyFlushTest`, `FatSizeBoundaryTest`
 - `FatDirectoryIndexTest`, `FatDirectoryExtensionTest`, `FatDirectoryConcurrencyTest`, `FatSetNameTest`, `FatShortNameGoldenTest`, `FatShortNameScanCountTest`, `FatNumericTailTest`, `JFatLongFileNameTest`
 - `FatRootDirectoryBufferTest`, `FatRootDirectoryWriteTest`, `FatSlackSpaceTest`, `FatUtilsConcurrencyTest`, `FatDosDateTimeEncodingTest`, `JfatDescriptorPermissionTest`
+- `FatCacheSizeTest`, `FatClusterRunCoalesceTest`, `FatDirectoryBatchWriteTest`, `FatScanOwnershipTest`, `FatDeferredZeroFillTest`, `FatLengthlessWriteGapTest`
 
 `Fat32ImageBuilder` is the shared raw-image helper for several of these.
 
@@ -193,6 +211,10 @@ New or extended JFAT test classes include:
 - **Slack space is live-entry only:** `FatFile.getSlackSpace()` throws for deleted entries.
 - **Rename is not atomic.** A crash between writing the new record and deleting the old one can leave duplicates.
 - **Directory index is lazy.** The first insert/rename after mount pays a full directory scan.
+- **Directory entries decode lazily.** `FatShortDirEntry`/`FatLongDirEntry` validate on first access, so a malformed field surfaces at use, not at construction; scanned entries own their 32 bytes because `idMap`-cached entries outlive the scan.
+- **The cluster read buffer is a shared scratch.** `FatDirectory.entryClusterBuffer` aliases `FatChain.readClusterData`'s per-chain scratch; copy entry bytes out immediately and drop the buffer after a failed read.
+- **The FAT cache size follows the volume.** Do not assume 8192 entries; `jnode.fat.cacheSize` is clamped to `[16, 65536]` and a small volume keeps only its own FAT sectors.
+- **Run coalescing assumes contiguity.** `Fat.readClusterRun`/`writeClusterRun` trust the caller's contiguous-cluster contract and never re-validate the FAT links; a write that extends past a coalesced run must link from the run's last cluster.
 - **Case-only rename is supported** because the collision check excludes self.
 - **`clearbuf` is gone:** `Fat.clearCluster` allocates a fresh zero buffer per call; sharing one buffer was racy.
 - **jfat descriptor permissions:** `jfat` no longer imports `java.util.concurrent.atomic`; the `accessDeclaredMembers` grant is gone. Removing the atomics was required before the permission could be removed.
