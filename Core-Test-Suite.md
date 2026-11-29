@@ -1,6 +1,6 @@
 # Core Test Suite
 
-> `CoreTestSuite` is the single `@RunWith(Suite.class)` entry point that `core/build-tests.xml` runs; it went from 8 classes / 203 tests to 14 classes / 272 runnable tests in one week by converting stranded `main()` and JUnit 3 classes into host-runnable JUnit 4, and is now **18 classes / 303 `@Test` annotations / 302 runnable tests** after `VmTypeStateTest`, `VmThreadSchedulingTest` and `AsyncSerialConsoleWriterTest` were wired in.
+> `CoreTestSuite` is the single `@RunWith(Suite.class)` entry point that `core/build-tests.xml` runs; it went from 8 classes / 203 tests to 14 classes / 272 runnable tests in one week by converting stranded `main()` and JUnit 3 classes into host-runnable JUnit 4, and is now **23 classes / 316 `@Test` annotations / 315 runnable tests** after the OOM/keyboard/plugin tests (2026-11-04) and `X86Level1AItemFactoryBalanceTest` (2026-11-25) were wired in.
 
 ## Overview
 
@@ -13,10 +13,12 @@
     VersionTest.class,      TryFinallyTest.class,  VarArgsTest.class,
     ForEachTest.class,      ViewMethodTest.class, DoubleTest.class,
     WaitTest.class,         JavaCommandParserTest.class,
-    ThreadingTestJUnit4.class, X86RegisterPoolTest.class,
-    X86StreamTest.class,  X86Level1ACompilerVisitorTest.class,
+    ThreadingTestJUnit4.class, X86Level1AItemFactoryBalanceTest.class,
+    X86RegisterPoolTest.class, X86StreamTest.class,
+    X86Level1ACompilerVisitorTest.class,
     VmTypeStateTest.class, VmThreadSchedulingTest.class,
-    AsyncSerialConsoleWriterTest.class,
+    AsyncSerialConsoleWriterTest.class, RawKeyboardReaderTest.class,
+    PluginJarTest.class, HeapHammerTest.class, VmHeapManagerOomeTest.class,
 })
 public class CoreTestSuite { }
 ```
@@ -27,6 +29,8 @@ public class CoreTestSuite { }
 | After (2026-10-03) | 14 | 273 annotations / **272 runnable** (`X86StreamTest.testDumpStreamToFile` is `@Ignore`d) |
 | After (2026-10-16) | 15 | 281 annotations / **280 runnable** (`VmTypeStateTest` adds 8) |
 | After (2026-11-01) | 18 | 303 annotations / **302 runnable** (`VmThreadSchedulingTest` + `AsyncSerialConsoleWriterTest` add 14; `ForEachTest` and `ThreadingTestJUnit4` each gain 1) |
+| After (2026-11-04) | 22 | 313 annotations / **312 runnable** (`RawKeyboardReaderTest` +3, `PluginJarTest` +3, `HeapHammerTest` +1, `VmHeapManagerOomeTest` +3) |
+| After (2026-11-25) | 23 | 316 annotations / **315 runnable** (`X86Level1AItemFactoryBalanceTest` +3) |
 
 `VersionTest` alone contributes 95 of those.
 
@@ -60,6 +64,11 @@ These tests run in the **build host's** OpenJDK against the JNode core jar, so t
 | `org.jnode.vm.classmgr.VmTypeStateTest` | 8 | Reflective `VmTypeState` constant checks plus a replay of the `initialize()`/`doInitialize()` guard, including `SST_INITIALIZING` no longer aliasing `ST_ALWAYS_INITIALIZED` (added 2026-10-16) |
 | `org.jnode.vm.scheduler.VmThreadSchedulingTest` | 7 | Pure `VmThread.canBeScheduled(state, stopping)` state matrix: sleeping/running/yielding/waiting run only when not stopping; stopped/destroyed/created/suspended never run (added 2026-11-01) |
 | `org.jnode.driver.serial.console.AsyncSerialConsoleWriterTest` | 7 | Bounded serial output: non-blocking write on a stalled port, queue bound and drop accounting, truncation marker retention, bounded close, recovery after port release, failed-port latch (added 2026-11-01) |
+| `org.jnode.driver.serial.console.RawKeyboardReaderTest` | 3 | Keyboard pump survives `OutOfMemoryError` and `RuntimeException`; a control key is still delivered after an OOM (added 2026-11-04) |
+| `org.jnode.plugin.model.PluginJarTest` | 3 | Plugin JAR entry read reuses a full array buffer, copies a slice, and copies a direct buffer (added 2026-11-02) |
+| `org.jnode.test.core.HeapHammerTest` | 1 | `OutOfMemoryError` is catchable in the allocating thread (added 2026-11-04) |
+| `org.jnode.vm.memmgr.VmHeapManagerOomeTest` | 3 | `newArray0` throws before using the allocation result; `testInited` initializes `OutOfMemoryError`; throwing OOM repairs an unpublished error (added 2026-11-04) |
+| `org.jnode.vm.x86.compiler.l1a.X86Level1AItemFactoryBalanceTest` | 3 | Per-visitor `ItemFactory` (#986): nested compiles stay balanced and simultaneously-live visitors do not share a factory (added 2026-11-25) |
 
 ## The 2026-10-03 Wiring Campaign
 

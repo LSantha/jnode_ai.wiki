@@ -107,7 +107,7 @@ if (!openFile.hasHandles()) {
 - **Position seeking beyond EOF**: `setPosition()` extends the file size if seeking past EOF. This behavior exists for compatibility with Classpath's RandomAccessFile.
 - **Write exclusion**: Only one write handle per file. Attempting to open a second write handle throws an exception.
 - **Single-byte read/write inefficiency**: `read()` and `write(int)` single-byte methods allocate temporary `ByteBuffer` objects on every call.
-- **MappedByteBuffer unimplemented**: `mapImpl()` returns null — memory-mapped I/O is not implemented.
+- **MappedByteBuffer unimplemented, and now it says so.** `FileChannel.map()` is not supported: JNode has no page cache, no demand paging and no write-back path for shared file mappings. `VMFileHandle.mapImpl` now declares and throws an `IOException` (and `FileHandleImpl` throws it) instead of returning `null`, which violated the contract and made callers fail with a `NullPointerException` (for example `JarBuffer`'s `main`, which maps the jar before reading it).
 - **Lock unimplemented**: `lock()` and `unlock()` methods are stubs returning `true`/no-op.
 - **No synchronized position update**: Position updates in read/write are not atomic with the actual I/O operation.
 - **Ownership is thread-based, not process-based.** `owner` is the thread that constructed the handle. A long-lived handle passed to another thread is still reclaimed when the original thread dies, so do not share an open handle across thread lifetimes without an explicit close.

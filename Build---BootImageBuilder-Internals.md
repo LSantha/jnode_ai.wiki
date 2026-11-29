@@ -93,6 +93,34 @@ os.writeMOV(abx.getSize(), abx, aax, nativeCodeField.getOffset());
 os.writeCALL(abx);
 ```
 
+### Boot Image Up-to-Date Invalidation
+
+The `bootimage` Ant task skips work when the destination is newer than its inputs. That check used to compare only `jnode.o`, the plugin list and the memory-manager plugin, so two classes of edits silently reused a stale image:
+
+- **Editing `all/conf/core-classes.txt`** changed which classes are AOT-compiled, but the image was not rebuilt. This is how the `java.nio` `Bits`/JIT fix first "slipped through": the classes were listed but never recompiled.
+- **Editing `core/src/native/x86/*.asm` on a JNasm build (32-bit)** did nothing, because JNasm compiles the kernel *inside* the bootimage task, so `jnode.o` never changes. A `vm-ints.asm` edit was silently ignored.
+
+`AbstractBootImageBuilder` now folds these inputs into the up-to-date test via a recursive `newestModified()` helper:
+
+| Input | Registered by |
+|---|---|
+| `coreClassListFile` (`all/conf/core-classes.txt`) | the builder itself |
+| every extra input registered with `addBootImageInput(File)` | `BootImageBuilder.setArchClassListFile` (the arch class list) |
+| the nano-kernel source file (`asmSourceInfo.getSrcFile()`) | the assembler source info |
+| every include directory (`asmSourceInfo.includeDirs()` — `core/src/native/x86` and the generated `java.inc`) | the assembler source info |
+
+A no-change build still skips the bootimage; touching `core-classes.txt` or `vm-ints.asm` now rebuilds it.
+
+### Static Field Copy Exclusions
+
+`copyStaticFields` copies the host values of the static fields of every class outside `java.*` into the image. Some host statics are unusable inside JNode and are added to `noCopyPatterns` so they stay null and the class's `<clinit>` re-materializes the JNode instance at boot:
+
+- `java.nio.Bits` holds a host `Unsafe` instance (`Unsafe.getUnsafe()`) and host-detected `byteOrder`.
+- `sun.misc.Unsafe` holds a host `Unsafe` instance in `theUnsafe`.
+- `sun.misc.Cleaner`'s comment was refreshed: OpenJDK `DirectByteBuffer` now does create cleaners, so the no-copy leaves the statics null and `Cleaner.<clinit>` creates its dummy queue on first use.
+
+`jnode.bootimage.nocopy` still appends extra class names to the same list.
+
 ### Native Kernel Entry-Pointing
 
 The kernel entry sequence transfers control from GRUB to `Main.vmMain()`:
@@ -162,6 +190,10 @@ The x86 jump table (`X86JumpTable.TABLE_LENGTH` entries) is initialized by both 
 - **Blocked objects prevent premature emission**: The `blockedObjects` set delays critical objects until all references are ready. VM, shared statics, class manager, and isolated statics tables are all blocked initially.
 
 - **INITIAL_OBJREFS_CAPACITY pre-allocation**: The assembler pre-allocates space for 750,000 object references. If exceeded, a warning is logged to increase this constant for faster builds (line 664).
+
+- **The up-to-date check must include every input.** `jnode.o` and the plugin list are not enough: the core/arch class lists and the nano-kernel sources (including include directories) all shape the image. A new input needs `addBootImageInput()` or it will not invalidate the image.
+
+- **Host statics leak through `copyStaticFields`.** Any class whose static fields are host-specific (an `Unsafe`, a byte order, a `ReferenceQueue`) must be in `noCopyPatterns`; otherwise a host object is planted in the image and the guest class never re-initializes it.
 
 ## Related Pages
 

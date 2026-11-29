@@ -20,18 +20,18 @@
 | [[Boot-Floppy-Builder]] | GRUB-bootable FAT disk image creation, BootDiskBuilder, USB disk target, multi-arch | `builder/src/builder/org/jnode/build/BootFloppyBuilder.java`, `builder/src/builder/org/jnode/build/BootDiskBuilder.java` |
 | [[Boot-Log]] | Logging system: pre-log4j boot logging, kernel-uptime timestamps, Log4j runtime config, serial debug output, `kdb`/`lkd` flags | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/log4j/config/`, `core/src/native/x86/kdb.asm` |
 | [[Boot-Sequence]] | Full boot chain: BIOS → El Torito → GRUB → assembly → VM init → plugins | `core/src/native/x86/kernel.asm`, `core/src/native/x86/jnode.asm`, `core/src/native/x86/vm.asm`, `org/jnode/boot/`, `all/conf/x86/menu-cdrom.lst` |
-| [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java` |
-| [[Build-System]] | Ant build, BootImageBuilder, JNasm, plugin descriptors, ISO/disk creation, multi-arch | `all/build.xml`, `builder/src/`, `build.sh` |
+| [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing, up-to-date input invalidation, static-field no-copy list | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java`, `builder/src/builder/org/jnode/build/AbstractBootImageBuilder.java` |
+| [[Build-System]] | Ant build, BootImageBuilder (incl. input invalidation), JNasm, plugin descriptors, ISO/disk creation, multi-arch, classlib coordinates | `all/build.xml`, `builder/src/`, `build.sh`, `all/lib/classlib.properties` |
 | [[Builder-Packager]] | Plugin packaging from JARs/resources, descriptor/script generation | `builder/src/builder/org/jnode/build/packager/` |
 | [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
-| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal; OpenJDK `java.io` adoption in classlib 2026.11.22_01 | `core/src/classpath/`, `core/src/openjdk/` |
+| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal; OpenJDK `java.io` (2026.11.22_01), `java.nio` (2026.11.24_01) and `Thread` (2026.11.27_01) adoption | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
-| [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid, scheduler-pump | `core/src/core/org/jnode/vm/scheduler/` |
-| [[Core-Test-Suite]] | `core`'s single JUnit suite (18 classes / 303 annotations / 302 runnable): host-runnable conversions, `Assume` guest split, scheduler state matrix, async serial writer, `VmTypeStateTest` class-init invariants, `X86BinaryAssembler` regression tests, latent `NumberUtils` bugs | `core/src/test/org/jnode/test/CoreTestSuite.java`, `core/src/test/org/jnode/test/` |
+| [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid, scheduler-pump, OpenJDK `Thread` integration and `threadStatus` mirroring | `core/src/core/org/jnode/vm/scheduler/`, `core/src/openjdk/vm/java/lang/NativeThread.java` |
+| [[Core-Test-Suite]] | `core`'s single JUnit suite (23 classes / 316 annotations / 315 runnable): host-runnable conversions, `Assume` guest split, scheduler state matrix, async serial writer, OOM/keyboard/plugin tests, per-visitor `ItemFactory` balance, `VmTypeStateTest` class-init invariants, `X86BinaryAssembler` regression tests, latent `NumberUtils` bugs | `core/src/test/org/jnode/test/CoreTestSuite.java`, `core/src/test/org/jnode/test/` |
 | [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/classic/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
@@ -44,16 +44,17 @@
 | [[DNS-Resolver]] | DNS resolver for hostname-to-address lookups, DHCP integration | `net/src/net/org/jnode/net/`, `net/src/net/org/jnode/net/ipv4/util/` |
 | [[Driver-Framework]] | Device manager, bus drivers, resource management | `core/src/driver/org/jnode/driver/` |
 | [[DriverPermission]] | Security permission class for driver resource access | `core/src/driver/org/jnode/driver/DriverPermission.java` |
+| [[EarlyMount-Plugin]] | Synchronous early partition mount: device polling, `EarlyMountClaims` mounter skip, JFAT creation, legacy-FAT replacement, config (cmdline/properties) | `fs/src/fs/org/jnode/fs/earlymount/`, `fs/src/fs/org/jnode/fs/service/def/EarlyMountClaims.java`, `fs/descriptors/org.jnode.fs.earlymount.xml` |
 | [[Ethernet-Driver]] | Ethernet network driver with MAC address handling; LANCE/PCnet TX-ring scan and `CSR0_IDON` initialization; native packet-buffer hand-off | `net/src/net/org/jnode/net/ethernet/`, `net/src/driver/org/jnode/driver/net/ethernet/` |
 | [[Exception-Handler-Table]] | Bytecode exception table to native handlers, stack unwinding | `core/src/core/org/jnode/vm/classmgr/` |
 | [[Exceptions-Implementation]] | Bytecode exception table to native code, stack unwinding, @Uninterruptible restrictions | `core/src/core/org/jnode/vm/classmgr/` |
 | [[ExFAT-Filesystem]] | ExFAT filesystem for flash drives with large file support | `fs/src/fs/org/jnode/fs/exfat/` |
 | [[Ext2-Ext3-Filesystem]] | ext2/ext3 with block groups, inodes, bitmaps, journaling | `fs/src/fs/org/jnode/fs/ext2/`, `fs/src/fs/org/jnode/fs/ext3/` |
 | [[FAT-Boot-Sector]] | BPB decode/validation, FAT32 detection, 512-byte-sector guard, FSInfo policy, active FAT copy, formatter geometry | `fs/src/fs/org/jnode/fs/jfat/BootSector.java`, `fs/src/fs/org/jnode/fs/jfat/FatFormatter.java` |
-| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support; strict BPB validation, active FAT, directory index, lazy entry decode, batched directory writes, volume-sized FAT cache, rename, typed chain errors, O(1) chain size, write-back durability | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
+| [[FAT-Filesystem]] | FAT12/FAT16/FAT32 with LFN support; strict BPB validation, active FAT, directory index, lazy entry decode, batched directory writes, volume-sized FAT cache, chunked mount scan/bulk free count, rename, typed chain errors, O(1) chain size, write-back durability | `fs/src/fs/org/jnode/fs/fat/`, `fs/src/fs/org/jnode/fs/jfat/` |
 | [[Field-Offset-Calculation]] | Runtime field offset calculation for objects and TIB | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmInstanceField.java` |
-| [[FileHandle-Implementation]] | File handles with position tracking and access mode management | `fs/src/fs/org/jnode/fs/service/def/` |
-| [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
+| [[FileHandle-Implementation]] | File handles with position tracking and access mode management; unsupported `FileChannel.map()` throws instead of returning null | `fs/src/fs/org/jnode/fs/service/def/` |
+| [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers; JIFS in-memory view and timestamps | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
 | [[Font-Rendering]] | BDF and TrueType font rendering, anti-aliased DejaVu BDF selection, fixed TTF cmap/metrics/raster path, CP437 box glyphs | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
@@ -74,7 +75,7 @@
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
 | [[JDWP-Debugging]] | Java Debug Wire Protocol remote debugging backend, JDWP test suite | `core/src/classpath/ext/gnu/classpath/jdwp/`, `tests/jdwp/` |
-| [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, contiguous-run coalescing, free hint, typed chain errors, dirty-set flush, deferred hole zeroing, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
+| [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, contiguous-run coalescing, mount-time bulk FAT reads, free hint, typed chain errors, dirty-set flush, deferred hole zeroing, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
 | [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[JNasm-Assembler-Design]] | JNode's custom x86 assembler design: two-pass assembly, macro preprocessing, instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
@@ -84,7 +85,7 @@
 | [[JNode-Serial-Skill]] | OpenCode skill for the JNode serial transport: agent console, boot log, KDB over serial for QEMU/VirtualBox, instance-namespaced paths, persistent mux | `.opencode/skills/jnode-serial/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
 | [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |
-| [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine, compilation recovery | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
+| [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine, per-visitor `ItemFactory`, compilation recovery | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[LoadStatics-Annotation]] | @LoadStatics annotation for statics register reload on method entry | `core/src/classlib/org/jnode/annotation/LoadStatics.java` |
@@ -103,7 +104,7 @@
 | [[NoCloseInputStream]] | Decorator InputStream that prevents close() from propagating to wrapped stream | `core/src/core/org/jnode/boot/NoCloseInputStream.java` |
 | [[NTFS-Filesystem]] | NTFS filesystem with MFT, B+-tree indexes, data runs, non-resident attributes | `fs/src/fs/org/jnode/fs/ntfs/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
-| [[OpenJDK-Patches]] | VM-specific implementations of OpenJDK classes for JNode compatibility; adopted `java.io` streams and `FileDescriptor.sync()` natives | `core/src/openjdk/vm/` |
+| [[OpenJDK-Patches]] | VM-specific implementations of OpenJDK classes for JNode compatibility; adopted `java.io` streams, `java.nio` buffers (`NativeBits`/`NativeMappedByteBuffer`), `NativeUnsafe` direct memory and `NativeThread` | `core/src/openjdk/vm/` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
@@ -139,7 +140,7 @@
 | [[VM-Class-Manager]] | Distributed class management subsystem: loading, linking, TIB/IMT, statics, pragma flags, blocking `<clinit>`, the `SST_INITIALIZING` bit, and read-only Java 7 class-file support (tags 15/16/18, `BootstrapMethods`) | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/VmSystemClassLoader.java` |
 | [[VM-Classloader]] | JVM classloader implementation with plugin delegation | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/` |
 | [[VM-Magic]] | Magic annotations, Unsafe, unboxed types | `core/src/vmmagic/`, `org/jnode/annotation/` |
-| [[VM-Unsafe]] | Direct memory access, hardware I/O, VM introspection without JNI | `core/src/core/org/jnode/vm/Unsafe.java`, `core/src/core/org/jnode/vm/x86/UnsafeX86.java` |
+| [[VM-Unsafe]] | Direct memory access (memory blocks via `MemoryBlockManager`), hardware I/O, VM introspection without JNI | `core/src/core/org/jnode/vm/Unsafe.java`, `core/src/core/org/jnode/vm/x86/UnsafeX86.java` |
 | [[VMMagic-Annotations]] | @Uninterruptible, @Inline, @MagicPermission, compiler hints, thread guarantees | `core/src/classlib/org/jnode/annotation/` |
 | [[VMProcessClassLoader]] | Classloader for VM processes, process isolation via classloader hierarchy | `core/src/core/org/jnode/vm/VmProcessClassLoader.java` |
 | [[VmType-Hierarchy]] | VmType class hierarchy (VmClassType, VmArrayClass, VmPrimitiveClass), type state machine, TIB construction | `core/src/core/org/jnode/vm/classmgr/` |
@@ -255,6 +256,13 @@
 | batched directory-entry write | [[FAT-Filesystem]] | [[JFAT-FatChain]] |
 | typed chain error | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
 | FSInfo | [[FAT-Boot-Sector]] | [[FAT-Filesystem]], [[JFAT-FatChain]] |
+| bulk FAT scan | [[JFAT-FatChain]] | [[FAT-Filesystem]], [[Block-Device-Layer]] |
+| `getFromBuffer` | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
+| chunked FAT-copy comparison | [[JFAT-FatChain]] | [[FAT-Filesystem]] |
+| **EarlyMount-Plugin** | [[EarlyMount-Plugin]] | [[FAT-Filesystem]], [[Filesystem-Layer]], [[Plugin-System]] |
+| earlymount | [[EarlyMount-Plugin]] | [[FAT-Filesystem]], [[VFS-Layer]] |
+| EarlyMountClaims | [[EarlyMount-Plugin]] | [[FAT-Filesystem]], [[VFS-Layer]] |
+| early-mount device claim | [[EarlyMount-Plugin]] | [[EarlyMount-Plugin]] |
 | **FSEntry-Cache** | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FileHandle-Implementation]] |
 | FSEntry cache | [[FSEntry-Cache]] | [[VFS-Layer]], [[Filesystem-Layer]] |
 | **FSEntry Table** | [[FSEntry-Table]] | [[VFS-Layer]], [[Filesystem-Layer]], [[FSEntry-Cache]] |
@@ -413,6 +421,21 @@
 | NativeFileDescriptor / `FileDescriptor.sync()` | [[OpenJDK-Patches]] | [[FileHandle-Implementation]], [[Block-Device-Layer]] |
 | `VMFileHandle.flush()` | [[FileHandle-Implementation]] | [[OpenJDK-Patches]], [[Block-Device-Layer]] |
 | adopted OpenJDK java.io streams | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[Class-Library]] |
+| adopted OpenJDK java.nio buffers | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[Class-Library]] |
+| `MemoryRawData` / `DirectBuffer` | [[OpenJDK-Patches]] | [[OpenJDK-Patches]] |
+| `NativeBits` / `NativeMappedByteBuffer` | [[OpenJDK-Patches]] | [[Class-Library-Integration]] |
+| `MemoryBlockManager` direct memory | [[VM-Unsafe]] | [[OpenJDK-Patches]], [[Memory-Management]] |
+| `NativeUnsafe.allocateMemory` header | [[OpenJDK-Patches]] | [[VM-Unsafe]] |
+| `Unsafe.pageSize()` (`NATIVE_PAGE_SIZE`) | [[VM-Unsafe]] | [[OpenJDK-Patches]] |
+| OpenJDK `Thread` integration | [[Core-Thread-Scheduling]] | [[OpenJDK-Patches]], [[Isolate-Implementation]] |
+| `NativeThread` | [[Core-Thread-Scheduling]] | [[OpenJDK-Patches]] |
+| `threadStatus` mirroring | [[Core-Thread-Scheduling]] | [[OpenJDK-Patches]] |
+| `ThreadHelper.onExit` vs `onStopRequest` | [[Core-Thread-Scheduling]] | [[Core-Thread-Scheduling]] |
+| per-visitor `ItemFactory` | [[L1-Compiler]] | [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]] |
+| boot image input invalidation | [[Build---BootImageBuilder-Internals]] | [[Build-System]] |
+| boot image no-copy statics | [[Build---BootImageBuilder-Internals]] | [[OpenJDK-Patches]] |
+| JIFS timestamps | [[Filesystem-Layer]] | [[Filesystem-Layer]] |
+| `mapImpl` throws (no mmap) | [[FileHandle-Implementation]] | [[OpenJDK-Patches]] |
 | Paging | [[Paging-Implementation]] | [[Memory-Management]], [[Boot-Sequence]] |
 | **PCI Capability Structure** | [[PCI-Capability-Structure]] | [[Bus-Drivers]], [[Interrupt-Handling]], [[Resource-Management]] |
 | **RamDisk-Driver** | [[RamDisk-Driver]] | [[Block-Device-Layer]], [[VirtualDevices]], [[Driver-Framework]], [[Testing]] |
@@ -560,6 +583,14 @@
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]], [[OpenJDK-Patches]] |
 | `core/src/openjdk/vm/java/lang/` | [[OpenJDK-Patches]], [[X87-FPU-Support]] |
 | `core/src/openjdk/vm/java/io/Native*.java` | [[OpenJDK-Patches]], [[Class-Library-Integration]], [[FileHandle-Implementation]] |
+| `core/src/openjdk/vm/java/nio/` | [[OpenJDK-Patches]], [[Class-Library-Integration]] |
+| `core/src/openjdk/vm/java/lang/NativeThread.java` | [[Core-Thread-Scheduling]], [[OpenJDK-Patches]] |
+| `core/src/openjdk/vm/sun/misc/NativeUnsafe.java`, `NativeVM.java` | [[OpenJDK-Patches]], [[VM-Unsafe]], [[Core-Thread-Scheduling]] |
+| `core/src/classpath/vm/java/lang/ThreadHelper.java` | [[Core-Thread-Scheduling]] |
+| `core/src/classpath/vm/java/nio/MemoryRawData.java` | [[OpenJDK-Patches]], [[Class-Library-Integration]] |
+| `all/conf/core-classes.txt` | [[Build---BootImageBuilder-Internals]], [[OpenJDK-Patches]] |
+| `builder/src/builder/org/jnode/build/AbstractBootImageBuilder.java` | [[Build---BootImageBuilder-Internals]] |
+| `core/src/test/org/jnode/vm/x86/compiler/l1a/X86Level1AItemFactoryBalanceTest.java` | [[Core-Test-Suite]], [[L1-Compiler]] |
 | `core/src/vmmagic/` | [[VM-Magic]], [[Unboxed-Types-and-VM-Magic]], [[VMMagic-Annotations]], [[Code-Conventions]] |
 | `core/src/classlib/org/jnode/annotation/` | [[VMMagic-Annotations]], [[LoadStatics-Annotation]], [[VM-Magic]], [[Code-Conventions]] |
 | `fs/src/driver/org/jnode/driver/block/` | [[Block-Device-Layer]], [[Filesystem-Layer]] |
@@ -570,7 +601,11 @@
 | `fs/src/driver/org/jnode/driver/block/partition/` | [[Partition-Tables]], [[Filesystem-Layer]], [[Block-Device-Layer]] |
 | `fs/src/partitions/org/jnode/partitions/` | [[Partition-Tables]], [[Filesystem-Layer]], [[Block-Device-Layer]] |
 | `fs/src/fs/org/jnode/fs/service/` | [[VFS-Layer]], [[Filesystem-Layer]] |
-| `fs/src/fs/org/jnode/fs/service/def/` | [[FileHandle-Implementation]], [[FSEntry-Cache]], [[VFS-Layer]] |
+| `fs/src/fs/org/jnode/fs/service/def/` | [[FileHandle-Implementation]], [[FSEntry-Cache]], [[VFS-Layer]], [[EarlyMount-Plugin]] |
+| `fs/src/fs/org/jnode/fs/service/def/EarlyMountClaims.java` | [[EarlyMount-Plugin]], [[FAT-Filesystem]] |
+| `fs/src/fs/org/jnode/fs/earlymount/` | [[EarlyMount-Plugin]], [[FAT-Filesystem]], [[Plugin-System]] |
+| `fs/descriptors/org.jnode.fs.earlymount.xml` | [[EarlyMount-Plugin]], [[Plugin-Descriptor-Schema]] |
+| `fs/src/fs/org/jnode/fs/jifs/` | [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/spi/` | [[VFS-Layer]], [[Filesystem-Layer]], [[FSEntry-Table]] |
 | `fs/src/fs/org/jnode/fs/ext2/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
 | `fs/src/fs/org/jnode/fs/ext3/` | [[Ext2-Ext3-Filesystem]], [[Filesystem-Layer]] |
@@ -679,6 +714,14 @@
 | Debugging a FAT cluster-chain, allocation or truncate bug | [[JFAT-FatChain]], [[FAT-Filesystem]], [[Block-Device-Layer]] |
 | Tuning the FAT cache, coalesced I/O or batched directory writes | [[FAT-Filesystem]], [[JFAT-FatChain]], [[Block-Device-Layer]] |
 | Diagnosing a FAT mount, BPB, FSInfo or active-FAT rejection | [[FAT-Boot-Sector]], [[FAT-Filesystem]], [[JFAT-FatChain]] |
+| Mounting a partition deterministically before the shell / `jnode.ini` | [[EarlyMount-Plugin]], [[FAT-Filesystem]], [[Filesystem-Layer]] |
+| Debugging early mount, the mounter claim or legacy-FAT replacement | [[EarlyMount-Plugin]], [[FAT-Filesystem]], [[VFS-Layer]] |
+| Speeding up FAT mount / debugging the bulk free count | [[JFAT-FatChain]], [[FAT-Filesystem]], [[Block-Device-Layer]] |
+| Debugging JIFS (in-memory filesystem) timestamps | [[Filesystem-Layer]] |
+| Debugging `java.nio` buffers, `Unsafe.allocateMemory` or `pageSize()` | [[OpenJDK-Patches]], [[VM-Unsafe]], [[Class-Library-Integration]] |
+| Debugging thread state, `Thread.stop()` or `Unsafe.park` | [[Core-Thread-Scheduling]], [[OpenJDK-Patches]] |
+| Debugging a stale boot image after editing `core-classes.txt` or an `.asm` file | [[Build---BootImageBuilder-Internals]], [[Build-System]] |
+| Debugging `FileChannel.map()` / memory-mapped file support | [[FileHandle-Implementation]], [[OpenJDK-Patches]] |
 | Understanding IDE write-back, FUA or flush durability | [[IDEDisk-Driver]], [[Block-Device-Layer]], [[FAT-Filesystem]] |
 | Removing or pruning a classpath extension (e.g. CORBA) | [[Class-Library-Integration]], [[Plugin-System]] |
 | Running or repairing the weekly wiki update workflow | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]], [[Changelog]] |

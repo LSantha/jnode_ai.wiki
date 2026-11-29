@@ -56,9 +56,11 @@ JNode has varying levels of support for several filesystems, implemented in `fs/
 
 *   **Read/Write:** `fat` (FAT12/16/32), `ramfs`, `exfat`
 *   **Read-Only:** `ext2`, `ntfs`, `iso9660` (CD-ROMs), `hfs`
-*   **Virtual/Network:** `nfs`, `smbfs`, `ftpfs`
+*   **Virtual/Network:** `jifs` (in-memory synthesized view), `nfs`, `smbfs`, `ftpfs`
 
 `ramfs` (`fs/src/fs/org/jnode/fs/ramfs/RAMFile.java`) reads and writes with `ByteBuffer.remaining()` and transfers at `arrayOffset() + position()`, advancing `position`. An earlier read used `limit()`, which corrupted partial-buffer reads.
+
+`jifs` (`fs/src/fs/org/jnode/fs/jifs/`) is a read-only synthesized filesystem. `JIFSFile` and `JIFSDirectory` now implement `FSEntryCreated` and `FSEntryLastAccessed` as well as `FSEntryLastModified`: each entry stamps `created`/`lastModified`/`lastAccessed` with `System.currentTimeMillis()` at construction, and the setters are deliberate no-ops because the view cannot be stamped. `JIFSTimestampTest` pins this. A `JIFSDirectory` is also a `HashMap`-backed view, so its timestamps are per-instance and do not survive a rescan.
 
 FAT (`jfat`) is the most actively hardened filesystem; its validation, allocator and durability details are in [[FAT-Filesystem]], [[FAT-Boot-Sector]] and [[JFAT-FatChain]].
 

@@ -15,8 +15,11 @@ This approach allows JNode to:
 
 | Class / File | Role |
 |---|---|
-| `core/src/openjdk/vm/java/lang/*.java` | Java language runtime patches (String, Process, Throwable, etc.) |
+| `core/src/openjdk/vm/java/lang/*.java` | Java language runtime patches (String, Process, Throwable, `NativeThread`, etc.) |
 | `core/src/openjdk/vm/java/io/*.java` | I/O system patches (File, Console, Object streams, adopted OpenJDK streams and their `Native*` implementations) |
+| `core/src/openjdk/vm/java/nio/*.java` | Adopted OpenJDK NIO native hooks (`NativeBits`, `NativeMappedByteBuffer`) |
+| `core/src/openjdk/vm/sun/misc/NativeUnsafe.java` | `sun.misc.Unsafe` natives, including direct memory backed by `MemoryBlockManager` |
+| `core/src/openjdk/vm/sun/misc/NativeVM.java` | VM thread-state and process natives |
 | `core/src/openjdk/vm/java/net/*.java` | Network API patches (Socket, Datagram, InetAddress) |
 | `core/src/openjdk/vm/java/awt/*.java` | AWT native peer implementations |
 | `core/src/openjdk/vm/sun/misc/*.java` | Sun internal classes (Unsafe, Signal, VM support) |
@@ -60,10 +63,47 @@ The stream classes stay byte-identical to upstream: they have no field for the o
 - `FileDescriptor.sync()` calls `VMFileHandle.flush()`. The missing primitive was added to the interface and `FileHandleImpl.flush()` delegates to `FSFile.flush()`, so `sync()` has the same durability guarantee as `close()` (ext2 writes the inode/superblock, jfat the FAT and directory entries, jifs its metadata). A flush failure becomes `SyncFailedException`; standard streams and unconnected descriptors have no handle and are ignored.
 - `initIDs()` is a no-op: the JNode VM has no JNI field offsets to cache.
 
-### Example: NativeUnsafe
+### Example: Adopted OpenJDK `java.nio` Buffers
 
-The `NativeUnsafe.java` patch provides:
-- Direct memory access without JNI
+Classlib `2026.11.24_01` replaced the GNU Classpath `java.nio` buffers with the OpenJDK ones. The VM-side overlay had to follow:
+
+| Class / File | Change |
+|---|---|
+| `core/src/classpath/vm/java/nio/MemoryRawData.java` | Now implements `sun.nio.ch.DirectBuffer`; `wrap()` builds the buffer through the viewed-buffer constructor so the `viewedBuffer` chain keeps the `MemoryRawData`, its `MemoryResource` and the resource owner alive for the buffer and all duplicates/slices. The constructor that claimed a memory resource itself is gone. |
+| `core/src/openjdk/vm/java/nio/NativeBits.java` | New `Bits.copyFrom*`/`copyTo*` natives over `Unsafe`/`MemoryBlockManager`. |
+| `core/src/openjdk/vm/java/nio/NativeMappedByteBuffer.java` | New `isLoaded0`/`load0`/`force0`, inert because JNode has no mapped-file support yet. |
+| `core/src/classpath/vm/java/nio/NativeVMDirectByteBuffer.java` | Deleted; it was the replacement for the deleted `java.nio.VMDirectByteBuffer`. |
+| `core/descriptors/org.classpath.core.xml` | Exports `sun.nio.ch.DirectBuffer` and drops the `gnu.java.nio.charset.*` export the classlib no longer ships. |
+| `all/conf/core-classes.txt` | Precompiles `java.nio.Bits` and `java.nio.HeapByteBuffer*`. |
+
+The precompile list is load-bearing. `java.nio.Bits.<clinit>` calls `Unsafe.getUnsafe()` and the JIT itself uses `ByteBuffer.wrap`, so a runtime recompile of `Bits` (or a heap buffer) from inside another compile recurses without bound. The reported symptom was an `int 0x31` stack overflow right after `Initialize BootLog`.
+
+### Example: NativeUnsafe — Direct Memory via MemoryBlockManager
+
+`sun.misc.Unsafe`'s raw-memory natives are no longer `UnsatisfiedLinkError` stubs. They are implemented on top of the VM's memory block allocator:
+
+- `org.jnode.vm.Unsafe` gains `allocateMemoryBlock`/`freeMemoryBlock`, bridged to `MemoryBlockManager` — real 64 KiB-granular RAM blocks from the same pool the heap grows from.
+- `NativeUnsafe.allocateMemory` claims a block and returns `base + 8`, storing the requested size in the 8-byte header. `freeMemory` returns the block to the allocator; `reallocateMemory` copies `min(old, new)` using the stored old size, so no global bookkeeping map is needed. (A `Map<Long,MemoryResource>` instead crashed the boot: touching it from `Bits.<clinit>` initialized `NativeUnsafe` mid-JIT and re-entered the compiler.)
+- `setMemory`/`copyMemory` use 4-byte words with byte tails; an early-boot fallback keeps the `Bits` byte-order probe working before the block manager exists.
+- `pageSize()` uses `BaseVmArchitecture.getNativePageSize()` (`VmX86Architecture.NATIVE_PAGE_SIZE = 0x1000`), deliberately not `getPageSize(region)` — that is the VM's 4 MiB mapping granularity and would make every direct buffer allocate `cap + 4 MiB`.
+- `sun.misc.Unsafe`, `sun.misc.NativeUnsafe` and `sun.reflect.Reflection` are precompiled in `core-classes.txt`: `Unsafe` must be AOT-compiled for `Bits.<clinit>`, and `Reflection` because `Unsafe.getUnsafe()` calls `Reflection.getCallerClass`.
+
+### Example: NativeThread — the OpenJDK `java.lang.Thread`
+
+`2026.11.27_01` replaces the GNU Classpath `Thread` with the OpenJDK 6 one. The VM-side overlay is `core/src/openjdk/vm/java/lang/NativeThread.java` (16 native methods), replacing the old `classpath/vm` implementation. The scheduler-side design is covered in [[Core-Thread-Scheduling]]; the native-method contract is:
+
+| Area | Behaviour |
+|---|---|
+| `setPriority0` | The hook the Classpath `Thread` used in its constructor; JNode creates the `VmThread` there, so `vmThread` is never null |
+| `start0` | Rebinds isolate statics before the thread starts (`switchToIsolate` only touches the current thread's processor) |
+| `isAlive`, `getThreadState` | Read the mirrored `Thread.threadStatus` |
+| `stop0` | Calls `VmThread.stop`, which now works because `resume0` tolerates a non-suspended thread |
+| `park`/`unpark` | Keep a `WeakHashMap`; a parked thread is strongly reachable via `VmThread.javaThread`, so the key cannot be collected |
+| `createJavaThread` | Replaces `createVmThread`; seeds the context class loader with the system loader so VM-created threads no longer return null |
+
+### Example: NativeUnsafe (thread park/unpark)
+
+The same `NativeUnsafe.java` patch also provides:
 - Object field offset calculations
 - Thread park/unpark using JNode's scheduler
 
@@ -119,7 +159,11 @@ The scale factor keeps the intermediate `r*r` near 1, and `mx * sqrt(...)` recon
 - **The adopted java.io streams hold no handle field.** The descriptor→handle map in `VMIOUtils` is the single association; a descriptor shared by two streams shares one `VMFileHandle`.
 - **Append is not a real open mode.** `openAppend` is `WRITE` plus seek-to-end; a concurrent writer can still interleave after the seek.
 - **`FileDescriptor.sync()` is only as durable as `FSFile.flush()`.** It shares the close-time flush path and does not force a FAT copy beyond that.
-- **`classlib.jar` version sensitivity now includes the `java.io` file classes.** The classlib bump to `2026.11.22_01` replaced the GNU Classpath file streams with the OpenJDK ones; the `Native*` classes must track the native method signatures of the shipped classlib.
+- **`classlib.jar` version sensitivity now includes the `java.io`, `java.nio` and `java.lang.Thread` classes.** `2026.11.22_01` replaced the GNU Classpath file streams with OpenJDK's, `2026.11.24_01` replaced the `java.nio` buffers (and dropped the GNU charset package), and `2026.11.27_01` replaced `java.lang.Thread`. The `Native*` classes must track the native method signatures of the shipped classlib.
+- **`java.nio.Bits` and the heap buffers must be AOT-compiled.** `Bits.<clinit>` calls `Unsafe.getUnsafe()` and the JIT uses `ByteBuffer.wrap`; a runtime recompile from inside another compile recurses until the stack overflows. Keep `Bits`/`HeapByteBuffer*` in `core-classes.txt`.
+- **Direct memory needs no side map.** The requested size lives in the 8-byte header of the block; a `Map<Long,MemoryResource>` initialized mid-JIT re-entered the compiler and crashed the boot.
+- **`Unsafe.pageSize()` is the native page size (4 KiB), not the VM mapping granularity (4 MiB).** Using the latter would make every direct buffer allocate `cap + 4 MiB`.
+- **The `java.nio` overlays preserve the `viewedBuffer` chain.** A duplicate or slice must keep the `MemoryRawData` and its resource alive; do not reintroduce a constructor that claims the resource without linking it.
 
 ## Related Pages
 

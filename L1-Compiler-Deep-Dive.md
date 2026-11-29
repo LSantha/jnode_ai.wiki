@@ -148,7 +148,7 @@ This prevents cascading compilation failures when a single method fails to compi
 
 7. **Operand stack validation**: `checkOperandStack` mode verifies items are popped in LIFO order, catching stack corruption early.
 
-8. **Constant-folding item leaks**: `ineg`, `i2l`, and `lneg` constant-folding paths must release the old constant after creating the new one. The `ItemFactory` tracks balance via `CHECK_BALANCED_ITEM_FACTORY`; leaks produce warnings with the exact imbalance count. SSE constant folding in `FPCompilerSSE` also dispatches by operation type (sub/mul/div/add) instead of always folding as addition.
+8. **Constant-folding item leaks**: `ineg`, `i2l`, and `lneg` constant-folding paths must release the old constant after creating the new one. The `ItemFactory` tracks balance via `CHECK_BALANCED_ITEM_FACTORY`; leaks produce warnings with the exact imbalance count. SSE constant folding in `FPCompilerSSE` also dispatches by operation type (sub/mul/div/add) instead of always folding as addition. The factory is **per-visitor** (commit `3fbd99798`, #986): it used to be a thread-local singleton, which let a nested compile triggered by constant resolution corrupt the outer method's accounting.
 
 ## Related Pages
 

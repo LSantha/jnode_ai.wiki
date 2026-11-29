@@ -158,6 +158,12 @@ protected synchronized void releaseBytecodeVisitor(CompilerBytecodeVisitor visit
 
 `unwrapBytecodeVisitor` walks the entire delegating chain and returns `null` rather than throwing, so a chain that does not end in an `X86BytecodeVisitor` simply skips pooling. The regression test is `core/src/test/org/jnode/test/CoreTestSuite.java`-reachable `X86Level1ACompilerVisitorTest` (172 lines), which exercises release with inlining on and off and the null-terminating chain.
 
+## Per-Visitor ItemFactory (#986)
+
+`ItemFactory` used to be a **singleton per thread** (`private static ThreadLocal itemFactory`), reached through `ItemFactory.getFactory()`. `X86BytecodeVisitor` is itself pooled per thread and reused across methods via `reset()`, so one factory was shared by every visitor on the thread — including **nested** compilations triggered by constant resolution. The inner compile's item allocations and releases then corrupted the outer method's accounting, producing `"Unbalanced item handling"` warnings at boot.
+
+The fix (commit `3fbd99798`, closing #986) makes the factory **per-visitor**: `X86BytecodeVisitor` constructs `this.ifac = new ItemFactory()` in its constructor, and `ItemFactory` has a package-private constructor instead of the static accessor. The regression test `X86Level1AItemFactoryBalanceTest` (3 tests, in `CoreTestSuite`) compiles the two methods that exposed the bug, asserts the per-visitor factory is balanced, and asserts that simultaneously-live visitors do **not** share one factory. Boot now emits zero unbalanced-item warnings.
+
 ## Gotchas
 
 - **Basic block barriers**: Virtual stack resets at each basic block start. All pending items flush to real stack, limiting register utilization across branches.
@@ -172,7 +178,7 @@ protected synchronized void releaseBytecodeVisitor(CompilerBytecodeVisitor visit
 
 - **64-bit constants**: 64-bit instructions still take 32-bit immediates. Loading large constants requires MOV to register first.
 
-- **Constant-folding item leaks**: The `ItemFactory` tracks item creation/release balance via `CHECK_BALANCED_ITEM_FACTORY`. When folding constants (e.g., `ineg`, `i2l`, `lneg`), the old constant must be released after creating the new constant. Prior to the fix, `ineg`, `i2l`, and `lneg` constant-folding paths leaked items, causing unbalanced warnings. The fix adds `val.release(eContext)` after `ifac.createIConst()` in each constant-folding branch. The warning now includes the leak count for diagnostics.
+- **Constant-folding item leaks**: The `ItemFactory` tracks item creation/release balance via `CHECK_BALANCED_ITEM_FACTORY`. When folding constants (e.g., `ineg`, `i2l`, `lneg`), the old constant must be released after creating the new constant. Prior to the fix, `ineg`, `i2l`, and `lneg` constant-folding paths leaked items, causing unbalanced warnings. The fix adds `val.release(eContext)` after `ifac.createIConst()` in each constant-folding branch. The warning now includes the leak count for diagnostics. The factory is **per-visitor**, not per-thread, so a nested compile cannot corrupt the outer method's count.
 
 - **SSE constant folding for sub/mul/div**: `FPCompilerSSE` previously folded all SSE binary operations as addition (`fpv1 + fpv2`). The fix dispatches by operation type (`SSE_SUB`, `SSE_MUL`, `SSE_DIV`, `SSE_ADD`) and releases both operand items after folding.
 

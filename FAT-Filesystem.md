@@ -26,7 +26,7 @@ The FAT (File Allocation Table) filesystem in JNode provides read-write support 
 | `FatFileSystemType.java` | Factory implementing `FileSystemType`; probes block devices and creates `FatFileSystem` |
 | `FatFileSystem.java` | Main filesystem: FAT instance, root directory, flush, free space |
 | `BootSector.java` | BPB decode and validation; geometry computation; FAT type detection |
-| `Fat.java` | FAT metadata: free count, allocator hint, dirty-set flush, FAT copy comparison |
+| `Fat.java` | FAT metadata: bulk free count, allocator hint, dirty-set flush, chunked FAT-copy comparison |
 | `FatCache.java` | Volume-sized FAT cache (computed default, `jnode.fat.cacheSize` override) with a dirty deque and active-copy routing |
 | `Fat32.java`, `Fat16.java`, `Fat12.java` | Variant-specific entry encoding, EOF markers, cluster positions |
 | `FatChain.java` | Cluster-chain traversal/allocation/free; typed errors; size/tail caches |
@@ -51,8 +51,8 @@ Deep dives: [[JFAT-FatChain]] and [[FAT-Boot-Sector]].
 FatFileSystem constructor:
 1. Fat.create(device) — check 512-byte sectors, read boot sector
 2. BootSector.decode() — validateBpb → compute → validateGeometry → validateFat32
-3. Compare FAT copies (unless single-active-FAT is declared)
-4. Seed the free-cluster count and allocator hint
+3. Compare FAT copies in 1 MiB chunks (unless single-active-FAT is declared)
+4. Seed the free-cluster count from one bulk read of the active FAT, plus the allocator hint
 5. Read the root directory (fixed region for FAT12/16, cluster chain for FAT32)
 ```
 
@@ -60,7 +60,7 @@ A malformed BPB fails at mount with `FileSystemException` and the offending fiel
 
 ### FAT table, cache and free space
 
-`Fat` owns a `FatCache` and a free-cluster count. The count is **not** read from FSInfo: it is seeded by a full scan at mount and maintained incrementally by `noteFreeTransition`. `getFreeSpace()` is built on it and must not regress to an O(n) scan. The formatter writes FSInfo free count/next-free as `0xFFFFFFFF` ("unknown") for foreign readers.
+`Fat` owns a `FatCache` and a free-cluster count. The count is **not** read from FSInfo: it is seeded by a full scan at mount and maintained incrementally by `noteFreeTransition`. That mount scan is no longer sector-by-sector: `Fat.freeEntries()` reads the whole active FAT in one request and decodes entries with the per-type `getFromBuffer`, and `Fat.compareFatCopies()` reads 1 MiB chunks and compares sector-granular. Both fall back to the old `FatCache` path only for unflushed caches or a FAT too large for an `int`. On a 1024-sector FAT this cut mount time from 30–38 s in QEMU TCG to ~2.2 s in VBox. See [[JFAT-FatChain]]. `getFreeSpace()` is built on it and must not regress to an O(n) scan. The formatter writes FSInfo free count/next-free as `0xFFFFFFFF` ("unknown") for foreign readers.
 
 `FatCache` keys every element to the active FAT copy. With mirroring enabled, reads hit copy 0 and dirty elements are written to all copies; with FAT32 `BPB_ExtFlags` bit 7 set, only the declared active copy is read and written, and copy comparison reports no divergence.
 
@@ -180,6 +180,7 @@ The chain-to-cluster map is computed on demand; only the count/tail are cached. 
 | Root directory | cluster-buffered FAT12/16 reads | this page |
 | FAT cache sizing | volume-derived default, `jnode.fat.cacheSize` override, `ArrayDeque` free list | this page |
 | Coalesced I/O | contiguous cluster runs, 256-sector request cap | [[JFAT-FatChain]] |
+| Mount scan | chunked FAT-copy compare (1 MiB), bulk free count via `getFromBuffer` | [[JFAT-FatChain]] |
 | Lazy decode | `ensureDecoded()`; scanned entries own their 32 bytes | this page |
 | Batched dir writes | `setFatDirEntries`, one device write per touched cluster | this page |
 | Formatter | `long` geometry, DOS serial from epoch millis | [[FAT-Boot-Sector]] |
@@ -197,6 +198,7 @@ New or extended JFAT test classes include:
 - `FatDirectoryIndexTest`, `FatDirectoryExtensionTest`, `FatDirectoryConcurrencyTest`, `FatSetNameTest`, `FatShortNameGoldenTest`, `FatShortNameScanCountTest`, `FatNumericTailTest`, `JFatLongFileNameTest`
 - `FatRootDirectoryBufferTest`, `FatRootDirectoryWriteTest`, `FatSlackSpaceTest`, `FatUtilsConcurrencyTest`, `FatDosDateTimeEncodingTest`, `JfatDescriptorPermissionTest`
 - `FatCacheSizeTest`, `FatClusterRunCoalesceTest`, `FatDirectoryBatchWriteTest`, `FatScanOwnershipTest`, `FatDeferredZeroFillTest`, `FatLengthlessWriteGapTest`
+- `FatCopyComparisonTest`, `FatFreeClusterCountTest` — chunked copy comparison and the bulk free-count scan
 
 `Fat32ImageBuilder` is the shared raw-image helper for several of these.
 
@@ -205,7 +207,7 @@ New or extended JFAT test classes include:
 - **Root directory:** FAT12/16 root is a fixed BPB-sized region; FAT32 root is a cluster chain. `Fat32.getClusterPosition(0)` throws.
 - **Cluster size:** `bytesPerSector * sectorsPerCluster`; only 512-byte sectors are supported.
 - **FAT copies:** mirrored volumes read copy 0 and write all copies; single-active-FAT volumes read/write only the declared copy. Divergence on a mirrored volume is logged but never repaired.
-- **Free count is authoritative in memory, not FSInfo.** Do not read FSInfo at runtime.
+- **Free count is authoritative in memory, not FSInfo.** Do not read FSInfo at runtime. At mount it is seeded by one bulk read of the active FAT, not by scanning through `FatCache`; the cache path is only the dirty/too-large fallback.
 - **Free hint is a lower bound.** It can move down on frees; allocation scans forward then wraps and is bounded at `firstCluster()`.
 - **4 GiB limit:** `FatFile.setLength`/`write` and `ChainPosition.setPosition` reject values above `0xFFFFFFFFL`; `FatShortDirEntry` encodes/decodes the length as unsigned 32-bit.
 - **Slack space is live-entry only:** `FatFile.getSlackSpace()` throws for deleted entries.

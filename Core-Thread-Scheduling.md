@@ -17,6 +17,8 @@ The scheduler lives entirely in `core/src/core/org/jnode/vm/scheduler/`. There i
 | `core/src/core/org/jnode/vm/scheduler/VmScheduler.java` | Manages readyQueue, sleepQueue, allThreadsQueue; controls scheduling policy |
 | `core/src/core/org/jnode/vm/scheduler/VmThreadQueue.java` | Priority-sorted run queue; also used for wait/sleep queues |
 | `core/src/core/org/jnode/vm/scheduler/VmThreadQueueEntry.java` | Linked list entry embedded in VmThread for queue placement |
+| `core/src/openjdk/vm/java/lang/NativeThread.java` | Native methods of the adopted OpenJDK `java.lang.Thread` |
+| `core/src/classpath/vm/java/lang/ThreadHelper.java` | Java-side thread facade helpers (`createJavaThread`, `onExit`, `onStopRequest`, `setThreadStatus`) |
 | `core/src/core/org/jnode/vm/scheduler/IdleThread.java` | Idle loop thread, runs when no other thread is runnable |
 | `core/src/core/org/jnode/vm/scheduler/Monitor.java` | Object monitor with enter/exit; interacts with @Uninterruptible |
 | `core/src/core/org/jnode/vm/scheduler/IRQManager.java` | IRQ dispatch; timer interrupt drives preemptive scheduling |
@@ -124,6 +126,21 @@ Ctrl-C path: `AsyncCommandInvoker` interrupts and calls `stop()`, but reports "s
 
 The `VmThreadQueue` is a priority-sorted run queue. Threads are ordered first by priority (lower number = higher priority), then by insertion order (FIFO within the same priority). The scheduler uses `insertByPriority()` and `popFirst()` as its core operations.
 
+## OpenJDK `java.lang.Thread` Integration
+
+Classlib `2026.11.27_01` replaced the GNU Classpath `Thread` with the OpenJDK 6 one (JNode-ported). The VM-side overlay is `core/src/openjdk/vm/java/lang/NativeThread.java` (16 native methods), and the integration changed how `VmThread` and `java.lang.Thread` relate:
+
+- **The `VmThread` is created once, from `Thread#init` via `setPriority0`** — the hook the Classpath `Thread` used in its constructor. `vmThread` is therefore never null, no native method needs a null check, and `IdleThread`/`IRQThread` keep the priorities they set in their constructor bodies. Lazy creation in `start0` was the root cause of the integration regression: the idle thread ran at `NORM_PRIORITY` and starved real threads (boot 12.3 s → 50.7 s).
+- **Scheduler state is mirrored into `Thread.threadStatus`.** `VmThread.setThreadState()` writes the VM state and calls `ThreadHelper.setThreadStatus(javaThread, toJavaThreadStatus(state))` with `0/1/2/4/8/16`, matching `NativeVM.getThreadStateValues`. Without it, `Thread.getState()` would report `RUNNABLE` for every live thread because the field is only otherwise written by `start0` and `onExit`.
+- **`Thread.stop()`/`ThreadGroup.stop()` work again.** `resume0()` tolerates a non-suspended thread; previously `VmThread.resume()` threw, so `stop()` threw `IllegalThreadStateException` for every live thread and broke the `kill` command.
+- **Uncaught exceptions are routed through the handler chain** from `runThread` before teardown, printing directly only when no handler exists.
+- **`ThreadHelper.onExit()` is split from `onStopRequest()`.** `onExit()` is the real exit cleanup; `onStopRequest()` is the request-time path. A stop request must not clear the group or handler of a target that is still running (JDWP, `ThreadGroup.activeCount`, isolate exit accounting). `VmThread.exitBookkeeping()` picks `onExit` only when the current processor's thread is the target.
+- **`Unsafe.park` consumes exactly one permit per wakeup** (guarded wait) and restores the interrupt flag when interrupted. `NativeUnsafe.park`/`unpark` keep their `WeakHashMap`; a parked thread is strongly reachable via `VmThread.javaThread`, so its key cannot be collected.
+- **`createVmThread()` is renamed `createJavaThread()`.** It creates the Java-side facade of a `VmThread` and seeds its context class loader with the system loader, so VM-created threads no longer return a null loader.
+- **`start0` rebinds isolate statics before the thread starts**, because `switchToIsolate` only touches the processor for the current thread.
+
+Consumer-side null checks for the old nullable `getVmThread()` were reverted in `ThreadCommand`, `VmIsolate`, `ThreadState`, `ThreadListState` and `DebuggerUtils`; `StackView`'s latent NPE disappears with them. The native-method contract is tabulated in [[OpenJDK-Patches]].
+
 ## @Uninterruptible in Scheduling
 
 The `@Uninterruptible` interface (from `org.vmmagic.pragma`) is the primary mechanism to opt out of scheduling:
@@ -161,6 +178,9 @@ Previously started in `CommandShell.run()`, the pump was moved to `VmIsolate.run
 - **Ctrl-C is a request, not a guarantee.** The message says "stop requested"; `Thread.stop()` may fail and the invoker reports "could not be stopped" instead of claiming success.
 - **The Ctrl-C diagnostic has one destination.** On a text console `System.err` is the same console, so writing both would duplicate the message.
 - **`stopping` is volatile.** The scheduler reads it from another thread; without `volatile` the check can be stale.
+- **The `VmThread` is created eagerly in `Thread#init`.** Do not reintroduce lazy creation in `start0`: the idle thread would run at the default priority and starve the system.
+- **`threadStatus` is a mirror, not the source of truth.** `VmThread.threadState` drives scheduling; `Thread.getState()` reads the mirrored field, which `setThreadState()` must keep in sync.
+- **Stop request ≠ thread exit.** `onStopRequest()` must not clear the target's group/handler; only the dying thread's `onExit()` does real cleanup.
 
 ## Related Pages
 

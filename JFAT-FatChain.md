@@ -13,7 +13,7 @@ The 2026-11 JFAT hardening round changed the class substantially. It now keeps a
 | Class / File | Role |
 |---|---|
 | `fs/src/fs/org/jnode/fs/jfat/FatChain.java` | Chain traversal, allocation, free, read/write, hints and caches |
-| `fs/src/fs/org/jnode/fs/jfat/Fat.java` | FAT metadata, free count, allocator hint, dirty-set entry points |
+| `fs/src/fs/org/jnode/fs/jfat/Fat.java` | FAT metadata, bulk free count, allocator hint, dirty-set entry points, chunked FAT-copy comparison |
 | `fs/src/fs/org/jnode/fs/jfat/FatCache.java` | Volume-sized FAT cache (computed ≤ 8192 entries, `jnode.fat.cacheSize` override); dirty deque; active-FAT copy selection |
 | `fs/src/fs/org/jnode/fs/jfat/ChainException.java` | Base typed chain failure (`extends IOException`) |
 | `fs/src/fs/org/jnode/fs/jfat/ChainBeyondEndException.java` | Seek/read past end-of-chain |
@@ -91,6 +91,18 @@ synchronized void flushDirty() throws IOException {
 ### Active FAT copy
 
 `FatCache` positions every element at `getFirst(getActiveFatIndex())`. On a normal (mirrored) volume reads hit FAT copy 0 and dirty elements are written to every copy. When FAT32 `BPB_ExtFlags` bit 7 is set, only the declared active copy is read and written. See [[FAT-Boot-Sector]].
+
+### Mount-time bulk FAT reads
+
+Mount used to read the FAT one 512-byte sector at a time. `Fat.compareFatCopies` issued one device read per sector per FAT copy, and `Fat.freeEntries` scanned every cluster through `FatCache`, which fills one 512-byte element per device command. For a 1024-sector FAT that is roughly 3000 interrupt-driven IDE commands; under emulation the free-count scan alone cost tens of seconds (observed 30–38 s in QEMU TCG, with the same per-sector cost and a smaller constant in VBox).
+
+The 2026-11 pass changed both paths:
+
+- `Fat.compareFatCopies` reads **1 MiB chunks** (rounded to whole sectors) per copy and compares sector-granular. A failed read logs the sector, stops that copy's comparison, and keeps FAT copy 0 authoritative.
+- `Fat.freeEntries` reads the whole **active** FAT into one buffer and decodes entries directly through a new per-type `getFromBuffer(byte[] fat, int index)` — FAT12 splits the shared 16-bit word by odd/even index, FAT16/FAT32 read little-endian — instead of walking `FatCache`.
+- The buffer is one byte longer than the last entry needs **on purpose**: a FAT12 odd entry at the end of the last FAT sector straddles into the first byte after the FAT, the same `elementSize + 1` over-read the cache element performs.
+
+Two cases deliberately keep the old cache-backed scan (`freeEntriesViaCache`): a cache with **unflushed writes** (the counter tracks the cache view, and a failed-flush rescan needs the pre-flush values), and a degenerate/cross-mounted or absurdly large FAT whose byte size does not fit an `int`. Measured in VBox after the change: `compareFatCopies` 369 ms, `freeEntries` 146 ms, total mount ~2.2 s.
 
 ### Read/write hints
 
@@ -204,6 +216,9 @@ The 2026-11 round added targeted regression classes under `fs/src/test/org/jnode
 | `FatLengthlessWriteGapTest` | length-less `write(offset, src)`: grown gap clusters are zeroed eagerly |
 | `FatBeyondEofWriteTest` | beyond-EOF write gap zero-fill, persisted across remount |
 | `FatSetLengthTest` | `setLength` grow zero-fill semantics |
+| `FatCopyComparisonTest` | chunked (1 MiB) FAT-copy comparison, sector-granular divergence |
+| `FatFreeClusterCountTest` | bulk `freeEntries` buffer scan vs. the cache-backed fallback |
+| `Fat12ChainTest` | FAT12 odd/even entry decoding through `getFromBuffer` |
 | `FatFailurePathTest` | typed errors and short-chain truncate |
 
 ## Debugging Checklist
@@ -216,6 +231,7 @@ The 2026-11 round added targeted regression classes under `fs/src/test/org/jnode
 
 ## Gotchas & Non-Obvious Behavior
 
+- **Mount-time free count bypasses the cache when it is clean.** `freeEntries()` reads the whole active FAT in one request; it falls back to the per-entry cache walk only when the cache holds unflushed writes or the FAT is too large to address with an `int`.
 - **The size/tail cache is local knowledge.** Do not mutate FAT entries through another `Fat` handle and expect an existing `FatChain` to notice; enable `debugSizeCacheCheck` in tests.
 - **`free(n)` still works but is O(n).** Prefer `free(n, chainClusters)` when the entry length is known.
 - **`free` desynchronisation is fail-closed.** If the chain is shorter than the directory entry claims, the chain is not partially freed.

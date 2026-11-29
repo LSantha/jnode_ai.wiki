@@ -70,7 +70,8 @@ A custom x86 assembler written in Java. Assembles the `.asm` files in `core/src/
 - Downloaded during build to `all/lib/classlib.jar`
 - Provides the GNU Classpath / OpenJDK standard library classes
 - Source also available as `classlib-src.jar`
-- Coordinates and MD5s live in `all/lib/classlib.properties`; the current release is `classlib-2026.11.22_01` (CORBA removed, GNU Classpath `java.io` file streams replaced by OpenJDK's)
+- Coordinates and MD5s live in `all/lib/classlib.properties`; the current release is `classlib-2026.11.27_01`. The 2026-11 series removed CORBA and replaced the GNU Classpath `java.io` file streams with OpenJDK's (`2026.11.22_01`), then the `java.nio` buffers and GNU charset package (`2026.11.24_01`), then `java.lang.Thread` (`2026.11.27_01`). Local builds (`jnode.local.classlib=true`) keep using `all/lib/classlib.jar`.
+- The `bootimage` task's up-to-date check includes `all/conf/core-classes.txt`, the arch class list and the nano-kernel sources/include directories, so editing any of them rebuilds the image. See [[Build---BootImageBuilder-Internals]].
 
 ## Plugin Descriptors
 
