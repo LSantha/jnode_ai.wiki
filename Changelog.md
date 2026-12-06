@@ -2,6 +2,14 @@
 
 > Log of wiki updates. Maintained by contributors (human and LLM) after each edit session.
 
+## 2026-12-06 (weekly pass, 2026-11-29 → 2026-12-06)
+- **Updated Agent-Factory-Controls** — Coding role moved from `beam-free` to `mimo-v2.6-flash-free` (2026-12-02); documented the no-variant contract (`MODEL_VARIANTS` entry `""`, `variantFor()` distinguishing unlisted from listed-empty, why `||` is the bug), refreshed the role matrix, model history, gotchas and test count (329 on Node 24).
+- **Updated Agent-Issue-Pipeline** — Rewrote the commit-attribution section for the multi-source `prepare-commit-msg` hook: `OPENCODE_MODEL` → `ASSISTED_BY` → live `session_v2` row keyed by `OPENCODE_SESSION_ID` → `opencode.json` fallback gated on `OPENCODE_SESSION_ID`; refreshed the helper row and test count.
+- **Updated GitHub-Actions-Workflows** — Corrected the OpenCode step to the Mimo coding model with no effort variant and DeepSeek review at `max`; added the 2G `JNODE_MAXHEAP` builder-heap gotcha and the multi-source `Assisted-by:` description; refreshed the test count.
+- **Updated Build-System** — Documented the Ant builder heap raise from 768M to 2G, the `JNODE_MAXHEAP` override, the `build.bat` unset-variable guard and the 64-bit `X86BinaryAssembler.ensureSize` OOM it fixes.
+- **Updated Glossary.md** — Added `mimo-v2.6-flash-free`, `model variant`, `JNODE_MAXHEAP` and `session_v2`; refreshed model routing, beam-free and Assisted-by/Reviewed-by.
+- **Updated index.md** — Refreshed the Agent-Factory-Controls and Build-System pages rows; added 6 Concept rows, 1 Source Path row and 3 Task Routing rows.
+
 ## 2026-11-29 (weekly pass, 2026-11-22 → 2026-11-29)
 - **Created EarlyMount-Plugin spoke page** — Documents `EarlyMountPlugin` (synchronous `startPlugin()` mount before the shell/`jnode.ini`), the `EarlyMountClaims` claim protocol that makes `FileSystemMounter.tryToMount` skip the claimed device, the bounded 100 ms/30 s device poll, JFAT creation with legacy-FAT replacement, the `earlymount=<device>[:<mountpoint>]` / `jnode.earlymount.*` configuration, the device-monitor serialization and synchronized `mountPoints`, and the 13 host tests.
 - **Updated JFAT-FatChain and FAT-Filesystem** — Added mount-time bulk FAT reads: `Fat.compareFatCopies` compares 1 MiB chunks sector-granular, `Fat.freeEntries` reads the whole active FAT and decodes via the per-type `getFromBuffer` (FAT12 odd/even split), the deliberate one-byte over-read for a trailing FAT12 odd entry, the `freeEntriesViaCache` fallback for dirty/too-large FATs, and the 30–38 s → ~2.2 s mount improvement (`FatCopyComparisonTest`, `FatFreeClusterCountTest`, `Fat12ChainTest`).

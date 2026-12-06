@@ -42,6 +42,7 @@ The build system compiles ~3,300 Java files, assembles x86 native code with JNas
 ### build.sh / all/build.xml
 
 - `build.sh` is a thin wrapper that invokes `ant` with the specified target in `all/build.xml`
+- The builder runs under `java -Xmx${JNODE_MAXHEAP:-2G} -Xms256M`; `build.bat` defaults `JNODE_MAXHEAP` to `2G` when unset, so an unset variable cannot expand to a bare `-Xmx`
 - `all/build.xml` is the master build file that orchestrates all sub-project builds
 - Each sub-project has its own `build.xml` and `build-tests.xml`
 
@@ -145,6 +146,7 @@ Build-time configuration file. Key settings include:
 - **@LoadStatics** — Build-time static initializers run on the host JVM. Fields marked `@LoadStatics` are re-initialized on the target at boot.
 - **classlib.jar** — Downloaded automatically during the first build. If the download fails, the build fails. Check network connectivity.
 - **Build time** — A full build takes several minutes. Use `assemble` for code-only changes without ISO generation.
+- **Ant builder heap is 2G.** Boot-image generation emits native code into buffers that grow by copying, so the builder's peak is several times one method's code size. The old hardcoded 768M ceiling made `X86BinaryAssembler.ensureSize` OOM on the 64-bit image at `all/build-x86.xml:281`; `JNODE_MAXHEAP` overrides the 2G default for machines with less room. The emitted image sizes are unchanged (62 MB 32-bit, 75 MB 64-bit).
 
 ## Multi-Architecture Builds
 

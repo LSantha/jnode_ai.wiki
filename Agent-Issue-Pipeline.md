@@ -43,12 +43,12 @@ issue opened
 | `.github/scripts/report-signals.js` | The five shared report predicates (`isRefusalComment`, `isNeedsInfoComment`, `isTriageComment`, `isTriageClearComment`, `isTriggerComment`) imported by both runners. |
 | `.github/scripts/trusted-author.js` | Single source of truth for `TRUSTED_AUTHOR_LOGINS` and `isBotUser`/`isTrustedAuthor`, shared by the helpers and the inline workflow guards. |
 | `.github/scripts/watchdog.js` | Trigger re-emitter for provably lost wakeups; evidence-based, dry-run by default, never merges or labels. |
-| `.github/hooks/prepare-commit-msg` | Appends `Assisted-by: <model>` to every agent commit and strips agent `Co-authored-by:` lines; no-op when `OPENCODE_MODEL` is unset or on a merge. |
+| `.github/hooks/prepare-commit-msg` | Appends `Assisted-by: <model>` to every agent commit and strips agent `Co-authored-by:` lines. Resolves the model from `OPENCODE_MODEL`, `ASSISTED_BY`, the live `session_v2` row in `opencode.db`, then the gated `opencode.json` fallback; no-op when none resolve or on a merge. |
 | `.github/scripts/opencode-post-step.js` | Turns the agent's report into an `agent/*` label and (sometimes) a close; consumes `PREFLIGHT_OUTCOME`. |
 | `.github/scripts/opencode-trigger.js` | Trigger classification (`isOpencodeTrigger`, `isAnchoredNonExcluded`, `isAnchoredNonTriage`, `isTriageTrigger`) shared by both workflows. |
 | `.github/scripts/triage-trigger.js` | Testable mirror of the `triage.yml` job-level `if:` gate; delegates to `opencode-trigger.js`. |
 | `.github/scripts/sync-labels.js` | Label bootstrap CLI; owns the `PRESERVE` set. |
-| `.github/scripts/tests/*.test.js` | 347 `node:test` unit tests for the state machines, helpers, trigger gates, trusted-author gate and watchdog. |
+| `.github/scripts/tests/*.test.js` | 329 `node:test` unit tests for the state machines, helpers, trigger gates, trusted-author gate and watchdog. |
 | `.github/AGENTS.md` | 304-line spec of the pipeline: triggers, labels, decision tree, state format. |
 | `opencode.json` | Repo-level OpenCode config; grants the agent `allow` on `/tmp/*` external-directory access. |
 | `.opencode/skills/jnode-triage-issue/SKILL.md` | v0.2.0 triage behaviour contract. |
@@ -251,7 +251,7 @@ GitHub disables the "Approve" control on a PR you authored, which on a single-ma
 Agent commits are attributed to the maintainer, never a bot, and the model is recorded in a trailer:
 
 - CI identity is `LSantha <LSantha@users.noreply.github.com>` (GitHub noreply, so the personal email stays private).
-- `.github/hooks/prepare-commit-msg` (installed via `core.hooksPath`, since git does not clone hooks) appends `Assisted-by: $OPENCODE_MODEL`, strips agent `Co-authored-by:` lines, and no-ops when `OPENCODE_MODEL` is unset or on a merge. `OPENCODE_MODEL` is the same value passed as `with: model`, so attribution cannot drift.
+- `.github/hooks/prepare-commit-msg` (installed via `core.hooksPath`, since git does not clone hooks) appends `Assisted-by: <model>`, strips agent `Co-authored-by:` lines, and no-ops on a merge or when no model can be determined. The model is resolved in strict precedence: (1) `OPENCODE_MODEL`, exported per CI run and kept equal to the model that actually runs; (2) `ASSISTED_BY`, the explicit agent-agnostic override for any harness that can set an env var; (3) the live per-session row in `opencode.db` keyed by `OPENCODE_SESSION_ID` (read `session_v2`, never the legacy `session` table), so concurrent sessions and model switches each stamp their own model; (4) the operator's current `opencode.json` model, only when `OPENCODE_SESSION_ID` is set, so a Kilo Code or plain-terminal commit cannot inherit another agent's model. A foreign agent must export `ASSISTED_BY=<provider>/<model>`; a human commit with no evidence is left exactly as written.
 - A reviewer writes `Assisted-by: <model>` next to `Verdict:`. `mergePR` collects those with `collectReviewerModels`, and `buildMergeMessage` adds `Reviewed-by:` to the squash **body** only (the subject stays under `squash_merge_commit_title`).
 - `opencode.yml` uses `persist-credentials: false` + `GH_PAT` as the https extraheader, so agent pushes are same-repo collaborator pushes. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and parks the PR's Java CI in `action_required`, stalling REVIEW/FEEDBACK.
 
@@ -475,7 +475,7 @@ Read the failing check output, fix the code on this branch, and push. Do not ope
 
 `heal` derives the job list from `toJSON(needs)`; `ticket-runner.js` only acts for `REVIEW`/`FEEDBACK`.
 
-Run the suite with `node --test .github/scripts/tests/*.test.js` (347 `node:test` cases, Node 18+) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
+Run the suite with `node --test .github/scripts/tests/*.test.js` (329 `node:test` cases on Node 24) and labels with `node .github/scripts/sync-labels.js --dry-run`. The state machines export `_parseState`, `_initState`, `_serializeState`, `_replaceOrAppendState`, `_replaceOrAppendStatus` and `_renderStatusSection` for tests.
 
 ## Gotchas & Non-Obvious Behavior
 

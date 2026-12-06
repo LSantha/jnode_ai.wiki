@@ -7,7 +7,7 @@
 | Page | Covers | Key Source Paths |
 |------|--------|-----------------|
 | [[AC97-Audio-Driver]] | Intel ICH AC'97 audio driver in the `sound` subproject: PCI/NAM/NABM setup, format-aware BDL DMA memory, playback and capture engines, `PcmFormat`, WAV I/O, `SampleRateConverter`, software mixer, mixer volumes, six shell commands, 2026-10 hardening (semaphore/RCS, alignment and 4 GB bounds, clean stop, diagnostics) | `sound/src/driver/org/jnode/driver/sound/ac97/`, `sound/src/test/org/jnode/driver/sound/ac97/`, `sound/descriptors/org.jnode.driver.sound.ac97*.xml` |
-| [[Agent-Factory-Controls]] | Role → model routing (`coding`=`beam-free`, review/triage=`deepseek-v4.1-flash-free`), capability-based compare route, base-currency merge refusal, squash-subject normalisation | `.github/scripts/model-config.js`, `.github/scripts/orchestrator-helpers.js` |
+| [[Agent-Factory-Controls]] | Role → model routing (`coding`=`mimo-v2.6-flash-free` with no variant, review/triage=`deepseek-v4.1-flash-free` at `max`), capability-based compare route, base-currency merge refusal, squash-subject normalisation | `.github/scripts/model-config.js`, `.github/scripts/orchestrator-helpers.js` |
 | [[Agent-Issue-Pipeline]] | Agent issue automation: trusted-author gate, receptionist triage, triage-gate exemption, rate-limit preflight and `agent/blocked`, per-ticket DEV/REVIEW loop, `/oc approve`, CI-gated merge safety, lost-state recovery, stall watchdog, model attribution, evidence-gated labels, CI heal | `.github/workflows/`, `.github/scripts/`, `.github/AGENTS.md`, `opencode.json` |
 | [[Architecture]] | System layers, package structure, subsystem interactions | `core/src/core/`, `core/src/driver/` |
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
@@ -21,7 +21,7 @@
 | [[Boot-Log]] | Logging system: pre-log4j boot logging, kernel-uptime timestamps, Log4j runtime config, serial debug output, `kdb`/`lkd` flags | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/log4j/config/`, `core/src/native/x86/kdb.asm` |
 | [[Boot-Sequence]] | Full boot chain: BIOS → El Torito → GRUB → assembly → VM init → plugins | `core/src/native/x86/kernel.asm`, `core/src/native/x86/jnode.asm`, `core/src/native/x86/vm.asm`, `org/jnode/boot/`, `all/conf/x86/menu-cdrom.lst` |
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing, up-to-date input invalidation, static-field no-copy list | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java`, `builder/src/builder/org/jnode/build/AbstractBootImageBuilder.java` |
-| [[Build-System]] | Ant build, BootImageBuilder (incl. input invalidation), JNasm, plugin descriptors, ISO/disk creation, multi-arch, classlib coordinates | `all/build.xml`, `builder/src/`, `build.sh`, `all/lib/classlib.properties` |
+| [[Build-System]] | Ant build (2G builder heap via `JNODE_MAXHEAP`), BootImageBuilder (incl. input invalidation), JNasm, plugin descriptors, ISO/disk creation, multi-arch, classlib coordinates | `all/build.xml`, `builder/src/`, `build.sh`, `build.bat`, `all/lib/classlib.properties` |
 | [[Builder-Packager]] | Plugin packaging from JARs/resources, descriptor/script generation | `builder/src/builder/org/jnode/build/packager/` |
 | [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
@@ -181,7 +181,12 @@
 | **Agent Issue Pipeline** | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]], [[Testing]], [[Build-System]], [[Code-Conventions]] |
 | base-currency guard | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | capability-based compare route | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]] |
-| beam-free coding model | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| beam-free coding model (former) | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| mimo-v2.6-flash-free coding model | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| model variant (empty = send none) | [[Agent-Factory-Controls]] | [[Agent-Issue-Pipeline]] |
+| Assisted-by model resolution | [[Agent-Issue-Pipeline]] | [[Agent-Factory-Controls]], [[Code-Conventions]] |
+| session_v2 | [[Agent-Issue-Pipeline]] | [[Agent-Factory-Controls]] |
+| JNODE_MAXHEAP | [[Build-System]] | [[GitHub-Actions-Workflows]] |
 | triage-gate exemption | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
 | rate-limit preflight | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
 | agent/blocked | [[Agent-Issue-Pipeline]] | [[GitHub-Actions-Workflows]] |
@@ -513,6 +518,7 @@
 | `core/src/core/org/jnode/assembler/x86/X86BinaryAssembler.java` | [[Core-Test-Suite]], [[JNAsm-Instruction-Encoding]] |
 | `opencode.json` | [[Agent-Issue-Pipeline]] |
 | `all/build.xml` | [[Build-System]] |
+| `build.sh`, `build.bat` | [[Build-System]], [[GitHub-Actions-Workflows]] |
 | `all/build-x86.xml` | [[Boot-CD-ROM-Builder]], [[Build-System]] |
 | `all/conf/*.xml` | [[Build-System]], [[Plugin-System]] |
 | `all/conf/install-plugin-list.xml`, `all/conf/x86/menu*.lst` | [[Boot-CD-ROM-Builder]], [[Build-System]], [[Boot-Sequence]] |
@@ -529,7 +535,7 @@
 | `core/src/core/org/jnode/vm/classmgr/VmType.java`, `VmTypeState.java` | [[VM-Class-Manager]] |
 | `.github/scripts/trusted-author.js`, `.github/scripts/watchdog.js` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | `.github/scripts/opencode-trigger.js`, `.github/scripts/triage-trigger.js` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
-| `.github/hooks/prepare-commit-msg` | [[Agent-Issue-Pipeline]], [[Code-Conventions]] |
+| `.github/hooks/prepare-commit-msg` | [[Agent-Issue-Pipeline]], [[Agent-Factory-Controls]], [[Code-Conventions]] |
 | `core/src/classpath/` | [[Class-Library]], [[Class-Library-Integration]] |
 | `core/src/classlib/org/jnode/java/io/VMFileHandle.java` | [[OpenJDK-Patches]], [[FileHandle-Implementation]] |
 | `all/lib/classlib.properties` | [[Build-System]], [[Class-Library-Integration]], [[Class-Library]] |
@@ -701,6 +707,9 @@
 | Writing tests for shell syntax, arguments or pipeline streams | [[Shell-Syntax]], [[Testing]], [[Core-Test-Suite]] |
 | Changing the auto-merge diff budget, the CI gate or the review flow | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Changing agent role models, compare routing or merge refusal | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
+| Debugging a missing or wrong `Assisted-by:` trailer / model attribution | [[Agent-Issue-Pipeline]], [[Agent-Factory-Controls]], [[Code-Conventions]] |
+| Debugging a model variant rejection ("Variant unavailable") | [[Agent-Factory-Controls]], [[GitHub-Actions-Workflows]] |
+| Changing the ant builder heap / OOM during boot-image generation | [[Build-System]], [[Build---BootImageBuilder-Internals]], [[GitHub-Actions-Workflows]] |
 | Approving or forcing a merge without GitHub self-approval | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Debugging a lost workflow wakeup / stalled ticket | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | Debugging the triage gate, rate-limit preflight or `agent/blocked` | [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |

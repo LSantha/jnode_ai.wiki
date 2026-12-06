@@ -30,30 +30,31 @@ These were hardened in the 2026-11 round. The design rule is to keep the edit su
 
 ```js
 const ROLE_MODELS = {
-  coding: "opencode/beam-free",
+  coding: "opencode/mimo-v2.6-flash-free",
   review: "opencode/deepseek-v4.1-flash-free",
   triage: "opencode/deepseek-v4.1-flash-free"
 };
 ```
 
-From 2026-11-20:
+From 2026-12-02:
 
-- **coding** moved to `beam-free`, a coding-focused 501B sparse MoE (23B active, 1M context, effort ladder to `max`). It replaced `inkling-2-small-free` only because the provider deprecated Inkling and the endpoint began answering "Model unavailable", which broke every DEV and `/oc fix` run. Beam was chosen over the other active free models on status, coding/agentic positioning, structured output and the fastest multi-file tool-use probe.
-- **review** stays on `deepseek-v4.1-flash-free`, the known-good fallback. The independence the review slot exists for is preserved: Beam writes, DeepSeek checks.
-- **triage** is also DeepSeek, so review and triage are the same model. The reviewer is still independent of the *writer*, but no longer a third family independent of the triager.
+- **coding** moved to `mimo-v2.6-flash-free` (free, 200k context, 32k output, multimodal coding positioning), the maintainer's pick. It replaced `beam-free`. The endpoint exposes **no reasoning-effort variant** for this model: every value (`none`, `low`, `medium`, `minimal`, `xhigh`, `max`, `thinking`) is rejected as "Variant unavailable" (verified live 2026-12-02). It is therefore listed with the **empty string**, which means "send no variant"; the role's old default of `high` would have failed every DEV turn. Losing effort control is the main trade-off against Beam's `low`..`max` ladder.
+- **review** stays on `deepseek-v4.1-flash-free` at `max`, the known-good fallback. The independence the review slot exists for is preserved: Mimo writes, DeepSeek checks.
+- **triage** is also DeepSeek at `max`, so review and triage are the same model. The reviewer is still independent of the *writer*, but no longer a third family independent of the triager.
 
-`MODEL_VARIANTS` records the effort each model wants. Only models whose preference differs from `DEFAULT_VARIANT` (`"high"`) are listed:
+`MODEL_VARIANTS` records the effort each model wants. Only models whose preference differs from the default, or which expose no variant at all, are listed:
 
 ```js
 const MODEL_VARIANTS = {
+  "opencode/mimo-v2.6-flash-free": "",   // no variant: send none
   "opencode/beam-free": "max",
   "opencode/deepseek-v4.1-flash-free": "max"
 };
 ```
 
-An unlisted model keeps the default rather than failing on a typo. A per-run `<!-- MODEL: ... -->` override is accepted only for `allowedModels()`; it lets a reviewer post a review on another known model when DeepSeek is quota-blocked, without editing the file.
+`DEFAULT_VARIANT` is `"high"`. An **unlisted** model keeps the default rather than failing on a typo. An entry whose value is the **empty string** is different: it means the endpoint exposes no variant for that model, so the run must be sent without one. `variantFor(model)` therefore distinguishes "not listed" from "listed with an empty value"; a plain `MODEL_VARIANTS[model] || DEFAULT_VARIANT` would collapse the two and turn the empty entry back into `high`, which is exactly the failure the map shape exists to prevent. A per-run `<!-- MODEL: ... -->` override is accepted only for `allowedModels()`; it lets a reviewer post a review on another known model when DeepSeek is quota-blocked, without editing the file.
 
-`resolveModel(body)` picks `review` on `/^\s*\/oc\s+review\b/`, otherwise `coding`. `triage.yml` asks for `triage` by name. The workflow contains a default `OPENCODE_MODEL`, but the selected role model is exported into the job environment at run time.
+`resolveModel(body)` picks `review` on `/^\s*\/oc\s+review\b/`, otherwise `coding`. `triage.yml` asks for `triage` by name. The workflow carries a default `OPENCODE_MODEL`, but the selected role model **and** variant are exported into the job environment at run time as `SELECTED_MODEL`/`SELECTED_VARIANT`, and `OPENCODE_MODEL` is overwritten with the selected model so the commit hook cannot name a model that did not run.
 
 ### Capability-based compare route
 
@@ -121,7 +122,7 @@ Verification belongs in the PR body. The issue number must not be repeated after
 
 | Role | Model | Effort | Independence |
 |---|---|---|---|
-| `coding` (DEV/`/oc fix`) | `opencode/beam-free` | `max` | writes the change |
+| `coding` (DEV/`/oc fix`) | `opencode/mimo-v2.6-flash-free` | none (`""`) | writes the change |
 | `review` (`/oc review`) | `opencode/deepseek-v4.1-flash-free` | `max` | different model from the writer |
 | `triage` | `opencode/deepseek-v4.1-flash-free` | `max` | same model as review |
 
@@ -145,8 +146,9 @@ A trigger comment may carry an HTML marker:
 | 2026-11-06 | crouton | DeepSeek | first JFAT batch |
 | 2026-11-09 | Inkling | DeepSeek | second JFAT round; review/triage same model |
 | 2026-11-20 | Beam | DeepSeek | Inkling deprecated (`Model unavailable`); Beam is coding-focused |
+| 2026-12-02 | Mimo | DeepSeek | Beam replaced; Mimo exposes no effort variant, so coding runs with `variant: ""` |
 
-`crouton-alpha-free` and `inkling-2-small-free` are no longer in `MODEL_VARIANTS`; an override naming them is rejected by `allowedModels()`.
+`crouton-alpha-free` and `inkling-2-small-free` are no longer in `MODEL_VARIANTS`; an override naming them is rejected by `allowedModels()`. `beam-free` remains in `MODEL_VARIANTS` (at `max`) so it is still a valid explicit override, even though it no longer runs the coding role by default.
 
 ## Control Flow
 
@@ -179,7 +181,7 @@ The order matters: the base check runs **before** the merge call, so a stale bra
 | `ticket-runner.test.js` | refusal before MERGE, `--force` does not bypass, history event |
 | `orchestrator.test.js` | auto-merge refusal and human-approval path |
 
-Run the suite with `node --test .github/scripts/tests/*.test.js` (347 cases).
+Run the suite with `node --test .github/scripts/tests/*.test.js` (329 cases on Node 24).
 
 ## Gotchas & Non-Obvious Behavior
 
@@ -189,6 +191,8 @@ Run the suite with `node --test .github/scripts/tests/*.test.js` (347 cases).
 - **`--force` is not a base-currency override.** Only the GitHub UI merge button is.
 - **Review and triage are the same model.** Independence is preserved against the writer, not against the triager.
 - **A deprecated coding model breaks every DEV turn.** Inkling was retired because the provider answered "Model unavailable"; the role model must be a model the provider still serves, not merely one that passed a probe earlier.
+- **A model with no variant must be listed with an empty string.** `variantFor` distinguishes "unlisted" (take `DEFAULT_VARIANT`, `high`) from "listed as `""`" (send no variant). Using `||` collapses the two and makes the run fail with "Variant unavailable".
+- **Effort entries are endpoint-specific.** `mimo-v2.6-flash-free` rejects every effort value; do not give it a non-empty entry. Verify against the live endpoint when adding a model, rather than copying another model's ladder.
 - **DeepSeek quota is a single point of failure** for review; the per-run `<!-- MODEL: -->` override is the escape hatch.
 - **`mergeSubject` only strips numeric decorations.** A status phrase in the PR title survives into the squash subject unless the author removes it.
 - **GitHub usually dismisses approvals after a branch update.** The human remedy says to approve again.

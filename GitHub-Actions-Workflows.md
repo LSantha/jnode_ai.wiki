@@ -96,7 +96,7 @@ Triggered by issue or PR comments containing `/oc`; only collaborators, members,
 2. Copy `.github/qemu/jnode.properties` for build config
 3. Cache the ISO (`actions/cache@v4`, key `jnode-iso-${{ hashFiles('**/*.java','**/build.xml','build.sh') }}`), build `sh build.sh cd-x86-lite` if needed
 4. **Preflight** (`timeout-minutes: 2`): read the anonymous `api.github.com/rate_limit` core remaining; fail when it is unreadable or `<= 1`, so the agent step is skipped (`steps.preflight.outcome == 'success'`)
-5. Run the OpenCode agent with the role-selected model (`beam-free` for coding, `deepseek-v4.1-flash-free` for review), `variant: max`, `use_github_token: true`, via the pinned `anomalyco/opencode/github@v1.19.6` (`timeout-minutes: 85`)
+5. Run the OpenCode agent with the role-selected model (`mimo-v2.6-flash-free` for coding with no effort variant, `deepseek-v4.1-flash-free` at `max` for review), `use_github_token: true`, via the pinned `anomalyco/opencode/github@v1.19.6` (`timeout-minutes: 85`)
 6. Post-step: apply an `agent/*` label (a failed preflight becomes `agent/blocked`), and close the issue only when the evidence gate allows it
 
 All three agent workflows pin `anomalyco/opencode/github@v1.19.6`; there are no `@latest` references. Per-step timeouts are 85 (opencode), 15 (triage) and 45 (wiki) minutes.
@@ -209,9 +209,9 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 | `orchestrator.js` | `.github/scripts/orchestrator.js` | Batch orchestration logic |
 | `trusted-author.js` | `.github/scripts/trusted-author.js` | Allowlist and bot detection shared by the runners and workflow guards |
 | `watchdog.js` | `.github/scripts/watchdog.js` | Evidence-based trigger re-emitter (dry-run by default) |
-| `prepare-commit-msg` | `.github/hooks/prepare-commit-msg` | `Assisted-by:` trailer + agent co-author strip |
+| `prepare-commit-msg` | `.github/hooks/prepare-commit-msg` | Multi-source `Assisted-by:` trailer + agent co-author strip |
 | `sync-labels.js` | `.github/scripts/sync-labels.js` | Label bootstrap CLI |
-| `tests/*.test.js` | `.github/scripts/tests/` | 347 `node:test` unit tests |
+| `tests/*.test.js` | `.github/scripts/tests/` | 329 `node:test` unit tests (Node 24) |
 | `AGENTS.md` | `.github/AGENTS.md` | 304-line pipeline spec |
 
 ## Gotchas
@@ -222,7 +222,8 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 - **Wiki auto-push** — the wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push. See [[Changelog]].
 - **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml`, `orchestrator.yml` and `watchdog.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
 - **Agent pushes use the PAT, not `GITHUB_TOKEN`.** `opencode.yml` checks out with `persist-credentials: false` and installs `GH_PAT` as the https extraheader. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and GitHub parks the PR's Java CI run in `action_required`, stalling the loop.
-- **Agent models are selected per role, not only by the workflow default.** `.github/scripts/model-config.js` maps `coding` to `opencode/beam-free` (from 2026-11-20; Inkling was deprecated) and both `review` and `triage` to `opencode/deepseek-v4.1-flash-free` (all at `max` effort). `opencode.yml` still carries `OPENCODE_MODEL` as a fallback and exports the selected role model into the job; `triage.yml` and `wiki-update.yml` pass the DeepSeek model as `with: model`. A per-run `<!-- MODEL: -->` override is limited to `allowedModels()`. See [[Agent-Factory-Controls]].
+- **Agent models are selected per role, not only by the workflow default.** `.github/scripts/model-config.js` maps `coding` to `opencode/mimo-v2.6-flash-free` (from 2026-12-02) and both `review` and `triage` to `opencode/deepseek-v4.1-flash-free` (at `max` effort). Mimo exposes no effort variant, so `MODEL_VARIANTS` lists it as `""` and the job sends no variant; review still sends `max`. `opencode.yml` still carries `OPENCODE_MODEL` as a fallback and exports the selected role model/variant into the job; `triage.yml` and `wiki-update.yml` pass the DeepSeek model as `with: model`. A per-run `<!-- MODEL: -->` override is limited to `allowedModels()`. See [[Agent-Factory-Controls]].
+- **The ant builder heap is 2G, overridable with `JNODE_MAXHEAP`.** Boot-image generation OOM'd at the old 768M ceiling on the 64-bit image; `build.sh` now defaults to `-Xmx2G` and `build.bat` sets `JNODE_MAXHEAP=2G` when unset. See [[Build-System]].
 - **A stale base refuses the merge.** `checkBaseCurrency()` runs before MERGE (including `--force`) and before auto-merge; a branch that does not contain the base tip records `merge_refused_base_stale` and returns to REVIEW/HUMAN_REVIEW. The documented escape is the GitHub UI merge button.
 - **Permissions** — agent workflows need `id-token: write` for OIDC and `contents: write` for wiki cloning. `triage.yml` deliberately has neither, which is what makes a push impossible.
 - **Workflow run names are load-bearing** — `ticket-runner.js` extracts the issue number from `Triage #123 - title` in `workflow_run.display_title`. Renaming the workflow breaks auto-start after triage.
