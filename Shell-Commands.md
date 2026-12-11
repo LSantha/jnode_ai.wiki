@@ -151,7 +151,7 @@ private final FlagArgument argDecode;   // -d / --decode
 private final FileArgument argFiles;    // MULTIPLE | OPTIONAL | EXISTING
 ```
 
-- **Java 1.6 has no `java.util.Base64`**, so the codec is self-contained: a 64-character alphabet, `=` padding, `encodeLine`/`decodeQuantum` static helpers.
+- **`java.util.Base64` is Java 8** and JNode targets 1.7, so the codec is self-contained: a 64-character alphabet, `=` padding, `encodeLine`/`decodeQuantum` static helpers.
 - Encoding reads from stdin or each file argument and writes to stdout, wrapping at **76 columns** (`LINE_LENGTH`) with a trailing newline — 57 input bytes per line (`BYTES_PER_LINE`). It reads whole 57-byte lines with `fill()` rather than relying on `InputStream.read` returning a full buffer.
 - The decoder skips `\n`/`\r`, so GNU-wrapped and CRLF-wrapped input both work. Like GNU it decodes an **unpadded final quantum** as far as it can, but reports `<name>: invalid base64 input` on **stderr** and exits **1** because the quantum was incomplete. Characters outside the alphabet do the same; the error is reported once per stream.
 - `-d`/`--decode` is declared inside an `<optionSet>`; the files argument is a `<repeat minCount="0">`, so `base64 a b` and stdin both work.

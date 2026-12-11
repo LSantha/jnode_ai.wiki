@@ -6,24 +6,43 @@
 
 | Rule | Detail |
 |------|--------|
-| Java target | 1.6 (no lambdas, no try-with-resources, no diamond operator, no multi-catch) |
+| Java target | 1.7 (`java.source`/`java.target` in `all/build.xml`; Java 7 features are in favour where they make sense) |
 | File encoding | US-ASCII only |
 | Formatter | `jnode-eclipse-formatter-settings.xml` in repo root |
 | License header | LGPL 2.1, present in all source files |
 
-## Java 1.6 Restrictions
+## Java Level Rules
 
-Since JNode targets Java 1.6, **do not use**:
+The build compiles at **1.7** (`-source 1.7 -target 1.7`, set once in `all/build.xml`
+and inherited by every module). The classlib is at the OpenJDK 7 level, so the 7 API
+and language surface is the working set.
 
-- Lambda expressions (`->`)
-- Method references (`Class::method`)
+**Prefer the Java 7 features where they make sense** — all of them compile at 1.7 and
+run on JNode's VM (Coin: diamond, strings-in-`switch`, multi-catch and
+try-with-resources were compiled *and executed* in the guest during the upgrade):
+
 - Diamond operator (`new ArrayList<>()`)
-- Try-with-resources (`try (...)`)
+- Strings in `switch`
 - Multi-catch (`catch (A | B e)`)
-- `String.isEmpty()` is available (Java 1.6+) — prefer it over `.length() == 0`
-- `@Override` on interface methods (allowed only from Java 1.6+, use cautiously)
-- `java.util.Objects` (Java 1.7+)
-- `java.nio.file` package (Java 1.7+)
+- Try-with-resources (`try (...)`) — needs `AutoCloseable`/`Throwable.addSuppressed`,
+  both present in the current classlib
+- `java.util.Objects` — available in the current classlib, use it rather than
+  hand-rolled null/equals helpers
+
+**Still not available** (do not use):
+
+- Lambdas (`->`) and method references (`Class::method`) — Java 8
+- `java.util.Base64`, `Process.isAlive()`, `Process.poll()`, `Process.waitFor(long, TimeUnit)`,
+  `ProcessHandle` — Java 8
+- `java.nio.file` — in `classlib.jar` but dead: JNode ships no
+  `sun.nio.fs` `FileSystemProvider`, so no default filesystem exists, and no plugin
+  descriptor exports the package, so it never reaches the boot image
+- `java.lang.invoke`, `java.lang.ClassValue`, and `java.util.concurrent`'s
+  `ForkJoinPool`/`ForkJoinTask`/`ForkJoinWorkerThread`/`Phaser`/`ThreadLocalRandom`/`TransferQueue`
+  — not in the classlib at all
+
+`String.isEmpty()` is available (Java 6+) — prefer it over `.length() == 0`.
+`@Override` on interface methods is allowed (Java 6+).
 
 ## Annotation Patterns
 

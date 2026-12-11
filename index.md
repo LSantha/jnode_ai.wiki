@@ -27,7 +27,7 @@
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
 | [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal; OpenJDK `java.io` (2026.11.22_01), `java.nio` (2026.11.24_01) and `Thread` (2026.11.27_01) adoption | `core/src/classpath/`, `core/src/openjdk/` |
-| [[Code-Conventions]] | Java 1.6 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
+| [[Code-Conventions]] | Java 1.7 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
 | [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid, scheduler-pump, OpenJDK `Thread` integration and `threadStatus` mirroring | `core/src/core/org/jnode/vm/scheduler/`, `core/src/openjdk/vm/java/lang/NativeThread.java` |

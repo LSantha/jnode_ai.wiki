@@ -276,4 +276,4 @@ Consequence for the suite: every `nbDecimals` test uses a small value (0-4), so 
 - [[JNAsm-Instruction-Encoding]] — the textual assembler's encoding tables, as opposed to `X86BinaryAssembler`'s runtime emit path that `X86StreamTest` covers.
 - [[X87-FPU-Support]] — the guest-side `main()` test programs (`ConversionTest`, `RintTest`, `StrictMathTest`) that cover what host JUnit cannot.
 - [[Agent-Issue-Pipeline]] — the automation that produced these conversions and the merge gate that admits them.
-- [[Code-Conventions]] — Java 1.6 target that these tests are written against.
+- [[Code-Conventions]] — the Java 1.7 target these tests are written against.

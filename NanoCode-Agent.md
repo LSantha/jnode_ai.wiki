@@ -162,7 +162,7 @@ Four JNode-specific behaviours are load-bearing:
 
 Live output is streamed by a daemon poller that diffs `capture.size()` against `printed` every 200 ms and prints complete lines as `  <ESC>[2m| <line>`, so a long `javac` stays visible. Every stage's stderr also goes into `capture` so the agent sees error text. The capture is decoded ISO-8859-1; empty output reports `(no output)`, a non-zero return appends `[exit N]`.
 
-`BashTool` needs the same treatment for a different reason: Java 6 has neither `Process.poll()` nor `waitFor(timeout)`, so it spawns a `reader` daemon (draining stdout into a `LinkedBlockingQueue<String>` with a `"nanocode-eof"` sentinel) and a `waiter` daemon (publishing the exit code into an `int[] exitCodeBox` initialised to `Integer.MIN_VALUE`), and the main thread polls the queue every 250 ms.
+`BashTool` needs the same treatment for a different reason: `Process.poll()` and `waitFor(timeout)` are Java 8 and JNode targets 1.7, so it spawns a `reader` daemon (draining stdout into a `LinkedBlockingQueue<String>` with a `"nanocode-eof"` sentinel) and a `waiter` daemon (publishing the exit code into an `int[] exitCodeBox` initialised to `Integer.MIN_VALUE`), and the main thread polls the queue every 250 ms.
 
 ## Gotchas & Non-Obvious Behavior
 
@@ -179,7 +179,7 @@ Live output is streamed by a daemon poller that diffs `capture.size()` against `
 - **`Config.getConfigFilePath()` always returns `null`** — the field is never assigned. `getInputFilePath()` is.
 - **With no API key, `Config.load` returns before `resolveApi`**, so `model`, `max_turns` and the rest are left at Java defaults.
 - **`renderMarkdown` only handles `**bold**`.** No headings, lists or code fences.
-- **Java 6 throughout**: no lambdas, no diamond, no try-with-resources, no `Process.waitFor(timeout)`, no `ProcessHandle`. `replaceAll`, array `subarray` and the whole JSON codec are hand-rolled for that reason.
+- **Java 7 constraint set**: no lambdas or method references (Java 8), no `Process.waitFor(timeout)`/`ProcessHandle` (also Java 8). Diamond, multi-catch and try-with-resources are available now but the nanocode tree predates that and still uses anonymous classes and hand-rolled helpers; `replaceAll`, array `subarray` and the whole JSON codec are hand-rolled for that reason.
 
 ## Plugin Descriptor
 

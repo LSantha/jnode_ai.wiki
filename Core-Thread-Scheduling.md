@@ -128,7 +128,7 @@ The `VmThreadQueue` is a priority-sorted run queue. Threads are ordered first by
 
 ## OpenJDK `java.lang.Thread` Integration
 
-Classlib `2026.11.27_01` replaced the GNU Classpath `Thread` with the OpenJDK 6 one (JNode-ported). The VM-side overlay is `core/src/openjdk/vm/java/lang/NativeThread.java` (16 native methods), and the integration changed how `VmThread` and `java.lang.Thread` relate:
+Classlib `2026.11.27_01` replaced the GNU Classpath `Thread` with the OpenJDK one (OpenJDK 6 at that release; the classlib later moved to the OpenJDK 7 level). The VM-side overlay is `core/src/openjdk/vm/java/lang/NativeThread.java` (16 native methods), and the integration changed how `VmThread` and `java.lang.Thread` relate:
 
 - **The `VmThread` is created once, from `Thread#init` via `setPriority0`** — the hook the Classpath `Thread` used in its constructor. `vmThread` is therefore never null, no native method needs a null check, and `IdleThread`/`IRQThread` keep the priorities they set in their constructor bodies. Lazy creation in `start0` was the root cause of the integration regression: the idle thread ran at `NORM_PRIORITY` and starved real threads (boot 12.3 s → 50.7 s).
 - **Scheduler state is mirrored into `Thread.threadStatus`.** `VmThread.setThreadState()` writes the VM state and calls `ThreadHelper.setThreadStatus(javaThread, toJavaThreadStatus(state))` with `0/1/2/4/8/16`, matching `NativeVM.getThreadStateValues`. Without it, `Thread.getState()` would report `RUNNABLE` for every live thread because the field is only otherwise written by `start0` and `onExit`.

@@ -204,7 +204,7 @@ The resolver skill's review contract (`.opencode/skills/jnode-issue-resolver/SKI
 
 | Marker | Meaning | Required action |
 |--------|---------|-----------------|
-| 🔴 | Must-fix: bug, license violation, Java 1.6 violation, missing test | request changes |
+| 🔴 | Must-fix: bug, license violation, Java level violation (Java 8+ API, or a Java 7 feature used in a 1.7-safe way), missing test | request changes |
 | 🟡 | Should-fix: correctness, test validity, maintainability, or a tracked follow-up | request changes; a deferred 🟡 requires a follow-up issue created in the same review |
 | 🟢 | Nit: typo, formatting, optional refactor | comment, do not block |
 

@@ -90,7 +90,7 @@ The precompile list is load-bearing. `java.nio.Bits.<clinit>` calls `Unsafe.getU
 
 ### Example: NativeThread — the OpenJDK `java.lang.Thread`
 
-`2026.11.27_01` replaces the GNU Classpath `Thread` with the OpenJDK 6 one. The VM-side overlay is `core/src/openjdk/vm/java/lang/NativeThread.java` (16 native methods), replacing the old `classpath/vm` implementation. The scheduler-side design is covered in [[Core-Thread-Scheduling]]; the native-method contract is:
+`2026.11.27_01` replaces the GNU Classpath `Thread` with the OpenJDK one (OpenJDK 6 at that release; the classlib later moved to the OpenJDK 7 level). The VM-side overlay is `core/src/openjdk/vm/java/lang/NativeThread.java` (16 native methods), replacing the old `classpath/vm` implementation. The scheduler-side design is covered in [[Core-Thread-Scheduling]]; the native-method contract is:
 
 | Area | Behaviour |
 |---|---|
