@@ -23,8 +23,9 @@ This approach allows JNode to:
 | `core/src/openjdk/vm/java/net/*.java` | Network API patches (Socket, Datagram, InetAddress) |
 | `core/src/openjdk/vm/java/awt/*.java` | AWT native peer implementations |
 | `core/src/openjdk/vm/sun/misc/*.java` | Sun internal classes (Unsafe, Signal, VM support) |
-| `core/src/openjdk/vm/sun/management/*.java` | Management and diagnostic interfaces |
-| `core/src/openjdk/vm/sun/font/*.java` | Font rendering native implementations |
+| `core/src/openjdk/vm/java/lang/invoke/*.java` | JDK 8 `java.lang.invoke` native stubs (`NativeMethodHandle`, `NativeMethodHandleNatives`, `NativeAnonymousClassLoader`) |
+| `core/src/openjdk/vm/sun/management/*.java` | Management and diagnostic interfaces, including `NativeVMManagementImpl` |
+| `core/src/openjdk/vm/sun/font/*.java` | Font rendering native implementations (`NativeFreetypeFontScaler`) |
 
 ## How It Works
 
@@ -145,6 +146,31 @@ The scale factor keeps the intermediate `r*r` near 1, and `mx * sqrt(...)` recon
 
 `StrictMath` is a VM-side class (see the `sin` livelock above), so a numerical defect here is not an application exception; it silently produces wrong results in every guest calculation that calls `Math.hypot`.
 
+### Example: `java.lang.invoke` — JDK 8 Stub Surface
+
+Classlib `2026.12.13_01` switched to the OpenJDK 8 (jdk8-b132) `java.lang.invoke` implementation. JNode does not implement method-handle linking, so the VM side is a deliberate stub surface:
+
+- `NativeMethodHandleNatives` registers the 8 natives (`resolve`, `getMembers`, the field-offset/base natives, `setCallSiteTargetNormal`/`Volatile`, `init`/`expand`) so class initialization succeeds. `resolve` returns a `MemberName` type but the linking paths throw `UnsupportedOperationException`.
+- `NativeMethodHandle` declares `invokeExact`/`invoke`/`invokeBasic` and `linkToVirtual`/`Static`/`Special`/`Interface` with the polymorphic `(Object[])Object` signature.
+- `NativeReflection` gains the no-arg `getCallerClass()` that Java 8's `MethodHandles.lookup()` needs.
+- `NativeUnsafe.shouldBeInitialized` backs the invoke initialization barriers.
+- `NativeAnonymousClassLoader` matches the JDK 8 `AnonymousClassLoader` native.
+- The core descriptors export `java.lang.invoke.*`, `sun.invoke.*` and the VM overlay packages.
+
+Handle creation still fails with a clear `UnsupportedOperationException`. The stubs exist so the class library can initialize and the rest of the VM can boot; they are not a working invoke implementation.
+
+### Example: `sun.management` Native Surface
+
+`NativeVMManagementImpl` was missing two natives declared by the 7-level `VMManagementImpl`, so the class failed to link. `isThreadAllocatedMemoryEnabled` reports `false` (JNode has no thread-allocated-memory accounting) and `getUptime0` returns the time since the current isolate came up. `getVmArguments0`'s helper declared `String` where the native is `String[]`, leaving it unmarshalled and breaking `RuntimeMXBean.getInputArguments()` with an NPE; it now returns an empty array, which is correct for a CD-booted VM with no `java` command line.
+
+Together with the `2026.12.10_02` classlib these took `OperatingSystemMXBeanTest`, `RuntimeMXBeanTest` and `ClassLoadingMXBeanTest` from red to passing.
+
+### Example: `sun.font` — Fontconfig Fallback and Scaler Signature
+
+Classlib `2026.12.12_01` makes `sun.font.FontManager` skip the fontconfig path when the `GraphicsEnvironment` is not a `SunGraphicsEnvironment`. JNode's is `org.jnode.awt.JNodeGraphicsEnvironment`, so `getFontConfigFUIR()` used to reach fontconfig machinery without the Sun GE natives and now returns a plain logical font early.
+
+Separately, `NativeFreetypeFontScaler.createScalerContextNative` declared an extra boolean parameter that the classlib declaration does not have, so native replacement lookup failed with `ClassFormatError`. `sun.font` is exported from `rt.vm` so the `sun.font.Native*` replacements are included in `jnode-core.jar` and the system RtJar.
+
 ## Gotchas & Non-Obvious Behavior
 
 - **No JNI**: All native methods use VM Magic instead of JNI, requiring special compiler support.
@@ -159,7 +185,9 @@ The scale factor keeps the intermediate `r*r` near 1, and `mx * sqrt(...)` recon
 - **The adopted java.io streams hold no handle field.** The descriptor→handle map in `VMIOUtils` is the single association; a descriptor shared by two streams shares one `VMFileHandle`.
 - **Append is not a real open mode.** `openAppend` is `WRITE` plus seek-to-end; a concurrent writer can still interleave after the seek.
 - **`FileDescriptor.sync()` is only as durable as `FSFile.flush()`.** It shares the close-time flush path and does not force a FAT copy beyond that.
-- **`classlib.jar` version sensitivity now includes the `java.io`, `java.nio` and `java.lang.Thread` classes.** `2026.11.22_01` replaced the GNU Classpath file streams with OpenJDK's, `2026.11.24_01` replaced the `java.nio` buffers (and dropped the GNU charset package), and `2026.11.27_01` replaced `java.lang.Thread`. The `Native*` classes must track the native method signatures of the shipped classlib.
+- **`java.lang.invoke` is a boot-enabling stub, not an implementation.** Do not treat a successful class initialization as working method handles; creation still throws `UnsupportedOperationException`.
+- **The `sun.management` helper signatures must match the natives exactly.** A `String` helper for a `String[]` native returns unmarshalled garbage and breaks `RuntimeMXBean.getInputArguments()` with an NPE.
+- **`classlib.jar` version sensitivity now includes the `java.io`, `java.nio`, `java.lang.Thread` and `java.lang.invoke` classes.** `2026.11.22_01` replaced the GNU Classpath file streams with OpenJDK's, `2026.11.24_01` replaced the `java.nio` buffers (and dropped the GNU charset package), and `2026.11.27_01` replaced `java.lang.Thread`. The `Native*` classes must track the native method signatures of the shipped classlib.
 - **`java.nio.Bits` and the heap buffers must be AOT-compiled.** `Bits.<clinit>` calls `Unsafe.getUnsafe()` and the JIT uses `ByteBuffer.wrap`; a runtime recompile from inside another compile recurses until the stack overflows. Keep `Bits`/`HeapByteBuffer*` in `core-classes.txt`.
 - **Direct memory needs no side map.** The requested size lives in the 8-byte header of the block; a `Map<Long,MemoryResource>` initialized mid-JIT re-entered the compiler and crashed the boot.
 - **`Unsafe.pageSize()` is the native page size (4 KiB), not the VM mapping granularity (4 MiB).** Using the latter would make every direct buffer allocate `cap + 4 MiB`.

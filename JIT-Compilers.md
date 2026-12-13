@@ -26,9 +26,10 @@ The JIT compilers are written entirely in Java and run within the JNode VM itsel
   1. **IR Generation:** Translates bytecode into an Intermediate Representation (`IRControlFlowGraph`).
   2. **SSA Construction:** Converts the IR into Static Single Assignment form (`cfg.constructSSA()`).
   3. **Optimization passes:** Performs optimizations on the SSA graph (`cfg.optimize()`, `cfg.removeUnusedVars()`).
-  4. **De-SSA:** Reverts SSA form (`cfg.deconstrucSSA()`, `cfg.removeDefUseChains()`).
-  5. **Register Allocation:** Uses a Linear Scan Allocator (`LinearScanAllocator.java`) based on computed Live Ranges.
-  6. **Code Generation:** Emits native x86 code from the optimized IR (`X86CodeGenerator.java`).
+  4. **De-SSA:** Reverts SSA form (`cfg.deconstrucSSA()`, `cfg.removeDefUseChains()`), with `foldConstantCompares` between deSSA and the second `removeUnusedVars`.
+  5. **SCCP-lite:** Folds constant conditional branches and sweeps unreachable blocks (`cfg.foldConstantBranchesAndSweepUnreachable()`, gated by `jnode.l2.branchfold`, ANCHOR-L2-255).
+  6. **Register Allocation:** Uses a Linear Scan Allocator (`LinearScanAllocator.java`) based on computed Live Ranges.
+  7. **Code Generation:** Emits native x86 code from the optimized IR (`X86CodeGenerator.java`).
 
 ## Key Components
 
@@ -67,6 +68,7 @@ The global x87 control word is set once by `init_fpu` in `core/src/native/x86/cp
 - [[X87-FPU-Support]] — x87 control word, `emitF2I`/`emitF2L`, JLS conversion, `StrictMath` argument reduction
 - [[L1-Compiler-Deep-Dive]] — Detailed walkthrough of the VirtualStack, Item state machine, register allocation, and optimization limits
 - [[L2-Compiler-Deep-Dive]] — SSA-based IR, linear-scan register allocator, optimization pipeline, and x86 code generation
+- [[L2-Oracle-Harness]] — differential execution oracle, census, pure L2/L2 boot gate
 - [[VM-Magic]] — How magic annotations interact with the JIT.
 - [[Code-Conventions]] — Explains compiler-related annotations like `@Inline` and `@NoOptCompilePragma`.
 - [[Build-System]] — How `BootImageBuilder` pre-compiles code.

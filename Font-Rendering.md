@@ -102,6 +102,10 @@ This gives the Swing console continuous box-drawing even when the TTF has no mat
 
 `RenderCache` holds `GlyphRenderer` instances keyed by glyph + size. Each renderer precomputes a master shape/SAT at `MASTER_HEIGHT = 128`, enabling scaling to any requested size.
 
+`TTFTextRenderer` additionally caches the **rasterized alpha copy plus ink origin per glyph index**, per font renderer instance. Before this, every paint re-rasterized every glyph through the scaler into the shared alpha raster. On a cache hit the cached alpha raster is restored, avoiding per-paint scaler work for repeated text such as button labels, scores and console text.
+
+The cache is keyed by glyph index rather than character, so it follows the same cmap resolution as rendering. It is per renderer instance, not global: a size or style change belongs to a different renderer.
+
 ## Gotchas
 
 - **Default is still BDF** (`jnode.font.renderer=bdf`). Use `-Djnode.font.renderer=ttf` to exercise the TTF path.

@@ -30,10 +30,10 @@ The IR is built in Static Single Assignment (SSA) form, where each variable is a
 3. **SSA Conversion**: The IR is converted to SSA form using `SSAStack`, inserting Phi functions at merge points.
 
 4. **Optimization**: Various optimizations are applied:
-   - Constant propagation
-   - Common subexpression elimination
-   - Dead code elimination
-   - Loop invariant code motion
+   - Constant propagation and per-quad constant folding
+   - Compare folding into branch shapes (`foldConstantCompares`, ANCHOR-L2-242)
+   - Dead code elimination via liveness
+   - SCCP-lite constant branch folding plus unreachable-block sweep (`foldConstantBranchesAndSweepUnreachable`, ANCHOR-L2-255), after deSSA and before `fixupAddresses`
 
 5. **Register Allocation**: `LinearScanAllocator` maps virtual registers to physical registers.
 
@@ -59,7 +59,8 @@ In SSA form:
 - **Phi Functions**: SSA phi functions are virtual instructions that select values based on control flow history—they don't map directly to machine instructions.
 - **Linear Scan**: The register allocator uses linear scan, which is fast but may not produce optimal code compared to graph coloring.
 - **Block Ordering**: IRBasicBlock ordering affects generated code locality.
-- **Exception Handling**: Exception edges in the CFG are modeled as implicit branches.
+- **Exception Handling**: Exception edges in the CFG are modeled as implicit branches. The SCCP-lite unreachable sweep always keeps exception-handler entries.
+- **Branch folding is order-sensitive**: fold constant branches after deSSA but before `fixupAddresses`, so the dense addresses consumed by range analysis are renumbered after dead blocks are removed.
 
 ## Related Pages
 

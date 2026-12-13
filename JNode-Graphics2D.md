@@ -100,11 +100,18 @@ The video driver layer supports multiple bit-depths (8bpp indexed, 16bpp, 24bpp,
 
 When a `JInternalFrame` is occluded, Swing still repaints its full bounds — JNode has no per-component damage tracking. Without clipping, the lower frame's pixels are painted over the frames stacked above it, which is what users see as windows "bleeding" through each other.
 
-JNode fixes this with a list of visible regions in desktop coordinates, computed per window from the `JDesktopPane` z-order and intersected with each image blit. `null` means *no restriction* (the fast path); an **empty** list means *fully covered — draw nothing*.
+JNode fixes this with a list of visible regions in desktop coordinates, computed per window from the `JDesktopPane` z-order. `null` means *no restriction* (the fast path); an **empty** list means *fully covered — draw nothing*.
+
+There are two helper families now:
+
+- `getWindowPaintRegions(JInternalFrame)` clips a window against **popups only**. Ordinary window-over-window clipping moved to the desktop-frame path, because the desktop pass clears and repaints popups itself.
+- `getDesktopFramePaintRegions(...)` computes the desktop pass as screen minus popups; visible popups are then repainted back-to-front on top. `DesktopFramePeer` expands its paint clip by 8 px because popups paint outside their bounds.
+
+The clip list is stored in **device coordinates**, converted once when set, not re-derived under the current transform. Re-deriving it transposed rotated-painter damage clips (vertical scrollbar tracks became horizontal strips) and left stale thumb caps after scrolling.
 
 ### Computing the Regions — `SwingToolkit`
 
-`gui/src/awt/org/jnode/awt/swingpeers/SwingToolkit.java:437-487`:
+The original window helper (`gui/src/awt/org/jnode/awt/swingpeers/SwingToolkit.java`) is shown below. Since 2026-12 its occlusion loop keeps **popups only**; the ordinary-frame case moved to the desktop-frame helper:
 
 ```java
 List<Rectangle> getWindowPaintRegions(JInternalFrame source) {
@@ -162,7 +169,7 @@ The parameter type is `JInternalFrame`, not `SwingBaseWindow` — `SwingBaseWind
       new JNodeGraphics2D(this) : GraphicsFactory.getInstance().createGraphics(this);
   ```
   `JNodeGraphics2D extends AbstractSurfaceGraphics2D extends AbstractGraphics2D` — **not** a `SurfaceGraphics2D`, so the clip is silently dropped on that branch. But JNode sets `res.put("gnu.javax.swing.noGraphics2D", "true")` at `core/src/core/org/jnode/vm/VmSystem.java:339`, so on JNode the factory always returns a `JNodeSurfaceGraphics2D` and the clip is live in production.
-- `DesktopFramePeer.getGraphics()` (`DesktopFramePeer.java:320-323`) is **not** given a paint clip.
+- `DesktopFramePeer.getGraphics()` now installs desktop paint regions (screen minus popups); the desktop pass clears those regions and repaints the visible popups on top.
 
 ### Storing and Consuming It — `BasicSurfaceGraphics`
 
@@ -190,7 +197,9 @@ if (!r.isEmpty()) {
 
 `tx`/`ty` are the pre-clip transformed origin captured at `:519` / `:576`, so each sub-rectangle's source offset stays correct. All `drawImage` overloads funnel into these two — the scaled ones at `:636` / `:684` delegate after `AreaAveragingScaleFilter`, the sub-rectangle ones at `:273` / `:336-408` after `CropImageFilter`.
 
-**`paintClip` is not consulted by `clearRect` (`:125`), `copyArea` (`:155`), `fillRect`, or `SurfaceGraphics2D`'s own `drawImage`/`draw`/`fill`.** Only image blitting is clipped.
+The 2026-12 paint-region work widened the consultation. `drawRenderedImageImpl` iterates the `clipToPaint` bounds; blend loops check `paintClipContains`; screen surfaces use row-bulk `get/setRGBPixels`; and opaque (`sa >= 1`) sources take exact-integer single-tap fast paths. `hasPaintClip` is hoisted out of inner loops, and `BasicSurfaceGraphics.clipToPaint` still owns the region algebra. This is no longer an image-blit-only mechanism.
+
+`BasicSurfaceGraphics` has a singleton fast path when the clip is one region, and `BasicSurfaceGraphics.createCompatibleRaster` uses a mask-equal packed raster copy for opaque sources. The 8-argument `drawImage` corners are handled exclusively. The GNU `AbstractSurfaceGraphics2D` mirror is kept consistent with the JNode copy.
 
 ## Opaque `Color` Fast Path in `fillRect`
 
@@ -209,7 +218,9 @@ public void fillRect(int x, int y, int width, int height) {
 }
 ```
 
-Previously only `paint == null` took the fast path, so any `setPaint(new Color(r,g,b))` — which also propagates to `simpleGraphics.setColor` at `:766-774` — took the slow route: `getFillerImage` (`:1057-1081`) builds a `PaintContext` over a **hardcoded 800×600** device rect, rasterises per-pixel in Java, allocates a `BufferedImage`, and blits it. Now an opaque `Color` is treated as a solid fill. `getFillerImage` is still used for gradients and `TexturePaint`.
+Previously only `paint == null` took the fast path, so any `setPaint(new Color(r,g,b))` — which also propagates to `simpleGraphics.setColor` at `:766-774` — took the slow route: `getFillerImage` builds a `PaintContext`, rasterises per-pixel in Java, allocates a `BufferedImage`, and blits it. Now an opaque `Color` is treated as a solid fill.
+
+`getFillerImage` is still used for gradients and `TexturePaint`, but it uses a **row-bulk raster copy** instead of per-pixel component round-trips, plus a bounded value-keyed cache for immutable paints (`Color`, `GradientPaint`, `LinearGradientPaint`).
 
 ## Gotchas
 
@@ -219,9 +230,10 @@ Previously only `paint == null` took the fast path, so any `setPaint(new Color(r
 - **Double buffering overhead**: The current implementation renders to a `BufferedImage` then blits to the surface, adding a copy per update cycle
 - **Clip transformation**: `BasicSurfaceGraphics` handles origin translation; `JNodeSurfaceGraphics2D` applies an `AffineTransform` from the graphics origin for shape operations
 - **Lower z-order index means on top** — the opposite of the usual intuition. Every occlusion test in `SwingToolkit` and `WindowBar` uses `otherZ < frameZ` to mean "in front"
-- **Paint clipping only applies to `SurfaceGraphics2D`** — the `JNodeGraphics2D` branch silently drops `setPaintClip`
-- **Paint clipping only applies to `drawImage`** — `fillRect`, `draw`, `clearRect` and `copyArea` are not clipped
-- **`getFillerImage` assumes 800×600** — a hardcoded device rect that is wrong at any other resolution
+- **Paint clipping requires `SurfaceGraphics2D`** — the deprecated `JNodeGraphics2D` branch silently drops `setPaintClip`. Production uses `JNodeSurfaceGraphics2D` because `VmSystem` sets `gnu.javax.swing.noGraphics2D=true`.
+- **Clips are device-coordinate snapshots** — convert once at `setPaintClip` time; re-deriving under the current transform transposes rotated damage clips.
+- **`getFillerImage` has a bounded cache** — it is keyed by paint value and must not grow unbounded across arbitrary `Paint` objects.
+- **Window paint clipping is popup-only now** — ordinary occlusion is handled by `getDesktopFramePaintRegions` plus the desktop popup repaint pass.
 - **Unclamped `drawPixels`/`fillRect` corrupts neighbouring scanlines** — see [[Video-Driver-Architecture]]
 
 ## Related Classes

@@ -49,18 +49,45 @@ JNode supports multiple presentation layers:
 
 The `SwingToolkit` / `Desktop` layer manages window stacking, activation and repainting. Two independent mechanisms keep the framebuffer consistent:
 
-*   **Window paint clipping** — an occluded `JInternalFrame` still repaints its full bounds (there is no damage tracking), so `SwingToolkit.getWindowPaintRegions(JInternalFrame)` computes the visible regions from the `JDesktopPane` z-order and `SwingComponentPeer.getGraphics()` installs them via `SurfaceGraphics2D.setPaintClip(List<Rectangle>)`. `null` means unrestricted; an empty list means fully covered. See [[JNode-Graphics2D]].
+*   **Window paint clipping** — an occluded `JInternalFrame` still repaints its full bounds (there is no damage tracking), so `SwingToolkit.getWindowPaintRegions(JInternalFrame)` computes the visible regions from the `JDesktopPane` z-order and `SwingComponentPeer.getGraphics()` installs them via `SurfaceGraphics2D.setPaintClip(List<Rectangle>)`. `null` means unrestricted; an empty list means fully covered. Since 2026-12 the window helper treats **popups** as occlusion-only (it no longer clips against non-popup windows; ordinary window clipping moved into desktop-frame paint regions), and `getDesktopFramePaintRegions` computes the desktop pass as screen minus popups. The peer layer repaints visible popups back-to-front on top afterwards. See [[JNode-Graphics2D]].
+*   **Popup-aware desktop painting** — `DesktopFramePeer` gives direct component repaints a paint region of screen-minus-popups; the desktop pass clears those regions and repaints the visible popups in z-order. This keeps menus above the taskbar border and child submenus above their parents. Popups also paint a few pixels outside their bounds, so `DesktopFramePeer` expands its paint clip by 8 px and `SwingWindowPeer` repaints the desktop area expanded by 8 px when a popup hides.
 *   **Activation and taskbar stacking** — because a JNode window *is* a `JInternalFrame`, `isSelected()` is not a reliable "frontmost" test. `SwingToolkit.activateWindow` only calls `setSelected(true)` behind an `!f.isSelected()` guard, `Desktop.DesktopManagerImpl` overrides `dragFrame` but **not** `activateFrame`, and `WindowBar` iconifies on plain `isSelected()`. A full fix (explicit `toFront()`, an `activateFrame` override, and a `WindowBar.isTopFrame` z-order gate) landed on 2026-09-26 and was **reverted** on 2026-10-01, so "taskbar click iconifies the wrong window" and "a background window does not come forward" are pre-existing behaviour. See [[AWT-Peer-Implementation]] and [[DesktopFrame]].
 
 Swing's z-order is index-based with **lower index on top**, so "in front of me" is `otherZ < myZ`.
 
-## Desktop and Console Background
+## Desktop Background and Look & Feel
 
-The desktop and the framebuffer console share a brown background palette:
+Nimbus is the default look & feel (2026-12). `SwingToolkit.onInitialize` installs Nimbus and only falls back to Metal if installing Nimbus itself fails; a failure in the best-effort warming step no longer falls back. Settings > Look & Feel lists Nimbus once even when a newer classlib has already registered it.
 
-- `JNodeOceanTheme.DESKTOP_BG` is `0x453630` (a public `ColorUIResource`); `getDesktopColor()` returns it and `addCustomEntriesToTable()` sets `"DesktopPane.background"` to the same value.
-- `GradientBackground` (`gui/src/driver/org/jnode/driver/textscreen/fb/`) uses `base = new Color(0x45, 0x36, 0x30)`, `step = 1.0f / height`, and a shade ramp that returns black for `shade <= 0` and scales each channel by `shade` above it. The result is a black-to-brown vertical gradient, not a flat brown fill. `FbTextScreen` builds it at the buffered image's width/height; `clearScreen()` still fills black on ownership changes.
-- The shared constant keeps the Swing desktop and the framebuffer console from showing two different browns at startup.
+The desktop background now comes from the **active L&F**:
+
+- `Desktop.background` is a `ColorUIResource`, replaced by `BasicDesktopPaneUI.installDefaults` on every L&F switch. A saved user colour still wins, as a plain `Color`.
+- The hardcoded Metal brown was removed from `DesktopFrame`/`Desktop`, and `SetLFAction` no longer pins the startup colour across switches.
+- The desktop and the framebuffer console are no longer required to share one brown constant. `GradientBackground` (`gui/src/driver/org/jnode/driver/textscreen/fb/`) remains a black-to-brown vertical gradient for the framebuffer console (`base = new Color(0x45, 0x36, 0x30)`, step `1.0f/height`, black at `shade <= 0`), while the Swing desktop follows the active theme.
+- The framebuffer console gradient is still not a flat fill; reusing one colour for it gives a different visual result.
+
+## Input and Synthesized Events
+
+The keyboard path is no longer tied to the real keyboard's modifier state:
+
+- `KeyboardInterpreter.interpretKeycode(int keycode, int modifiers)` resolves a virtual keycode plus modifier state through the active layout and returns the character and virtual keycode a real keypress would produce. It never reads or writes the interpreter's own modifier state.
+- `KeyboardHandler` exposes the active layout interpreter so the Robot can use it.
+- `JNodeRobotPeer` builds key events from its own modifier bookkeeping and translates AWT button masks (`BUTTON1_MASK` etc.) to the `PointerEvent` bits `MouseHandler` expects. It also emits correct button press/release events.
+- `MouseHandler` keeps reporting drags to the component that received the press, rather than suppressing `MOUSE_DRAGGED` when the pointer moves over another component.
+
+The `robotawt` shell command drives this from the serial shell, one action per invocation (see [[Shell-Commands]]).
+
+## AWT Dialog and Text Peers
+
+- `SwingFileDialogPeer` implements AWT `FileDialog` with a `JFileChooser` hosted **inside the FileDialog's own peer window**. `setVisible(true)` returns immediately; running a separate modal chooser from inside the peer call started a nested modal pump while `Dialog.conditionalShow` held the tree lock, freezing mouse, robot and dump threads for as long as the chooser was open.
+- Heavyweight AWT `TextField`/`TextArea` now let Swing process the event first and request focus on mouse press, so typing reaches the Swing editor. `filterEvents` returns the requested mask instead of `0`.
+- Echo masking is implemented in a `PlainDocument` subclass: views paint the mask (including the `Segment` form) while the peer's `getText()` still returns the real text.
+
+## Double Buffering
+
+`SwingRepaintManager.getOffscreenBuffer()` keeps one weakly held offscreen buffer **per component**, capped by `getDoubleBufferMaximumSize()` and only grown, never shrunk. The previous shared buffer let a nested paint (the start menu's heavyweight popup, which lives in an AWT window outside the Swing tree) stage in the top-left corner and leave pixels that the enclosing paint copied to the screen, producing a ghost duplicate of the submenu. Components without their own buffer fall back to the AWT root's peer.
+
+The default for offscreen tiles is now `swing.volatileImageBufferEnabled=false` in `VmSystem`, so tiles are `BufferedImage` and blit through the fast raster copy rather than the per-pixel volatile blend path.
 
 ## AWT Event Queue Permission
 
@@ -90,13 +117,14 @@ sh build.sh tests                                # runs all subprojects includin
 sh build.sh -f gui/build-tests.xml all-junit     # GUI suite only
 ```
 
-`gui/src/test/org/jnode/awt/swingpeers/GuiTestSuite.java` is a `@RunWith(Suite.class)` over `SwingToolkitClippingTest`. The test runs in a **forked host JVM** (`<junit fork="on" haltonfailure="on">`, classpath `refid="cp-test"`, reports to `gui/build/reports/junit`), compiled by the host JDK against the JNode core jar via the `jnode.compile.test` preset. It is headless-safe: the fixture uses a plain `JInternalFrame("source")` on an 800×600 `JDesktopPane`, not a real `java.awt.Frame`. `SwingToolkitClippingTest` lives in the same package as `SwingToolkit` so it can call the package-private `getWindowPaintRegions`, and covers: `null` when fully visible, one uncovered band for a single occluder, region collapse for two occluders (`subtract` chain 1 → 2 → 1), and the empty-list "paint nothing" contract.
+`gui/src/test/org/jnode/awt/swingpeers/GuiTestSuite.java` is a `@RunWith(Suite.class)` over `KeyboardHandlerTest` and `SwingToolkitClippingTest`. The tests run in a **forked host JVM** (`<junit fork="on" haltonfailure="on">`, classpath `refid="cp-test"`, reports to `gui/build/reports/junit`), compiled by the host JDK against the JNode core jar via the `jnode.compile.test` preset. They are headless-safe: the fixture uses a plain `JInternalFrame("source")` on an 800×600 `JDesktopPane`, not a real `java.awt.Frame`. `SwingToolkitClippingTest` lives in the same package as `SwingToolkit` so it can call the package-private paint-region helpers, and covers `null` when fully visible, one uncovered band for a single occluder, region collapse for two occluders (`subtract` chain 1 → 2 → 1), the empty-list "paint nothing" contract, desktop-frame popup regions and the expanded popup damage area.
 
 Everything else under `gui/src/test/org/jnode/test/gui/*.java` (`JInternalFrameTest`, `JDPTest`, `SwingTest`, `AWTFrameTest`, …) is a manual `main()` demo app, not part of any suite. See [[Testing]].
 
 ## Gotchas
 
-- The framebuffer console gradient is **not** a uniform brown; it ramps from black at the top. Reusing `DESKTOP_BG` for a flat fill gives a different visual result.
+- The framebuffer console gradient is **not** a uniform brown; it ramps from black at the top. Do not use it as the model for the Swing desktop, whose background now follows the active L&F.
+- The desktop background is theme-owned. Writing a hardcoded colour into `DesktopFrame`/`Desktop` breaks the L&F switch and produces the old Metal-brown first paint.
 - `checkAwtEventQueueAccess()` is now a blanket allow in `JNodeSecurityManager`. Do not use it as the model for other permissions.
 - The event-queue permission is granted in two places; removing only the descriptor entry leaves the override in place, and vice versa.
 

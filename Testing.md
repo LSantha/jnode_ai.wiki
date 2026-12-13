@@ -50,7 +50,7 @@ Currently **seven**: `core`, `fs`, `net`, `shell`, `cli`, `gui`, `sound`. Each u
 
 ### The `core` Suite
 
-`core/build-tests.xml`'s `all-junit` batchtest names exactly one class, `core/src/test/org/jnode/test/CoreTestSuite.java`. Between 2026-09-27 and 2026-10-03 that suite grew from **8 classes / 203 tests to 14 classes / 272 runnable tests** with no production change; it is now **18 classes / 303 annotations / 302 runnable** after the scheduler and serial-console tests were wired in:
+`core/build-tests.xml`'s `all-junit` batchtest names exactly one class, `core/src/test/org/jnode/test/CoreTestSuite.java`. Between 2026-09-27 and 2026-10-03 that suite grew from **8 classes / 203 tests to 14 classes / 272 runnable tests** with no production change; it is now **31 classes / 326 runnable tests** (the 2026-12 keyboard work added `KeyboardInterpreterTest`). Earlier wiring of the scheduler and serial-console tests is summarised below:
 
 | Added to the suite | Was | Now |
 |--------------------|-----|-----|
@@ -62,7 +62,9 @@ Currently **seven**: `core`, `fs`, `net`, `shell`, `cli`, `gui`, `sound`. Each u
 | `WaitTest` | `main()` stress loop sequenced by `Thread.sleep(2000)` | JUnit 4, 6 deterministic tests |
 | `NumberUtilsTest` | 13 tests, one assertion each | 33 tests, ~155 assertions |
 
-Full details, including the two latent `NumberUtils` production bugs the expansion deliberately did **not** assert, are in [[Core-Test-Suite]]. The newest suite members are `VmThreadSchedulingTest` (7), `AsyncSerialConsoleWriterTest` (7) and the expanded `ThreadingTestJUnit4` (11); `ForEachTest` is now 8.
+Full details, including the two latent `NumberUtils` production bugs the expansion deliberately did **not** assert, are in [[Core-Test-Suite]]. The newest suite members are `KeyboardInterpreterTest` (12: plain/shifted/AltGr/punctuation/function/unknown keycodes, statelessness, layout holes), `VmThreadSchedulingTest` (7), `AsyncSerialConsoleWriterTest` (7) and the expanded `ThreadingTestJUnit4` (11); `ForEachTest` is now 8.
+
+The suite is also the host gate for the L2 compiler: `L2HostTest`, `L2ModeMatrixTest` and `L2PipelineTest` run as part of it, and the pure L2/L2 boot gate is separate. See [[L2-Oracle-Harness]].
 
 ### The Two `shell` Test Tiers
 
@@ -98,9 +100,9 @@ Note also that `MuParserTest` inherits from `MuParserTest2`, which is why the re
 
 `gui/build-tests.xml` is the newest `build-tests.xml` (added 2026-09-24) and the first host-JVM unit-test infrastructure for `gui`. Everything previously under `gui/src/test/org/jnode/test/gui/*.java` (`JInternalFrameTest`, `JDPTest`, `SwingTest`, `AWTFrameTest`, …) is a manual `main()` demo app in no suite.
 
-`gui/src/test/org/jnode/awt/swingpeers/GuiTestSuite.java` is a `@RunWith(Suite.class)` over `SwingToolkitClippingTest`, which lives in the same package as `SwingToolkit` so it can call the package-private `getWindowPaintRegions`. It is **headless-safe**: the fixture uses a plain `JInternalFrame("source")` on an 800×600 `JDesktopPane`, because constructing a real `java.awt.Frame` (or `SwingBaseWindow`, whose constructor chain is `super(title, true, true, true, true)`) requires a display the forked test JVM does not have. That is why `getWindowPaintRegions` takes a `JInternalFrame` rather than a `SwingBaseWindow`.
+`gui/src/test/org/jnode/awt/swingpeers/GuiTestSuite.java` is a `@RunWith(Suite.class)` over `KeyboardHandlerTest` and `SwingToolkitClippingTest`. `SwingToolkitClippingTest` lives in the same package as `SwingToolkit` so it can call the package-private paint-region helpers. The tests are **headless-safe**: the fixture uses a plain `JInternalFrame("source")` on an 800×600 `JDesktopPane`, because constructing a real `java.awt.Frame` (or `SwingBaseWindow`, whose constructor chain is `super(title, true, true, true, true)`) requires a display the forked test JVM does not have. That is why the paint-region helpers take a `JInternalFrame` rather than a `SwingBaseWindow`.
 
-The four tests cover: `null` when the window is fully visible, one uncovered band for a single occluder, region collapse for two occluders (the `subtract` chain 1 → 2 → 1), and the empty-list "paint nothing" contract. The desktop-bounds intersection branch and the `SwingWindow`/null/`z < 0` early returns are not covered. See [[GUI-AWT]] and [[JNode-Graphics2D]].
+The clipping tests cover `null` when the window is fully visible, one uncovered band for a single occluder, region collapse for two occluders (the `subtract` chain 1 → 2 → 1), the empty-list "paint nothing" contract, desktop-frame popup regions and the expanded popup damage area. The desktop-bounds intersection branch and the `SwingWindow`/null/`z < 0` early returns are not covered. `KeyboardHandlerTest` covers the handler wiring to the stateless layout lookup. See [[GUI-AWT]] and [[JNode-Graphics2D]].
 
 ### Guest Test Programs
 

@@ -53,6 +53,12 @@ ControlBar (JPanel, positioned at bottom)
 6. ControlBar integrates with DesktopFrame's JDesktopPane
 ```
 
+### Look & Feel and Desktop Background
+
+Nimbus is the default look & feel. `SwingToolkit.onInitialize` separates installing Nimbus from warming it: only an install failure falls back to Metal, and the desktop background is taken from the active L&F (`Desktop.background` as a `ColorUIResource`, refreshed by `BasicDesktopPaneUI.installDefaults`). A saved user colour wins as a plain `Color`. The old hardcoded Metal brown and the pinned startup colour are gone.
+
+Settings > Look & Feel lists Nimbus once, even when the classlib has already registered it.
+
 ### Desktop Integration
 
 The `Desktop` class (in `gui/src/desktop/`) bridges the control bar to the AWT context:
@@ -125,6 +131,14 @@ public void actionPerformed(ActionEvent event) {
 
 Since `isSelected()` can be true for several windows at once and there is no z-order gate (see [[AWT-Peer-Implementation]] for the reverted `isTopFrame`), clicking the button of a background-but-selected window iconifies it rather than raising it.
 
+### Iconify Behaviour (2026-12)
+
+Iconified windows stay **hidden**. A short-lived change (`1ba6ba3dd`) added desktop icons on iconify, then `d87ab8a22` reverted it: iconify is hide + selection change, and the taskbar button is the restore affordance. A desktop icon only duplicated that path. The colour chooser's `pack()` fix from the same change was kept.
+
+### Window Cascading
+
+`SwingBaseWindowPeer` cascades windows shown without an explicit location. Windows that would all land at `(0,0)` are offset by 24 px per already-open frame (mod 8), so nested modal dialogs are distinguishable. `DesktopFramePeer` and `SwingWindowPeer` also expand popup damage by 8 px so a submenu edge strip does not survive a hide. See [[AWT-Peer-Implementation]].
+
 ## Application Launching
 
 The `ApplicationBar` uses JNode's plugin extension system to discover and launch applications:
@@ -159,12 +173,18 @@ Applications are declared in plugin descriptors:
 </extension>
 ```
 
+Start-menu launchers survive look & feel switches: after a switch, the press landed on the popup window and `SwingToolkit.getTopComponentAt` stopped its descent at the popup's `SwingWindow`, so the menu item was never found. The peer now descends manually in that case and uses unadjusted bounds for popup windows. `TaskBar.startApp` also catches `Throwable` and re-enables the menu item in `finally`, so a failed launch does not leave a dead launcher.
+
+Closing `Tetris` or `Rubik` disposes the window (`DISPOSE_ON_CLOSE`) instead of calling `System.exit(0)`, which would halt the OS. The desktop and VM remain responsive.
+
 ## Gotchas
 
 - **Plugin ClassLoader Requirement**: The `Desktop` class must be loaded via a `PluginClassLoader` to access the applications extension point. This is enforced at runtime with an `AWTError` if not.
 - **Swing Dependency**: The entire desktop system depends on Swing (javax.swing), so the swingpeers plugin must be loaded for GUI operation.
 - **Background Image**: `DesktopFrame` supports a background image that is painted in the bottom-right corner with a 30x20 pixel offset.
-- **Color Preferences**: Desktop background color is persisted via `java.util.prefs.Preferences` and restored on each launch.
+- **Color Preferences**: Desktop background color is persisted via `java.util.prefs.Preferences` and restored on each launch. A saved user colour is a plain `Color` and wins over the L&F's `ColorUIResource`.
+- **Iconified windows have no desktop icon** — that behaviour was added and reverted in 2026-12. The taskbar button is the restore path.
+- **The colour chooser is packed** to its preferred size; do not give it a fixed 500×400 size, which clips the RGB numeric fields.
 - **DesktopPane Size Management**: When screen resolution changes, `DesktopFrame.adjustDesktopSize()` must be called to resize the desktop and invalidate the component tree.
 
 ## Related Pages

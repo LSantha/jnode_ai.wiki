@@ -29,6 +29,7 @@ The video driver architecture sits at the lowest level of JNode's GUI stack, pro
 - **Region copying**: `copyArea(x, y, w, h, dx, dy)` for blitting
 - **Image rendering**: `drawCompatibleRaster(...)` and `drawAlphaRaster(...)` for bitmap blitting
 - **Pixel access**: `getRGBPixel` / `setRGBPixel` / `getRGBPixels` for direct pixel manipulation
+- **Bulk pixel rows**: `setRGBPixels(...)` for a run of pixels, with `supportsBulkPixels()` advertising the fast path
 - **Screen update**: `update(x, y, w, h)` flushes changes to the display
 
 Rendering modes are defined as constants:
@@ -83,7 +84,7 @@ public interface FrameBufferAPI extends DeviceAPI {
 - Renames the device to `fb-<deviceId>` via `DeviceManager`
 - Manages a stack of `FrameBufferAPIOwner` instances for exclusive access
 - `requestOwnership` pushes the new owner and notifies the previous owner via `ownershipLost()`
-- `releaseOwnership` pops the stack and notifies the new top via `ownershipGained()`
+- `releaseOwnership` removes the caller **wherever it sits in the stack** and notifies the new top via `ownershipGained()` only when the release actually revealed it. It no longer throws `IllegalArgumentException` for a non-top owner: AWT releases while the text console sits above it after a failed handoff, and the old exception aborted the release halfway, leaving framebuffer ownership stuck. Releasing a buried owner also no longer disturbs the current one.
 
 ## VESA Driver
 
@@ -265,6 +266,16 @@ If the rows are padded, each override falls back to one bulk write per row (`row
 ### `BitmapGraphics16bpp` Hot Path Cleanup
 
 `gui/src/awt/org/jnode/awt/util/BitmapGraphics16bpp.java` dropped its `org.jnode.vm.Unsafe` import and removed `Unsafe.debug(...)` calls from the constructor (`:37-40`), `doDrawImage` (`:47`), `doGetPixel` (`:89`), `doGetPixels` (`:93`), `doDrawLine` (`:117`) and `doDrawPixels` (`:127`), plus the `log.error("Wrong image colors…")` in `doDrawImage` (`:70`) and the `log.error("Not implemented")` in the `doDrawImage(…, bgColor)` overload (`:83-87`). `doDrawAlphaRaster` keeps its `log.error("Not implemented")` (`:79`). Remaining hot primitives: `doDrawPixels:127-136` → `mem.setShort`/`mem.xorShort`; `doDrawLine:117-125`; `doGetPixels:93-115`; `getBytesForWidth:139-141` = `width << 1`; `getOffset:43-45` = `offset + y * bytesPerLine + (x << 1)`.
+
+### Bulk Pixel Access (`setRGBPixels`)
+
+`Surface.setRGBPixels` / `supportsBulkPixels` add a row-bulk pixel path. `AbstractSurface` supplies a looping default with widened `getWidth`/`getHeight`; real surfaces override it:
+
+- `VESACore` routes through `SoftwareCursor.doSetPixels`, so the cursor is hidden and restored around the write, then uses `mem.setInts` rows in `BitmapGraphics32bpp`.
+- `VMWareCore` overrides it for 32 bpp.
+- `BufferedImageSurface` gained a bulk `fillRect` (previously per-row `drawLine`, effectively per-pixel) and bulk vertical lines via `fillRect`.
+
+`BitmapGraphics32bpp`'s `mem.setInts` entry point is public so the bulk path can use it. The same 2026-12 change makes offscreen Swing tiles `BufferedImage` by default (`swing.volatileImageBufferEnabled=false` in `VmSystem`): volatile tiles took the per-pixel blend path, while opaque `BufferedImage` tiles use the fast raster copy.
 
 ## Gotchas
 

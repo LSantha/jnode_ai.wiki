@@ -14,9 +14,9 @@ The layouts live in `core/src/driver/org/jnode/driver/input/l10n/` and are selec
 |---|---|
 | `core/src/driver/org/jnode/driver/input/AbstractKeyboardInterpreter.java` | Base class: modifier state, `interpretScancode()`, dead key handling, extended scancode processing |
 | `core/src/driver/org/jnode/driver/input/Key.java` | Per-scancode descriptor: `lowerChar`/`upperChar`/`altGrChar`, `lowerVirtuelKey`/`upperVirtuelKey`/`altGrVirtuelKey`, dead key maps |
-| `core/src/driver/org/jnode/driver/input/Keys.java` | Array of 128 `Key` objects indexed by scancode; `getScanCode(int keycode)` for reverse lookup |
+| `core/src/driver/org/jnode/driver/input/Keys.java` | Array of 128 `Key` objects indexed by scancode; `getScanCode(int keycode)` for reverse lookup, skipping undefined layout slots |
 | `core/src/driver/org/jnode/driver/input/KeyboardLayoutManager.java` | Factory manager resolving locale to layout ID, plugin extension point, and fallback class loading |
-| `core/src/driver/org/jnode/driver/input/KeyboardInterpreter.java` | Interface defining `Factory` inner interface and `interpretScancode(int)` / `interpretKeycode(int)` methods |
+| `core/src/driver/org/jnode/driver/input/KeyboardInterpreter.java` | Interface defining `Factory`, `interpretScancode(int)`, `interpretKeycode(int)`, and the stateless `interpretKeycode(int keycode, int modifiers)` |
 | `core/src/driver/org/jnode/driver/input/KeyboardEvent.java` | Event wrapper: key type (`KEY_PRESSED`/`KEY_RELEASED`), timestamp, modifiers, virtual key code, character |
 | `l10n/KeyboardInterpreter_US_en.java` | US English QWERTY layout; base reference layout |
 | `l10n/KeyboardInterpreter_DE.java` | German QWERTZ layout; dead key support for umlauts (ä/ö/ü), Euro sign (`\u20ac`), sharp S (`\u00df`) |
@@ -95,6 +95,14 @@ key.addDeadKeyChar(KeyEvent.VK_DEAD_DIAERESIS, new char[]{'\u00eb', '\u00cb'}); 
 key.addDeadKeyChar(KeyEvent.VK_DEAD_CIRCUMFLEX, new char[]{'\u00ea', '\u00ca'});  // ê, Ê
 ```
 
+### Synthesized Input and Layout Holes
+
+Input that is not a scancode — the AWT `Robot` — works in virtual keycodes plus its own modifier state. `KeyboardInterpreter.interpretKeycode(int keycode, int modifiers)` resolves the key through the same layout tables and picks the control/AltGr/upper/lower character and virtual keycode that `interpretScancode` would produce, **without reading or writing the interpreter's modifier state**. That state belongs to the real keyboard. The old hardcoded US table knew nothing about AltGr and could not follow the configured layout.
+
+`Keys.getScanCode()` used to dereference every scancode, including the slots a layout leaves undefined, so it threw `NullPointerException` on the first hole. That is why the older `interpretKeycode(int)` was unusable and the Robot never reached the layout at all. The null slots are now skipped.
+
+`KeyboardInterpreterTest` (core suite) pins the character and virtual keycode for plain, shifted, AltGr, punctuation, function-key and unknown keycodes, the statelessness of the new lookup, and the layout-hole regression. `KeyboardHandlerTest` covers the handler wiring, and `JNodeRobotPeer` uses the stateless lookup so a Robot keypress produces exactly what a real keypress of that key with those modifiers produces.
+
 ### Layout Resolution
 
 `KeyboardLayoutManager.createDefaultKeyboardInterpreter()` resolves the locale using `ResourceBundle` named `org.jnode.driver.input.KeyboardLayout` with keys `defaultCountry`, `defaultRegion`, `defaultVariant`. It builds an ID like `US_en`, `HU_hu_101`, or `DE` and looks up the factory via the `keyboard-layouts` extension point. Fallback loads `org.jnode.driver.input.l10n.KeyboardInterpreter_<id>` by class name:
@@ -129,7 +137,8 @@ Layouts are registered via the `org.jnode.driver.input.keyboard-layouts` extensi
 
 - **CapsLock 4-state cycle**: The unusual 4-state counter means CapsLock requires two key-down events. Applications that monitor CapsLock via `KeyEvent.VK_CAPS_LOCK` may not see expected behavior.
 
-- **Stateful interpreter instances**: Each `KeyboardInterpreter` maintains per-keyboard modifier state and dead-key state. Sharing an instance across multiple keyboards causes input cross-talk.
+- **Stateful interpreter instances**: Each `KeyboardInterpreter` maintains per-keyboard modifier state and dead-key state. Sharing an instance across multiple keyboards causes input cross-talk. Synthesized input must therefore use `interpretKeycode(keycode, modifiers)`, which is stateless, rather than mutating the shared instance.
+- **Layout holes are normal.** `Keys` has 128 slots but most layouts define only a subset; any reverse lookup must skip null entries.
 
 - **No Unicode beyond BMP**: All characters use 16-bit `char`. No surrogate pair handling for non-BMP Unicode.
 

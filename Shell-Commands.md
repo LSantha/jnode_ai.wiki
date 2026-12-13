@@ -15,6 +15,8 @@ The shell subsystem handles interactive input, script execution (e.g., `jnode.in
 ### 1. The Shell (`CommandShell`)
 The main interactive loop. It reads input from the user (via `CommandShellReader`), parses it, and executes it using an interpreter.
 
+The kernel command-line `cmd=` commands run **only on the boot shell** — the shell started with the `boot` `Main-Class-Arg`. Other shells go straight to their prompt. Previously every `CommandShell` ran them: with the serial-console shell active, a `cmd=run ... > /mnt/hda0/results.txt` boot executed twice, and the two shells raced to open the redirect target. The loser failed with `FileHandleManager`'s "File is already open for writing" hidden inside a `FileNotFoundException` carrying only the path.
+
 ### 2. The Interpreter (`CommandInterpreter`)
 JNode supports different interpreters.
 *   `DefaultInterpreter`: Executes command sequences (`a && b`, `a || b`, `a ; b`). No pipelines, no redirection; a bare `|` is a literal character.
@@ -67,6 +69,8 @@ In a plugin's `plugin.xml` descriptor:
 ```
 
 This tells the `AliasManager` to map the keyword `mycmd` to the given class. When the user types `mycmd`, the shell instantiates the class and invokes it.
+
+The **install** initjar has its own `all/conf/install-plugin-list.xml`. It must carry every plugin the commands need. It previously booted `CommandShell` with none of them, so `date`, `echo`, `cp` and `ls` failed with `NoSuchAliasException`, and without `org.jnode.driver.serial.console` the installer shell was VGA-only. It now includes the seven plugins that `default-plugin-list.xml` already had: `command.{argument,common,file,system,util}`, `driver.serial.console`, and `shell.command.driver.console`.
 
 ## Built-in Commands
 
@@ -212,9 +216,33 @@ Regression tests (`shell/src/test/org/jnode/test/shell/ExecuteJavaPackagePrivate
 
 The two new `<permission>` elements are exactly what `Method.setAccessible(true)` needs. They are **correctness-by-declaration today**, because `JNodeSecurityManagerSettings.ENABLED = false` (`core/src/template/org/jnode/security/JNodeSecurityManagerSettings.java:29`) compiles enforcement out. Separately, `JNodeSecurityManager.defaultCheckPermission` (`:41-46`) unconditionally forbids `setSecurityManager`, so the ant descriptors' `<permission ... name="setSecurityManager" actions="*"/>` can never take effect.
 
+## The `robotawt` Command
+
+`robotawt` drives the AWT `Robot` from the serial shell, one action per invocation, so the shell stays usable between events:
+
+```
+robotawt move <x> <y>
+robotawt down|up [button]
+robotawt click [button]
+robotawt drag <x1> <y1> <x2> <y2> [steps]
+robotawt wheel <amount>
+robotawt key <combo>            # e.g. CTRL+A
+robotawt keydown|keyup <combo>
+robotawt pixel <x> <y>
+robotawt dump [file]
+```
+
+There is no script mode and no looping: a host-side caller drives one event per call, which is how the desktop regressions were chased. `drag` interpolates up to 50 steps so a window drag survives component transitions.
+
+The Robot is cached in a static field (created once per shell process), not on every invocation. `dump` traverses the component tree inside `SwingUtilities.invokeAndWait`, because reading it from the shell thread could hang indefinitely while a modal dialog's pump was active. It works while the modal `FileDialog` chooser is open.
+
+`robotawt` is registered in `all/conf/default-plugin-list.xml` and needs the `org.jnode.awt` plugin plus the robot permissions. The agent workflow around it (boot to `startawt`, focus discipline, screenshot validation, `jnode-serial`/`jnode-vbox` integration) lives in `.opencode/skills/jnode-desktop-robot/SKILL.md`.
+
 ## I/O Redirection
 
 Because all commands run in the same JVM, `System.out` and `System.in` cannot be safely redirected globally. Instead, commands use `getInput()`, `getOutput()`, and `getError()` provided by `AbstractCommand`. The `Proclet` system manages these streams per-thread-group, allowing `CommandA | CommandB` to work correctly without polluting the global `System.out`.
+
+Every `java.io` `open()` failure used to replace the VM filesystem's `IOException` with `FileNotFoundException(path)`, keeping the reason only in `initCause`, so a shell error read `cannot open 'X': X`. The open path now wraps as `X (reason)` and passes an underlying `FileNotFoundException` through unchanged (avoiding `path (path)`). The cause is attached at the four `RedirectingInterpreter` "cannot open" sites, so the `Caused by` chain reaches the console; the pipeline to-file site uses `Token.text` like its siblings. `RedirectFailureCauseTest` covers it.
 
 ## Black-Box Command Tests
 

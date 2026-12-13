@@ -58,20 +58,30 @@ The SSA form is constructed by `IRControlFlowGraph.constructSSA()`, which calls:
 
 ## Optimization Pipeline
 
-The full optimization sequence in `X86Level2Compiler.doCompile()`:
+The full optimization sequence in `X86Level2Compiler.doCompile()` (`X86Level2Compiler.java:486-518`) is:
 
 ```
 1. cfg.constructSSA()
-2. cfg.optimize()            // Pass 2: per-quad constant folding, copy propagation
-3. cfg.removeUnusedVars()   // Remove variables with zero uses
-4. cfg.deconstrucSSA()       // Convert phi functions to moves
-5. cfg.removeDefUseChains() // Copy propagation for single-use variables
-6. cfg.fixupAddresses()      // Reassign sequential addresses after SSA destruction
+2. cfg.optimize()                 // per-quad constant folding + copy propagation
+3. cfg.removeUnusedVars()         // drop variables with zero uses
+4. cfg.deconstrucSSA()            // convert phi functions to moves
+5. cfg.foldConstantCompares(cfg)  // rewrite cmp(branch, const) shapes
+6. cfg.removeUnusedVars()         // the compare fold can expose new dead defs
+7. cfg.removeDefUseChains()       // copy propagation for single-use variables
+8. cfg.foldConstantBranchesAndSweepUnreachable()  // SCCP-lite, jnode.l2.branchfold
+9. cfg.fixupAddresses()           // renumber after the unreachable sweep
 ```
+
+The order of steps 5-9 is load-bearing. `foldConstantCompares` must run between deSSA and `removeUnusedVars`, and the SCCP-lite sweep must run **after** deSSA but **before** `fixupAddresses`, because the dense quad addresses consumed by range analysis have to be renumbered once dead blocks are removed.
 
 ### Constant Folding
 
 `BinaryQuad.doPass2()` checks if both operands are `Constant`. If so, it computes the result at compile time and replaces the quad with a `ConstantRefAssignQuad`. This runs on every binary op (add, sub, mul, div, and, or, xor, etc.).
+
+The L2 pipeline adds two later folds:
+
+- **Compare fold (ANCHOR-L2-242):** `foldConstantCompares` rewrites a binary conditional branch whose comparison operand is a constant into the equivalent branch shape. It must run before `removeUnusedVars` so the original def is still visible.
+- **SCCP-lite (ANCHOR-L2-255):** `foldConstantBranchesAndSweepUnreachable` folds a conditional branch whose condition has become a compile-time constant into an unconditional goto (constant true) or a plain fall-through (constant false), then deletes the now-unreachable blocks. Exception-handler entries are always kept. The fold follows short copy chains and folds reference conditions only when they are provably null or identical constants. It is gated by `jnode.l2.branchfold` (default **on**) so a suspected regression can be bisected.
 
 ### Copy Propagation
 
@@ -152,12 +162,37 @@ The `F2L`, `D2I` and `D2L` cases in the same switch still `throw new IllegalArgu
 
 See [[X87-FPU-Support]] for the emitted byte sequence, the sentinel classification, and why a raw `FISTP` is not enough.
 
+## Shift Emission — Staging the Count in ECX
+
+`GenericX86CodeGenerator.generateBinaryOP` has several addressing-mode arms for shifts. Any arm with a **spilled count** must go through `writeShiftCountInCL(dst, count, kind)` or its displacement form `writeShiftCountInCL(dst, countBase, countDisp, kind)` (`GenericX86CodeGenerator.java:7184, :7211`), which stages the count into `CL` without destroying the destination.
+
+ANCHOR-L2-254 fixed the two int-shift arms where the destination itself was homed in `ECX`: the old inline `push/mov/shift/pop` sequence shifted the count and restored the unshifted value, making `x <<= n` a silent no-op. Guest evidence was `FDBigInt.lshiftMe` doing nothing, which broke `big5pow` and `FDBigInt.mult`, made `Double.parseDouble("1e137")` spin in `FloatingDecimal`'s correction loop, and made `Double.toString(1e-9)` print `5.0E-10`. The guard is `L2ModeMatrixTest#testShiftWithDestinationEcxAndSpilledCountKeepsTheValue`.
+
+## Long Divide and Remainder Are Real Calls
+
+`IRControlFlowGraph.isTrapOnly` (`IRControlFlowGraph.java:3820`) classifies quads that only trap and therefore do not need a call-preserving register model. `LDIV`/`LREM` were incorrectly included, but their emission calls `MathSupport.ldiv`/`lrem`; values spanning a long divide could therefore stay in pooled caller-saved registers and be clobbered. Pure L2/L2 could not mount the CD because `SCSICDROMDriver.read` divided by a clobbered `blockLength`.
+
+Only `IDIV`/`IREM` are trap-only now (ANCHOR-L2-253). Guards: `PrimitiveTest#localAcrossLongDiv` / `localAcrossLongRem` and `L2PipelineTest#testAnchorL2_253_longDivideIsRealCall`.
+
+## Array-Store Temp Disjointness
+
+The 4-byte array-store value staging temp must be disjoint from the base and index registers; a collision stores through the value as if it were its own base pointer (ANCHOR-L2-252). `GenericX86CodeGenerator` enforces this in the array-store arms, and `jnode.l2.arrayforce` (OPT-14 rule d) can be turned off as a kill switch. Four disjointness guards live in `L2PipelineTest`.
+
+## Execution Oracle and Regression Harness
+
+L2 correctness is validated by a differential execution oracle: `tests/l2oracle/Probes.java` plus `OracleDriver.java` run the same probe methods on the host JDK (reference) and on a live JNode with methods force-compiled by L2. Any diff beyond the known pre-existing set is a codegen bug. `regress.sh host` is the fast pre-commit gate (T0/T3/T1 suites, all-junit, census with `FAILED=0`); the live legs add `bootl2`, `oracle` and `mauve`.
+
+The pure L2/L2 gate is `bootl2`: it boots an image compiled **only** by L2 (no L1A fallback) to an agent shell, runs several GC rounds, and scores the serial log for `Exception|CompileError|Error in compilation|panic|FATAL` — zero hits is the pass condition. See [[L2-Oracle-Harness]] for the full runbook and CI wiring.
+
 ## Gotchas
 
 - **Phi function placement**: Phi functions are placed at the *dominance frontier*, not at merge points directly. This requires accurate dominance computation first.
 - **LONG/DOUBLE spilling**: These types cannot share a register pair across a spill boundary, so they are always assigned to stack locations in 32-bit mode.
 - **SSA deconstruction ordering**: After phi removal, the move from the *earliest* predecessor block is selected as the canonical assignment. This is intentional — it preserves the value from the entry path when control flow first reaches the phi block.
-- **Dead code vs. unreachable code**: `removeUnusedVars()` removes variables (SSA versions) with zero uses, but does not remove unreachable basic blocks. Unreachable blocks are detected by liveness analysis in later passes.
+- **Dead code vs. unreachable code**: `removeUnusedVars()` removes variables (SSA versions) with zero uses, but does not remove unreachable basic blocks. The SCCP-lite pass (`foldConstantBranchesAndSweepUnreachable`, ANCHOR-L2-255) removes blocks that became unreachable after a constant branch fold, while always retaining exception-handler entries.
+- **SCCP-lite must run before `fixupAddresses`.** The range analysis consumes dense quad addresses; sweeping dead blocks after `fixupAddresses` leaves stale addresses.
+- **Long divide is not trap-only.** `LDIV`/`LREM` emit calls and clobber caller-saved registers; only `IDIV`/`IREM` may be classified as `isTrapOnly`.
+- **A spilled shift count is staged through `CL`.** Never inline a `push/mov/shift/pop` sequence: with an `ECX` destination it silently shifts the count instead of the value.
 - **Register pool constraints**: `X86RegisterPool` manages caller-saved registers only. Callee-saved registers (EBX, ESI, EDI, EBP) are handled by the stack frame prologue/epilogue.
 - **`F2I` is the only conversion quad routed through `X86CompilerHelper`** on `master`. The `D2I`/`F2L`/`D2L` arms still throw; adding them requires a matching lint in `core/src/test/org/jnode/vm/x86/compiler/ir/L2Census.java` to catch any raw `FLD`+`FISTP` pair that bypasses the helper.
 - **An `ESP`-relative destination is re-based by the helper.** Passing a displacement that already accounts for the helper's own `lea` will corrupt the scratch frame.
@@ -168,5 +203,6 @@ See [[X87-FPU-Support]] for the emitted byte sequence, the sentinel classificati
 - [[L1-Compiler-Deep-Dive]] — The fast, non-optimizing compiler with VirtualStack
 - [[X87-FPU-Support]] — x87 control word, `emitF2I`/`emitF2L`, JLS float→int conversion
 - [[Stack-Frame-Layout]] — x86 stack frame structure used during code generation
+- [[L2-Oracle-Harness]] — differential oracle, census, `regress.sh`, pure L2/L2 boot gate
 - [[VM-Magic]] — Compiler interaction with unboxed types
 - [[Code-Conventions]] — `@Inline` and `@NoOptCompilePragma` annotations

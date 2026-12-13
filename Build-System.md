@@ -109,6 +109,7 @@ The build system processes these descriptors to:
 |------|---------|
 | `all/conf/default-plugin-list.xml` | Default plugins for a standard build |
 | `all/conf/full-plugin-list.xml` | All available plugins |
+| `all/conf/install-plugin-list.xml` | Plugins in the **install** initjar; must mirror enough of the default list for the installer shell to work |
 
 The plugin list also specifies the main class to launch after boot:
 ```xml
@@ -141,6 +142,9 @@ Build-time configuration file. Key settings include:
 ## Gotchas & Non-Obvious Behavior
 
 - **Java 1.7 target** — All source compiles with `-source 1.7 -target 1.7`. Java 7 features (diamond, strings in `switch`, multi-catch, try-with-resources) are available and in favour; lambdas and method references are still off-limits (Java 8). See [[Code-Conventions]].
+- **The host-runtime guard accepts 1.7, 1.8 and 9-11.** `all/build.xml` previously admitted 1.6, which cannot compile `-source 1.7` anyway; a JDK 6 host passed the check and failed later with a confusing error.
+- **The install plugin list is a separate list, not an inheritance.** `install-plugin-list.xml` must explicitly carry the command plugins and `driver.serial.console` / `shell.command.driver.console`; otherwise the installer shell has no commands and is VGA-only.
+- **`core/build-tests.xml` defaults `jnode.vmcompat.jvmargs` to empty.** A direct `sh build.sh -f core/build-tests.xml all-junit` used to pass the literal `${env.VMCOMPAT_JVMARGS}` to the forked JVM and fail with "Could not find or load main class" unless `regress.sh` had exported it.
 - **US-ASCII encoding** — Source files must be US-ASCII. No Unicode in source code.
 - **Host JVM vs. target** — The build runs on a standard JVM, but the output runs on JNode's own VM. Some code has different behavior in these two contexts.
 - **@LoadStatics** — Build-time static initializers run on the host JVM. Fields marked `@LoadStatics` are re-initialized on the target at boot.

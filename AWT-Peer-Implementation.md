@@ -93,6 +93,26 @@ The `KeyboardHandler` and `MouseHandler` convert hardware interrupts into AWT ev
 - Keyboard scancodes → `KeyEvent` (KEY_PRESSED, KEY_RELEASED, KEY_TYPED)
 - Mouse movement/clicks → `MouseEvent` (MOUSE_MOVED, MOUSE_DRAGGED, MOUSE_CLICKED, etc.)
 
+`KeyboardHandler` exposes the active layout interpreter. `KeyboardInterpreter.interpretKeycode(int keycode, int modifiers)` turns a virtual keycode plus modifier state into the character and virtual keycode a real keypress would produce, without touching the interpreter's own modifier state. That is what `JNodeRobotPeer` uses: the Robot works in virtual keycodes, not scancodes, and must not inherit the physical keyboard's modifier state.
+
+`JNodeRobotPeer` also translates AWT button masks (`BUTTON1_MASK`, `BUTTON2_MASK`, `BUTTON3_MASK` and the `DOWN_MASK` variants) into the `PointerEvent` bits `MouseHandler` expects (`LEFT`/`MIDDLE`/`RIGHT` = 1/2/4). The two bit sets do not overlap, so without the translation Robot clicks were silently dropped.
+
+`MouseHandler.pointerStateChanged()` tracks button-state changes separately from enter/exit events. It posts `MOUSE_DRAGGED` to the component that received the press for as long as a button is held, even when the pointer moves over another component. Previously a window drag stopped after one movement step because the enter/exit events already counted as "fired".
+
+### AWT Dialog and Text Peers
+
+- `SwingFileDialogPeer` hosts a `JFileChooser` inside the AWT `FileDialog`'s own peer window and returns immediately from `setVisible(true)`. A separate modal chooser ran a nested modal pump while `Dialog.conditionalShow` still held the tree lock, freezing mouse, robot and dump threads for as long as the chooser was open. Approve/cancel write the selection back with `setFile`/`setDirectory` and hide the dialog.
+- Heavyweight `TextField`/`TextArea` peers let Swing process the event first (`super.processEvent` before forwarding) and request focus on mouse press. Previously key events went to the window because focus stayed there. `filterEvents` returns the requested mask instead of `0`.
+- Echo masking is implemented in a `PlainDocument` subclass because this classlib's `JTextField` has no echo-char support. The view-facing `getText` (including the `Segment` form) returns the mask, while the peer's `getText()` returns the real text.
+
+### Painting and Double Buffering
+
+`SwingRepaintManager.getOffscreenBuffer()` keeps one weakly held buffer **per component**, capped by `getDoubleBufferMaximumSize()` and only grown. The shared buffer let a nested paint (the start menu's heavyweight popup) stage in the top-left corner and leave pixels that the enclosing paint copied to the screen: a ghost duplicate of the submenu. Components without their own buffer use the AWT root's peer.
+
+`DesktopFramePeer` paints with a region of screen-minus-popups; the desktop pass clears those regions and repaints the visible popups back-to-front, so menus sit above the taskbar border and child submenus above parents. Popup hide damage is expanded by 8 px in both `DesktopFramePeer` and `SwingWindowPeer`.
+
+`SwingBaseWindowPeer` cascades windows shown at `(0,0)` by 24 px per already-open frame (mod 8). It validates the whole target window with a reentrancy guard, and reshape-time validation is coalesced onto the EDT instead of running synchronously per drag step.
+
 ### Peer Interfaces
 
 Swing peers implement standard AWT peer interfaces:
@@ -235,6 +255,10 @@ See [[DesktopFrame]] for the wider window-manager picture and [[JNode-Graphics2D
 - **The 2026-09-26 stacking fix was reverted** — `toFront()`, `DesktopManagerImpl.activateFrame` and the `isTopFrame` iconify gate are all gone. If you are chasing "taskbar click iconifies the wrong window" or "background window does not come forward", you are looking at pre-existing behaviour, not a regression.
 - **Swing z-order is inverted**: lower `getComponentZOrder` index is *on top*. `otherZ < frameZ` means "in front of me".
 - **Occluded frames still repaint in full** — there is no damage tracking, so window paint clipping ([[JNode-Graphics2D]]) is what prevents lower windows from painting over higher ones.
+- **Never open a separate modal chooser from inside a peer's `setVisible(true)`.** It nests a modal pump while `Dialog.conditionalShow` holds the tree lock and freezes unrelated input threads.
+- **A shared offscreen buffer leaks nested-paint staging pixels.** The start-menu popup ghost was an exact pixel copy of the open submenu; use the per-component buffer.
+- **Robot events are virtual-keycode events.** Feed them through the stateless layout lookup, not the scancode path, and translate AWT button masks to `PointerEvent` bits.
+- **Desktop popups paint outside their bounds.** Expand hide damage by 8 px or a submenu edge strip survives over the desktop.
 - **GUI tests must be headless-safe** — constructing a real `java.awt.Frame` (or `SwingBaseWindow`, whose constructor chain is `super(title, true, true, true, true)`) requires a display that a forked test JVM does not have. Use a plain `JInternalFrame`.
 
 ## Related Pages

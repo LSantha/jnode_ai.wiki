@@ -112,7 +112,7 @@ private void log(int level, PrintStream ps, String levelStr, String msg, Throwab
 | `debugApp` | DEBUG | F7 "Log4j" console (hidden) | Captures all messages for debugging |
 | `infoApp` | INFO | Active/visible screen | User-visible output |
 | `serialApp` | DEBUG | COM1 UART (if `lkd` flag) | Serial debug output |
-| `UnsafeDebugAppender` | DEBUG | `Unsafe.debug()` (fallback) | Used if `SerialAppender` fails |
+| `UnsafeDebugAppender` | DEBUG | `Unsafe.debug()` / UART1 boot log | Always installed unless `lkd` already supplies the serial mirror; also the `SerialAppender` fallback |
 
 ### Root Logger Level
 
@@ -138,6 +138,12 @@ When the `lkd` boot flag is present, `SerialAppender` writes to COM1 via `Serial
 - **Conversion:** `\n` → `\r\n`
 - **Lazy initialization:** The serial port device may not be available when this appender is created (plugins start before device finders). `SerialWriter.init()` uses `DeviceUtils.getAPI()` to acquire `SerialPortAPI`, and buffers pending output (up to 8KB) until the device becomes available. Once the device is acquired, buffered data is drained before new writes go direct.
 - **Fallback:** If `SerialAppender` fails to acquire the device after retries, falls back to `UnsafeDebugAppender` which routes through `Unsafe.debug()` (VGA + serial at assembly level).
+
+### UART1 Boot-Log Mirror
+
+Before 2026-12 the UART1 boot log received nothing after `startawt`. `Log4jConfigurePlugin` replaces the boot-time CONSOLE appender (which wrote to `System.out`, i.e. the kernel debug stream) with virtual-console appenders, and only added a serial-visible appender under the `lkd` bootloader flag. The `UnsafeDebugAppender` is now added **unconditionally** unless the `lkd` `SerialAppender` already provides the serial mirror, so log4j output keeps reaching the boot log during GUI sessions. Verified in-guest with ERROR/WARN/INFO probe lines emitted after `startawt`.
+
+This matters for agent-driven GUI debugging: `robotawt` and desktop failures are invisible on COM1 without it.
 
 ### Runtime Control
 

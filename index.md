@@ -13,26 +13,26 @@
 | [[ARP]] | IPv4-to-MAC resolution, ARP cache, ARP/RARP packet processing | `net/src/net/org/jnode/net/arp/` |
 | [[Assembly-Files]] | Role of each x86 assembly file | `core/src/native/x86/*.asm` |
 | [[Async-Serial-Console-Writer]] | Bounded async serial console output: 8 KiB queue, daemon drain thread, drop accounting, truncation marker, bounded close, failed-port latch; 7 host tests | `core/src/driver/org/jnode/driver/serial/console/AsyncSerialConsoleWriter.java`, `core/src/test/org/jnode/driver/serial/console/AsyncSerialConsoleWriterTest.java` |
-| [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, window activation and rate-limited failure logging, taskbar stacking (2026-09-26 fix reverted 2026-10-01), input handling | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/`, `gui/src/desktop/org/jnode/desktop/classic/` |
+| [[AWT-Peer-Implementation]] | AWT peers using Swing, DesktopFrame, window activation and rate-limited failure logging, taskbar stacking (2026-09-26 fix reverted 2026-10-01), stateless Robot key events, drag ownership, FileDialog/text peers, per-component double buffers, popup-aware desktop painting | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/swingpeers/`, `gui/src/desktop/org/jnode/desktop/classic/` |
 | [[BJorne-Arithmetic-Evaluator]] | Arithmetic expression evaluator for shell $((expr)) syntax | `shell/src/shell/org/jnode/shell/bjorne/` |
 | [[Block-Device-Layer]] | Block I/O APIs, partition mapping, alignment wrappers, device hierarchy | `fs/src/driver/org/jnode/driver/block/` |
 | [[Boot-CD-ROM-Builder]] | Bootable CD-ROM ISO assembly, El Torito, GRUB integration, combined 32+64-bit, VESA mode entries, enabled `JNode Install` entries (`CommandShell boot` + ext plugins) | `all/build-x86.xml`, `builder/lib/` |
 | [[Boot-Floppy-Builder]] | GRUB-bootable FAT disk image creation, BootDiskBuilder, USB disk target, multi-arch | `builder/src/builder/org/jnode/build/BootFloppyBuilder.java`, `builder/src/builder/org/jnode/build/BootDiskBuilder.java` |
-| [[Boot-Log]] | Logging system: pre-log4j boot logging, kernel-uptime timestamps, Log4j runtime config, serial debug output, `kdb`/`lkd` flags | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/log4j/config/`, `core/src/native/x86/kdb.asm` |
+| [[Boot-Log]] | Logging system: pre-log4j boot logging, kernel-uptime timestamps, Log4j runtime config, serial debug output, unconditional UART1 log4j mirror, `kdb`/`lkd` flags | `core/src/core/org/jnode/bootlog/`, `core/src/core/org/jnode/log4j/config/`, `core/src/native/x86/kdb.asm` |
 | [[Boot-Sequence]] | Full boot chain: BIOS → El Torito → GRUB → assembly → VM init → plugins | `core/src/native/x86/kernel.asm`, `core/src/native/x86/jnode.asm`, `core/src/native/x86/vm.asm`, `org/jnode/boot/`, `all/conf/x86/menu-cdrom.lst` |
 | [[Build---BootImageBuilder-Internals]] | Boot image binary layout, class pre-resolution, kernel entry-pointing, up-to-date input invalidation, static-field no-copy list | `builder/src/builder/org/jnode/build/x86/BootImageBuilder.java`, `builder/src/builder/org/jnode/build/AbstractBootImageBuilder.java` |
-| [[Build-System]] | Ant build (2G builder heap via `JNODE_MAXHEAP`), BootImageBuilder (incl. input invalidation), JNasm, plugin descriptors, ISO/disk creation, multi-arch, classlib coordinates | `all/build.xml`, `builder/src/`, `build.sh`, `build.bat`, `all/lib/classlib.properties` |
+| [[Build-System]] | Ant build (2G builder heap via `JNODE_MAXHEAP`), Java 1.7 target and host guard (1.7-1.11), BootImageBuilder (incl. input invalidation), JNasm, plugin descriptors (default/full/install lists), ISO/disk creation, multi-arch, classlib coordinates | `all/build.xml`, `builder/src/`, `build.sh`, `build.bat`, `all/conf/*-plugin-list.xml`, `all/lib/classlib.properties` |
 | [[Builder-Packager]] | Plugin packaging from JARs/resources, descriptor/script generation | `builder/src/builder/org/jnode/build/packager/` |
 | [[Bus-Drivers]] | Bus drivers (PCI, USB, PCMCIA, SMBus) for device enumeration and resource management | `core/src/driver/org/jnode/driver/bus/` |
 | [[CardBus]] | PCMCIA CardBus support for 32-bit PCMCIA cards, bridging PCI and PCMCIA bus | `core/src/driver/org/jnode/driver/bus/pcmcia/` |
 | [[Class-Library]] | Integration with GNU Classpath and OpenJDK | `core/src/classpath/`, `core/src/openjdk/` |
-| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal; OpenJDK `java.io` (2026.11.22_01), `java.nio` (2026.11.24_01) and `Thread` (2026.11.27_01) adoption | `core/src/classpath/`, `core/src/openjdk/` |
+| [[Class-Library-Integration]] | JVM, classloader, Java API integration mechanisms; CORBA/classpath-extension removal; OpenJDK `java.io`, `java.nio`, `Thread` and `java.lang.invoke` adoption; 2026.12 classlib markers 2026.12.10_01 through 2026.12.13_01 | `core/src/classpath/`, `core/src/openjdk/`, `all/lib/classlib.properties` |
 | [[Code-Conventions]] | Java 1.7 rules, annotations, naming, patterns, anti-patterns | (project-wide) |
 | [[CompiledIMT]] | Architecture-specific compiled IMT, JIT-optimized interface dispatch | `core/src/core/org/jnode/vm/compiler/` |
-| [[Compiler-IR]] | IR representation, SSA form, control flow graph, optimization | `core/src/core/org/jnode/vm/compiler/ir/` |
+| [[Compiler-IR]] | IR representation, SSA form, control flow graph, constant/compare folding, SCCP-lite branch folding and unreachable sweep | `core/src/core/org/jnode/vm/compiler/ir/` |
 | [[Core-Thread-Scheduling]] | Thread scheduler, yieldpoints, TSI, preemptive/cooperative hybrid, scheduler-pump, OpenJDK `Thread` integration and `threadStatus` mirroring | `core/src/core/org/jnode/vm/scheduler/`, `core/src/openjdk/vm/java/lang/NativeThread.java` |
-| [[Core-Test-Suite]] | `core`'s single JUnit suite (23 classes / 316 annotations / 315 runnable): host-runnable conversions, `Assume` guest split, scheduler state matrix, async serial writer, OOM/keyboard/plugin tests, per-visitor `ItemFactory` balance, `VmTypeStateTest` class-init invariants, `X86BinaryAssembler` regression tests, latent `NumberUtils` bugs | `core/src/test/org/jnode/test/CoreTestSuite.java`, `core/src/test/org/jnode/test/` |
-| [[DesktopFrame]] | Desktop window manager with task bar and application launching | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/classic/` |
+| [[Core-Test-Suite]] | `core`'s single JUnit suite (31 classes / 326 runnable): host-runnable conversions, `Assume` guest split, scheduler state matrix, async serial writer, OOM/plugin tests, stateless keyboard interpreter, per-visitor `ItemFactory` balance, `VmTypeStateTest` class-init invariants, `X86BinaryAssembler` regression tests, latent `NumberUtils` bugs | `core/src/test/org/jnode/test/CoreTestSuite.java`, `core/src/test/org/jnode/test/` |
+| [[DesktopFrame]] | Desktop window manager with task bar and application launching; Nimbus default L&F, L&F-owned background, hidden-on-iconify, window cascading, launchers surviving L&F switches | `gui/src/awt/org/jnode/awt/swingpeers/DesktopFrame.java`, `gui/src/desktop/org/jnode/desktop/classic/` |
 | [[Device-Manager]] | Device tree, driver binding, DeviceAPI pattern, lifecycle management | `core/src/driver/org/jnode/driver/DeviceManager.java` |
 | [[DeviceAlreadyConnectedException]] | Exception for device already connected to driver error | `core/src/driver/org/jnode/driver/DeviceAlreadyConnectedException.java` |
 | [[DeviceAPI]] | Interface-based device API pattern, API registration and discovery | `core/src/driver/org/jnode/driver/DeviceAPI.java`, `core/src/driver/org/jnode/driver/DeviceInfoAPI.java`, `core/src/driver/org/jnode/driver/Device.java` |
@@ -56,13 +56,13 @@
 | [[FileHandle-Implementation]] | File handles with position tracking and access mode management; unsupported `FileChannel.map()` throws instead of returning null | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[Filesystem-Layer]] | VFS, partition tables, filesystem drivers; JIFS in-memory view and timestamps | `fs/src/fs/`, `fs/src/driver/`, `fs/src/partitions/` |
 | [[FileSystemType]] | Interface for filesystem driver plugins with mount/detection | `fs/src/fs/org/jnode/fs/FileSystemType.java` |
-| [[Font-Rendering]] | BDF and TrueType font rendering, anti-aliased DejaVu BDF selection, fixed TTF cmap/metrics/raster path, CP437 box glyphs | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
+| [[Font-Rendering]] | BDF and TrueType font rendering, anti-aliased DejaVu BDF selection, fixed TTF cmap/metrics/raster path, CP437 box glyphs, per-glyph alpha-raster cache | `gui/src/font/`, `gui/src/awt/org/jnode/awt/font/` |
 | [[FSEntry-Cache]] | Caching layer for FSEntry objects with invalidation | `fs/src/fs/org/jnode/fs/service/def/` |
 | [[FSEntry-Table]] | Per-directory FSEntry data structure with lazy loading, case sensitivity, free-slot management | `fs/src/fs/org/jnode/fs/spi/FSEntryTable.java`, `fs/src/fs/org/jnode/fs/FSEntryTableIgnoreCase.java` |
 | [[GDB-Debugging-Support]] | In-kernel debugger with keyboard interface, state machine, thread inspection | `core/src/core/org/jnode/debugger/` |
-| [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, boot verification, agent-driven issue resolution, rate-limit preflight, pinned OpenCode action, stall watchdog, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
+| [[GitHub-Actions-Workflows]] | CI/CD automation: build, test, 32/64-bit boot, pure L2/L2 boot (`boot32-L2`), Mauve halt detection/heartbeat, agent-driven issue resolution, rate-limit preflight, pinned OpenCode action, stall watchdog, wiki maintenance | `.github/workflows/`, `.github/scripts/` |
 | [[Glossary]] | Project-specific terminology definitions | — |
-| [[GUI-AWT]] | Video drivers, AWT, input handling, shared brown desktop/console background, AWT event-queue permission | `gui/src/`, `core/src/core/org/jnode/security/` |
+| [[GUI-AWT]] | Video drivers, AWT, stateless synthesized input, Robot/robotawt, FileDialog/text peers, per-component double buffering, Nimbus default L&F and theme-owned desktop background, AWT event-queue permission | `gui/src/`, `core/src/core/org/jnode/security/` |
 | [[HFS+-Filesystem]] | HFS+ (MacOS) implementation: volume header, catalog B-Tree, extent overflow, hard links | `fs/src/fs/org/jnode/fs/hfsplus/` |
 | [[IDEDisk-Driver]] | ATA/IDE disk driver: PIO, LBA, partitions, event-driven completion, write-back default, FUA, DRQ/error mapping | `fs/src/driver/org/jnode/driver/block/ide/`, `fs/src/driver/org/jnode/driver/bus/ide/` |
 | [[IMT]] | Interface method table, hash-based interface dispatch, collision handling | `core/src/core/org/jnode/vm/classmgr/IMTBuilder.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
@@ -71,23 +71,24 @@
 | [[Interrupt-Handling]] | IDT setup, CPU exceptions, hardware IRQ dispatch, PIC/APIC, IRQ threads, IDE EOI | `core/src/core/org/jnode/vm/scheduler/`, `core/src/native/x86/` |
 | [[IPv4-Protocol]] | IPv4 packet processing with fragment reassembly; outbound route selection through LPM and next-hop ARP | `net/src/net/org/jnode/net/ipv4/` |
 | [[IPv4-Routing]] | Route identity, longest-prefix match, connected routes on re-addressing, prefix parsing, BSD `route` grammar | `net/src/net/org/jnode/net/ipv4/`, `net/src/net/org/jnode/net/syntax/`, `cli/src/commands/org/jnode/command/net/` |
-| [[ISO9660]] | CD-ROM filesystem standard, volume descriptors, directory structure | `fs/src/fs/org/jnode/fs/iso9660/` |
+| [[ISO9660]] | CD-ROM filesystem standard, volume descriptors, directory structure, ECMA-119 recording-date offset, Joliet name truncation | `fs/src/fs/org/jnode/fs/iso9660/` |
 | [[Isolate-Implementation]] | Process isolation, dual-statics architecture, @SharedStatics | `core/src/core/org/jnode/vm/isolate/` |
 | [[IsolateThread]] | Thread wrapper for isolates, isolate I/O binding, statics table wiring | `core/src/core/org/jnode/vm/isolate/` |
 | [[JDWP-Debugging]] | Java Debug Wire Protocol remote debugging backend, JDWP test suite | `core/src/classpath/ext/gnu/classpath/jdwp/`, `tests/jdwp/` |
 | [[JFAT-FatChain]] | Cluster-chain allocation/traversal/truncate, O(1) size/tail cache, contiguous-run coalescing, mount-time bulk FAT reads, free hint, typed chain errors, dirty-set flush, deferred hole zeroing, concurrency | `fs/src/fs/org/jnode/fs/jfat/FatChain.java`, `fs/src/fs/org/jnode/fs/jfat/Fat.java`, `fs/src/fs/org/jnode/fs/jfat/FatCache.java` |
 | [[JIT-Compiler-IR]] | IR representation, SSA form, optimization, code generation | `core/src/core/org/jnode/vm/compiler/ir/` |
-| [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
+| [[JIT-Compilers]] | JIT compiler pipeline, L1/L2 compilation paths, compare folding, SCCP-lite branch folding, IR, register allocation | `org/jnode/vm/compiler/`, `org/jnode/vm/x86/compiler/` |
 | [[JNasm-Assembler-Design]] | JNode's custom x86 assembler design: two-pass assembly, macro preprocessing, instruction encoding | `builder/src/builder/org/jnode/jnasm/` |
 | [[JNAsm-Dual-Assembler]] | Dual assembler: text listing + binary output via proxy factory, NASM compatibility | `builder/src/builder/org/jnode/jnasm/util/X86DualAssemblerFactory.java` |
 | [[JNAsm-Instruction-Encoding]] | Instruction encoding: emit methods, addressing modes, ModRM, operand size | `builder/src/builder/org/jnode/jnasm/assembler/x86/`, `core/src/core/org/jnode/assembler/x86/` |
-| [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), double buffering, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
+| [[JNode-Graphics2D]] | Graphics2D implementations (SurfaceGraphics2D/JNodeSurfaceGraphics2D), device-coordinate paint clips, popup-aware paint regions, bulk pixel/raster paths, filler cache, Surface integration | `gui/src/awt/org/jnode/awt/`, `gui/src/awt/org/jnode/awt/util/` |
 | [[JNode-Serial-Skill]] | OpenCode skill for the JNode serial transport: agent console, boot log, KDB over serial for QEMU/VirtualBox, instance-namespaced paths, persistent mux | `.opencode/skills/jnode-serial/` |
 | [[Kernel-Entry-Point]] | Assembly-to-Java transition, GRUB jump to Main.vmMain() | `core/src/native/x86/kernel.asm`, `core/src/core/org/jnode/boot/Main.java` |
-| [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support | `core/src/driver/org/jnode/driver/input/l10n/` |
+| [[Keyboard-Layouts]] | Locale-specific scancode-to-character mapping with dead key support; stateless `interpretKeycode(keycode, modifiers)` for synthesized input and null-skipping reverse lookup | `core/src/driver/org/jnode/driver/input/`, `core/src/driver/org/jnode/driver/input/l10n/` |
 | [[L1-Compiler]] | Register allocation, VirtualStack, delayed emission, item state machine, per-visitor `ItemFactory`, compilation recovery | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
 | [[L1-Compiler-Deep-Dive]] | VirtualStack, delayed emission, register pools, item state machine, optimization limits | `core/src/core/org/jnode/vm/x86/compiler/l1a/` |
-| [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
+| [[L2-Compiler-Deep-Dive]] | SSA IR, linear-scan register allocator, optimization pipeline, compare folding, SCCP-lite branch folding/unreachable sweep, spilled-shift/long-divide/array-store fixes | `core/src/core/org/jnode/vm/x86/compiler/l2/`, `core/src/core/org/jnode/vm/compiler/ir/` |
+| [[L2-Oracle-Harness]] | Differential host-vs-guest L2 oracle, probe corpus, forcedness/repeat proofs, census, pure L2/L2 boot gate, ISO construction, regression guard methodology, CI `boot32-L2` | `tests/l2oracle/`, `.github/workflows/ant.yml` |
 | [[LoadStatics-Annotation]] | @LoadStatics annotation for statics register reload on method entry | `core/src/classlib/org/jnode/annotation/LoadStatics.java` |
 | [[MarkSweep-GC]] | Mark-sweep garbage collector via MMTk, GC phases, object colors | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/`, `core/src/core/org/jnode/vm/memmgr/def/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
@@ -104,7 +105,7 @@
 | [[NoCloseInputStream]] | Decorator InputStream that prevents close() from propagating to wrapped stream | `core/src/core/org/jnode/boot/NoCloseInputStream.java` |
 | [[NTFS-Filesystem]] | NTFS filesystem with MFT, B+-tree indexes, data runs, non-resident attributes | `fs/src/fs/org/jnode/fs/ntfs/` |
 | [[Object-Layout]] | Object header, TIB, field layout, alignment | `core/src/core/org/jnode/vm/classmgr/ObjectLayout.java` |
-| [[OpenJDK-Patches]] | VM-specific implementations of OpenJDK classes for JNode compatibility; adopted `java.io` streams, `java.nio` buffers (`NativeBits`/`NativeMappedByteBuffer`), `NativeUnsafe` direct memory and `NativeThread` | `core/src/openjdk/vm/` |
+| [[OpenJDK-Patches]] | VM-specific implementations of OpenJDK classes for JNode compatibility; adopted `java.io` streams, `java.nio` buffers, `NativeUnsafe` direct memory, `NativeThread`, `sun.management` natives, `sun.font` fallback, and JDK 8 `java.lang.invoke` stubs | `core/src/openjdk/vm/` |
 | [[Paging-Implementation]] | x86 paging setup, 4GB identity mapping, page fault handling | `core/src/native/x86/mm32.asm`, `core/src/native/x86/mm64.asm` |
 | [[Partition-Tables]] | Partition table parsing for IBM MBR, GPT, APM formats | `fs/src/partitions/org/jnode/partitions/` |
 | [[PCI-Capability-Structure]] | Optional extended features (MSI, Power Management, Hot-swap) via capability chains in PCI config space | `core/src/driver/org/jnode/driver/bus/pci/` |
@@ -116,7 +117,7 @@
 | [[Resource-Management]] | Hardware resource allocation (IRQ/IO/DMA/memory), X86 DMA, IRQ threads | `core/src/core/org/jnode/system/resource/`, `core/src/core/org/jnode/system/x86/`, `core/src/core/org/jnode/vm/scheduler/` |
 | [[SCSI-Driver]] | SCSI disk and CDROM driver with CDB, sense data, and block device integration | `fs/src/driver/org/jnode/driver/block/scsi/`, `fs/src/driver/org/jnode/driver/bus/scsi/` |
 | [[Serial-Port-Driver]] | Serial port driver for COM1-4 with UART register access, RS-232 communication, device API integration; bounded async console writer for non-blocking output | `core/src/driver/org/jnode/driver/serial/` |
-| [[Shell-Commands]] | Command framework, built-in commands, `mkdir -p`, `echo -n`, `route` argument orders, the `base64` codec, the `ant` command override, black-box test harness, install command with auto-discover | `shell/src/shell/`, `cli/src/`, `distr/src/install/` |
+| [[Shell-Commands]] | Command framework, built-in commands, boot-only `cmd=`, `mkdir -p`, `echo -n`, `route` argument orders, the `base64` codec, the `ant` command override, `robotawt`, install plugin list, open-error causes, black-box test harness | `shell/src/shell/`, `cli/src/`, `distr/src/install/`, `all/conf/install-plugin-list.xml` |
 | [[Shell-Interpreter]] | Command sequences (`&&`/`\|\|`/`;`), pipelines, redirection, shared tokenizer, pathname glob expansion, `escapeWord` round-trip | `shell/src/shell/org/jnode/shell/DefaultInterpreter.java`, `RedirectingInterpreter.java` |
 | [[Shell-Syntax]] | MuParser-based command parsing, syntax trees, argument registration | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[SMBus-DIMM]] | SMBus driver for accessing DIMM SPD data | `core/src/driver/org/jnode/driver/bus/smbus/` |
@@ -125,7 +126,7 @@
 | [[Syntax]] | Shell argument parsing, MuParser, Argument subclasses | `shell/src/shell/org/jnode/shell/syntax/` |
 | [[TCP-Protocol]] | TCP state machine, connection lifecycle, reliable data transfer | `net/src/net/org/jnode/net/ipv4/tcp/` |
 | [[TCP-Socket-Impl]] | Bridge between `java.net.SocketImpl` and native TCP stack, lazy streams, socket options | `net/src/net/org/jnode/net/ipv4/tcp/` |
-| [[Testing]] | JUnit tests (seven `build-tests.xml`, compile-before-test), per-subproject suite topology, black-box command tests, guest test programs, boot testing, QEMU | `*/src/test/`, `*/build-tests.xml` |
+| [[Testing]] | JUnit tests (seven `build-tests.xml`, compile-before-test), per-subproject suite topology, 31-class core suite, GUI suite, black-box command tests, guest test programs, boot testing, QEMU, L2 gate | `*/src/test/`, `*/build-tests.xml`, `tests/l2oracle/` |
 | [[Thinlet]] | Lightweight pure-Java GUI toolkit with XML markup UI definition, custom AWT rendering | `gui/src/thinlet/` |
 | [[TIB]] | Per-class metadata array: vtable, IMT, TIB construction, method dispatch | `core/src/core/org/jnode/vm/classmgr/TIBBuilder.java`, `core/src/core/org/jnode/vm/classmgr/TIBLayout.java`, `core/src/core/org/jnode/vm/classmgr/VmClassType.java` |
 | [[TSI]] | Per-processor atomic flags word, thread switch coordination, assembly TSI manipulation | `core/src/core/org/jnode/vm/scheduler/VmProcessor.java`, `core/src/native/x86/vm-ints.asm`, `core/src/native/x86/unsafe.asm` |
@@ -134,7 +135,7 @@
 | [[UDP-Protocol]] | UDP datagram protocol, port bindings, checksum handling | `net/src/net/org/jnode/net/ipv4/udp/` |
 | [[Unboxed-Types-and-VM-Magic]] | Address, Word, Offset, Extent, unboxed types, JIT intrinsics, compiler treatment | `core/src/vmmagic/`, `core/src/core/org/jnode/vm/compiler/` |
 | [[VFS-Layer]] | In-memory virtual filesystem, mount mechanism, path resolution, FileSystemType interface | `fs/src/fs/org/jnode/fs/service/`, `fs/src/fs/org/jnode/fs/spi/` |
-| [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, hardware acceleration plugin model, software cursor, bitmap rendering paths | `gui/src/driver/org/jnode/driver/video/`, `gui/src/awt/org/jnode/awt/util/AbstractBitmapGraphics.java` |
+| [[Video-Driver-Architecture]] | Surface and FrameBuffer abstractions, bulk RGB pixel rows, hardware acceleration plugin model, software cursor, bitmap rendering paths, tolerant ownership release | `gui/src/driver/org/jnode/driver/video/`, `gui/src/awt/org/jnode/awt/util/AbstractBitmapGraphics.java` |
 | [[Virtual-Methods-Dispatch]] | Virtual methods dispatch, vtable, IMT, CompiledIMT, static method dispatch | `core/src/core/org/jnode/vm/classmgr/` |
 | [[VirtualDevices]] | Software-only devices not backed by hardware, virtual block devices, testing devices | `core/src/driver/org/jnode/driver/virtual/` |
 | [[VM-Class-Manager]] | Distributed class management subsystem: loading, linking, TIB/IMT, statics, pragma flags, blocking `<clinit>`, the `SST_INITIALIZING` bit, and read-only Java 7 class-file support (tags 15/16/18, `BootstrapMethods`) | `core/src/core/org/jnode/vm/classmgr/`, `core/src/core/org/jnode/vm/VmSystemClassLoader.java` |
@@ -212,6 +213,10 @@
 | BootImageBuilder | [[Build---BootImageBuilder-Internals]] | [[Build-System]], [[Boot-Sequence]], [[Plugin-System]] |
 | **Boot-CD-ROM-Builder** | [[Boot-CD-ROM-Builder]] | [[Build-System]], [[Boot-Sequence]], [[ISO9660]] |
 | Boot log | [[Boot-Log]] | [[Boot-Sequence]], [[InitialNaming-Service-Registry]], [[Architecture]] |
+| UART1 log4j mirror | [[Boot-Log]] | [[JNode-Serial-Skill]], [[AWT-Peer-Implementation]] |
+| ISO9660 recording-date offset | [[ISO9660]] | [[Boot-CD-ROM-Builder]] |
+| boot-only `cmd=` | [[Shell-Commands]] | [[Boot-Sequence]], [[Shell-Interpreter]] |
+| open-error cause chain | [[Shell-Commands]] | [[Shell-Interpreter]], [[VFS-Layer]] |
 | **CardBus** | [[CardBus]] | [[Bus-Drivers]], [[Driver-Framework]] |
 | **Builder-Packager** | [[Builder-Packager]] | [[Build-System]], [[Plugin-System]], [[Boot-CD-ROM-Builder]] |
 | Default exception handler | [[Exceptions-Implementation]] | [[JIT-Compilers]], [[Architecture]] |
@@ -287,6 +292,10 @@
 | **Class manager (VM)** | [[VM-Class-Manager]] | [[Type-System-Internals]], [[VM-Classloader]], [[VmType-Hierarchy]], [[TIB]], [[IMT]] |
 | ClassDecoder | [[VM-Class-Manager]] | [[VM-Classloader]], [[Type-System-Internals]] |
 | **Class Library Integration** | [[Class-Library-Integration]] | [[Class-Library]], [[VM-Magic]], [[Type-System-Internals]] |
+| 2026.12 classlib markers | [[Class-Library-Integration]] | [[Build-System]], [[OpenJDK-Patches]] |
+| JDK 8 `java.lang.invoke` stubs | [[OpenJDK-Patches]] | [[Class-Library-Integration]], [[VM-Class-Manager]] |
+| `sun.management` natives | [[OpenJDK-Patches]] | [[Class-Library-Integration]] |
+| fontconfig fallback | [[OpenJDK-Patches]] | [[Font-Rendering]], [[Class-Library-Integration]] |
 | CompiledIMT | [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]] | [[JIT-Compilers]], [[Object-Layout]] |
 | **CommandLineInstaller** | [[Shell-Commands]] | [[Boot-Sequence]], [[Plugin-System]] |
 | CoreThreadScheduling | [[Core-Thread-Scheduling]] | [[TSI]], [[Yieldpoint]], [[Core-Thread-Scheduling]], [[Architecture]] |
@@ -326,7 +335,17 @@
 | **GDB Debugging Support** | [[GDB-Debugging-Support]] | [[Architecture]], [[Testing]], [[Core-Thread-Scheduling]] |
 | **JNode Graphics2D** | [[JNode-Graphics2D]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[Font-Rendering]] |
 | paint clip | [[JNode-Graphics2D]] | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[DesktopFrame]] |
+| device-coordinate clip | [[JNode-Graphics2D]] | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| popup paint region | [[JNode-Graphics2D]] | [[AWT-Peer-Implementation]], [[GUI-AWT]], [[DesktopFrame]] |
+| per-component offscreen buffer | [[AWT-Peer-Implementation]] | [[GUI-AWT]], [[JNode-Graphics2D]] |
 | double buffering | [[JNode-Graphics2D]] | [[GUI-AWT]], [[Video-Driver-Architecture]] |
+| replacement glyph raster cache | [[Font-Rendering]] | [[GUI-AWT]], [[Font-Rendering]] |
+| stateless keycode lookup | [[Keyboard-Layouts]] | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| robotawt | [[Shell-Commands]] | [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Keyboard-Layouts]] |
+| Nimbus default L&F | [[GUI-AWT]] | [[DesktopFrame]] |
+| theme-owned desktop background | [[DesktopFrame]] | [[GUI-AWT]] |
+| hidden-on-iconify | [[DesktopFrame]] | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| window cascading | [[DesktopFrame]] | [[AWT-Peer-Implementation]] |
 | **JNode Serial Skill** | [[JNode-Serial-Skill]] | [[Serial-Port-Driver]], [[GitHub-Actions-Workflows]], [[Testing]] |
 | **Async Serial Console Writer** | [[Async-Serial-Console-Writer]] | [[Serial-Port-Driver]], [[Core-Test-Suite]], [[JNode-Serial-Skill]] |
 | truncation marker | [[Async-Serial-Console-Writer]] | [[Serial-Port-Driver]], [[Core-Test-Suite]] |
@@ -398,6 +417,17 @@
 | **L1 Compiler** | [[L1-Compiler]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | **L1-Compiler-Deep-Dive** | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[VM-Magic]] |
 | L2 compiler | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
+| SCCP-lite / constant branch folding | [[L2-Compiler-Deep-Dive]] | [[Compiler-IR]], [[L2-Oracle-Harness]] |
+| unreachable-block sweep | [[L2-Compiler-Deep-Dive]] | [[Compiler-IR]] |
+| spilled shift-count staging (`writeShiftCountInCL`) | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
+| long-divide call preservation | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
+| array-store temp disjointness | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
+| **L2 Oracle Harness** | [[L2-Oracle-Harness]] | [[L2-Compiler-Deep-Dive]], [[Testing]], [[GitHub-Actions-Workflows]] |
+| differential execution oracle | [[L2-Oracle-Harness]] | [[L2-Compiler-Deep-Dive]] |
+| forcedness proof | [[L2-Oracle-Harness]] | [[L2-Compiler-Deep-Dive]], [[Core-Test-Suite]] |
+| L2 census | [[L2-Oracle-Harness]] | [[L2-Compiler-Deep-Dive]], [[Testing]] |
+| pure L2/L2 boot | [[L2-Oracle-Harness]] | [[L2-Compiler-Deep-Dive]], [[GitHub-Actions-Workflows]] |
+| ANCHOR-L2 | [[L2-Oracle-Harness]] | [[L2-Compiler-Deep-Dive]] |
 | **Compiler IR** | [[Compiler-IR]] | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[JIT-Compiler-IR]] |
 | IR | [[JIT-Compiler-IR]] | [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]] |
 | Register allocation | [[L1-Compiler-Deep-Dive]] | [[JIT-Compilers]], [[L1-Compiler]] | [[L2-Compiler-Deep-Dive]] | [[JIT-Compilers]] |
@@ -562,6 +592,10 @@
 | `core/src/core/org/jnode/assembler/x86/` | [[JNAsm-Instruction-Encoding]], [[X87-FPU-Support]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l1a/` | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | `core/src/core/org/jnode/vm/x86/compiler/l2/` | [[L2-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
+| `tests/l2oracle/` | [[L2-Oracle-Harness]], [[L2-Compiler-Deep-Dive]], [[Testing]] |
+| `tests/l2oracle/AGENTS.md`, `ANCHORS.md` | [[L2-Oracle-Harness]], [[L2-Compiler-Deep-Dive]] |
+| `tests/l2oracle/{Probes,OracleDriver}.java`, `compare.sh`, `regress.sh` | [[L2-Oracle-Harness]], [[L2-Compiler-Deep-Dive]] |
+| `tests/l2oracle/mk-ox-iso.sh`, `boot-l2.sh` | [[L2-Oracle-Harness]], [[GitHub-Actions-Workflows]] |
 | `core/src/core/org/jnode/vm/facade/` | [[Architecture]] |
 | `core/src/core/org/jnode/vm/isolate/` | [[Isolate-Implementation]], [[IsolateThread]], [[Architecture]] |
 | `core/src/core/org/jnode/vm/Unsafe.java` | [[VM-Unsafe]], [[Architecture]] |
@@ -588,6 +622,9 @@
 | `core/src/native/x86/*.asm` | [[Assembly-Files]], [[Boot-Sequence]], [[Kernel-Entry-Point]], [[TSI]], [[Yieldpoint]], [[X87-FPU-Support]] |
 | `core/src/openjdk/` | [[Class-Library]], [[Class-Library-Integration]], [[OpenJDK-Patches]] |
 | `core/src/openjdk/vm/java/lang/` | [[OpenJDK-Patches]], [[X87-FPU-Support]] |
+| `core/src/openjdk/vm/java/lang/invoke/` | [[OpenJDK-Patches]], [[Class-Library-Integration]], [[VM-Class-Manager]] |
+| `core/src/openjdk/vm/sun/management/` | [[OpenJDK-Patches]], [[Class-Library-Integration]] |
+| `core/src/openjdk/vm/sun/font/` | [[OpenJDK-Patches]], [[Font-Rendering]] |
 | `core/src/openjdk/vm/java/io/Native*.java` | [[OpenJDK-Patches]], [[Class-Library-Integration]], [[FileHandle-Implementation]] |
 | `core/src/openjdk/vm/java/nio/` | [[OpenJDK-Patches]], [[Class-Library-Integration]] |
 | `core/src/openjdk/vm/java/lang/NativeThread.java` | [[Core-Thread-Scheduling]], [[OpenJDK-Patches]] |
@@ -643,6 +680,13 @@
 | `gui/build-tests.xml` | [[Testing]], [[GUI-AWT]] |
 | `gui/src/thinlet/` | [[Thinlet]] |
 | `.github/workflows/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
+| `all/conf/install-plugin-list.xml` | [[Build-System]], [[Shell-Commands]] |
+| `core/src/driver/org/jnode/driver/input/KeyboardInterpreter.java`, `Keys.java` | [[Keyboard-Layouts]], [[AWT-Peer-Implementation]] |
+| `core/src/driver/org/jnode/driver/input/KeyboardInterpreterTest.java` | [[Keyboard-Layouts]], [[Core-Test-Suite]] |
+| `gui/src/awt/org/jnode/awt/swingpeers/SwingRepaintManager.java` | [[AWT-Peer-Implementation]], [[JNode-Graphics2D]] |
+| `gui/src/awt/org/jnode/awt/swingpeers/SwingFileDialogPeer.java` | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| `gui/src/awt/org/jnode/awt/JNodeRobotPeer.java` | [[AWT-Peer-Implementation]], [[Keyboard-Layouts]] |
+| `shell/src/shell/org/jnode/shell/command/awt/RobotAwtCommand.java` | [[Shell-Commands]], [[GUI-AWT]] |
 | `.github/scripts/` | [[GitHub-Actions-Workflows]], [[Agent-Issue-Pipeline]] |
 | `.github/scripts/model-config.js` | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]], [[GitHub-Actions-Workflows]] |
 | `.github/scripts/orchestrator-helpers.js` | [[Agent-Factory-Controls]], [[Agent-Issue-Pipeline]] |
@@ -825,6 +869,19 @@
 | Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]], [[VM-Class-Manager]] |
 | Understanding VM process isolation | [[VMProcessClassLoader]], [[Isolate-Implementation]], [[Architecture]] |
 | Fixing a JIT compiler bug | [[JIT-Compilers]], [[Compiler-IR]], [[JIT-Compiler-IR]], [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[L2-Compiler-Deep-Dive]], [[Stack-Frame-Layout]], [[Exception-Handler-Table]], [[VM-Magic]], [[Code-Conventions]], [[vtable]], [[IMT]] |
+| Validating an L2 codegen change or chasing an L2-only crash | [[L2-Oracle-Harness]], [[L2-Compiler-Deep-Dive]], [[Testing]] |
+| Adding an L2 regression guard or anchor | [[L2-Oracle-Harness]], [[L2-Compiler-Deep-Dive]] |
+| Debugging SCCP/branch folding or unreachable blocks | [[L2-Compiler-Deep-Dive]], [[Compiler-IR]], [[L2-Oracle-Harness]] |
+| Driving or testing the desktop with the Robot | [[Shell-Commands]], [[GUI-AWT]], [[AWT-Peer-Implementation]], [[Keyboard-Layouts]] |
+| Debugging Robot input that does nothing | [[Keyboard-Layouts]], [[AWT-Peer-Implementation]], [[Shell-Commands]] |
+| Debugging painting ghosts or popup leftovers | [[JNode-Graphics2D]], [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| Debugging file dialogs or text input in AWT | [[AWT-Peer-Implementation]], [[GUI-AWT]] |
+| Changing the default look & feel or desktop background | [[GUI-AWT]], [[DesktopFrame]] |
+| Debugging ISO directory timestamps | [[ISO9660]], [[Boot-CD-ROM-Builder]] |
+| Debugging `java.lang.invoke` class initialization | [[OpenJDK-Patches]], [[Class-Library-Integration]] |
+| Working with classlib version markers | [[Class-Library-Integration]], [[Build-System]] |
+| Debugging the installer shell or its plugins | [[Shell-Commands]], [[Build-System]] |
+| Running or debugging pure L2/L2 boot CI | [[L2-Oracle-Harness]], [[GitHub-Actions-Workflows]] |
 | Fixing constant-folding or SSE compiler bugs | [[L1-Compiler]], [[L1-Compiler-Deep-Dive]], [[JIT-Compilers]], [[Stack-Frame-Layout]] |
 | Fixing floating-point or NaN/Infinity behaviour | [[X87-FPU-Support]], [[JIT-Compilers]], [[L2-Compiler-Deep-Dive]], [[OpenJDK-Patches]] |
 | Debugging `Math.sin`/`StrictMath` hangs or wrong FP results | [[X87-FPU-Support]], [[OpenJDK-Patches]] |

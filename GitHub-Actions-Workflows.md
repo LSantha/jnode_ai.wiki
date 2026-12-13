@@ -26,7 +26,7 @@ The agent workflows (`triage.yml`, `auto-triage.yml`, `ticket-runner.yml`, `orch
 
 ## Java CI (`ant.yml`)
 
-Five-job pipeline: `build` → `test`, `boot32`, `boot64` → `heal`.
+Six main jobs plus heal: `build` → `test`, `boot32`, `boot64`, `boot32-L2`, `mauve32`; `heal` keys on `build`, `test`, `boot32`, `boot64` and `mauve32`.
 
 **Concurrency:** `ant-${{ github.ref }}` with `cancel-in-progress: true`.
 
@@ -54,6 +54,10 @@ qemu-system-x86_64 -cdrom /tmp/jnode-ci-64.iso -m 1024 -M pc -cpu qemu64 \
 ```
 
 Artifacts: `jnode_boot_log_32bit` / `jnode_boot_log_64bit`. The two jobs are separate because the 32-bit VM must use `-cpu pentium` and its own GRUB menu; a single job cannot exercise both entry paths.
+
+`boot32-L2` (job timeout 60 min) is the pure L2/L2 boot smoke test. It drops `all/build/x86/32bits/bootimage` and both kernel blobs, builds with `-Djnode.compiler=L2 -Djnode.jit.compiler=L2`, verifies the build log's compiler union (`Compiling using X86-Stub and X86-L2 compilers`, `Compiler union X86-Stub X86-L2`), re-masters with `menu-ci-32.lst`, and boots under `qemu-system-x86_64 -M pc,accel=kvm:tcg -cpu pentium -m 2048`. It waits up to **1800 s** for `System has finished` and fails on `CompileError|Error in compilation|panic|FATAL|Unbalanced item handling`. The 2048 MB and TCG ceiling are deliberate: L2/L2 thrashes at 1024 MB and a TCG boot takes over 10 minutes. CI builds the ISO directly with `build.sh`, not `mk-ox-iso.sh`, whose `ox/` staging depends on a per-machine `/tmp/jars/mauve` path. See [[L2-Oracle-Harness]].
+
+`mauve32` (job timeout 90 min) runs the in-guest Mauve fast list with `--timeout 1800`. The timeout is only a hung-guest ceiling: `run_mauve.sh` stops QEMU as soon as the guest halts, and healthy fast-list runs take 765-1168 s. The script also heartbeats the poll so the stall watchdog cannot mistake a quiet long run for a hung job.
 
 ### Heal Job
 
@@ -218,7 +222,8 @@ Workflow `Stall watchdog`, scheduled every 15 minutes (`cron: '*/15 * * * *'`) p
 
 - **The OpenCode action is pinned, with per-step timeouts.** All three agent workflows use `anomalyco/opencode/github@v1.19.6` (no `@latest`) and per-step `timeout-minutes` (85/15/45); `workflow-opencode-pin.test.js` guards the wiring.
 - **ISO caching** — `opencode.yml` caches the ISO build. If build scripts or Java files change, the cache key hash changes and a rebuild occurs. Stale caches can cause boot failures.
-- **QEMU boot timeout** — each attempt gets 300s and one retry. The retry exists because a transient stall on an otherwise good ISO failed a PR; do not remove it to "speed up" failures without first making the boot deterministic.
+- **QEMU boot timeout** — `boot32`/`boot64` get 300 s per attempt and one retry. The retry exists because a transient stall on an otherwise good ISO failed a PR; do not remove it to "speed up" failures without first making the boot deterministic. `boot32-L2` gets 1800 s because a TCG L2/L2 boot is much heavier.
+- **Mauve timeout is a hung-guest ceiling, not a runtime budget.** The VM is stopped at the halt marker, so raising 1800 s does not slow a green run; lowering it turns a slow but healthy fast-list run into zero results.
 - **Wiki auto-push** — the wiki-update workflow clones `.wiki/` as a separate git repo. Changes must be pushed explicitly from within `.wiki/`, not via the main repo's auto-push. See [[Changelog]].
 - **Concurrency groups** — `ant.yml` and `wiki-update.yml` cancel in-progress runs; `triage.yml`, `ticket-runner.yml`, `orchestrator.yml` and `watchdog.yml` do NOT cancel (runs must complete). Choose carefully when adding new workflows.
 - **Agent pushes use the PAT, not `GITHUB_TOKEN`.** `opencode.yml` checks out with `persist-credentials: false` and installs `GH_PAT` as the https extraheader. A `GITHUB_TOKEN` push is attributed to `github-actions[bot]` and GitHub parks the PR's Java CI run in `action_required`, stalling the loop.
