@@ -93,6 +93,7 @@
 | [[MarkSweep-GC]] | Mark-sweep garbage collector via MMTk, GC phases, object colors | `core/src/mmtk-vm/org/jnode/vm/memmgr/mmtk/ms/`, `core/src/core/org/jnode/vm/memmgr/def/` |
 | [[Memory-Management]] | Paging, GC (MMTk), address spaces, heap | `org/jnode/vm/memmgr/`, `core/src/mmtk-vm/` |
 | [[MMTk-Bindings]] | MMTk VM interface, Plan/Space bindings, GC strategies | `core/src/mmtk-vm/` |
+| [[MethodHandles]] | VM-side `java.lang.invoke`: transplanted stubs, erased signatures, LambdaForm interpreter, species classes, invokedynamic trampolines, signature-polymorphic site linking | `core/src/openjdk/vm/java/lang/invoke/`, `core/src/core/org/jnode/vm/InvokeDynamicSupport.java`, `vm/PolyInvokeSupport.java`, `vm/compiler/SignaturePolymorphic.java` |
 | [[Mouse-Protocol-Handlers]] | PS/2 mouse protocol handlers, packet decoding, PointerEvent generation | `core/src/driver/org/jnode/driver/input/` |
 | [[NanoCode-Agent]] | nanocode: agentic coding CLI for JNode — Anthropic-compatible `ApiClient`, six tools (`read`/`write`/`edit`/`glob`/`grep`/`bash`), `JNodeShellTool` pipeline runner over `CommandShell`, `Config`/`Platform`/`Json` support classes | `distr/src/apps/org/jnode/apps/nanocode/`, `distr/descriptors/org.jnode.apps.nanocode.xml` |
 | [[NetAPI-Implementation]] | Network API for applications, device enumeration, address resolution, DNS | `net/src/net/org/jnode/net/service/` |
@@ -501,6 +502,8 @@
 | **UDP Datagram Socket** | [[UDP-Datagram-Socket]] | [[UDP-Protocol]], [[Sockets-Implementation]], [[Network-Stack]] |
 | datagram | [[UDP-Datagram-Socket]] | [[UDP-Protocol]], [[Network-Layers]] |
 | Stack Frame Layout | [[Stack-Frame-Layout]] | [[JIT-Compilers]], [[Exceptions-Implementation]] |
+| invokedynamic linkage | [[MethodHandles]] | [[VM-Class-Manager]], [[JIT-Compilers]] |
+| signature-polymorphic call sites | [[MethodHandles]] | [[JIT-Compilers]] |
 | Surface | [[Video-Driver-Architecture]] | [[GUI-AWT]], [[Driver-Framework]] |
 | Superclass chain | [[TIB]] | [[Type-System-Internals]], [[Memory-Management]] |
 | **TIB** | [[TIB]] | [[JIT-Compilers]], [[Memory-Management]], [[Type-System-Internals]], [[Object-Layout]], [[vtable]], [[IMT]] |
@@ -583,6 +586,8 @@
 | `core/src/core/org/jnode/vm/VmSystemClassLoader.java` | [[VM-Class-Manager]], [[VM-Classloader]] |
 | `core/src/core/org/jnode/vm/bytecode/` | [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/classmgr/` | [[Architecture]], [[JIT-Compilers]], [[Object-Layout]], [[Virtual-Methods-Dispatch]], [[Exceptions-Implementation]], [[Exception-Handler-Table]], [[vtable]], [[IMT]], [[TIB]], [[VmType-Hierarchy]], [[VM-Classloader]], [[Field-Offset-Calculation]], [[VM-Class-Manager]] |
+| `core/src/openjdk/vm/java/lang/invoke/` | [[MethodHandles]], [[OpenJDK-Patches]] |
+| `core/src/core/org/jnode/vm/InvokeDynamicSupport.java`, `vm/PolyInvokeSupport.java`, `vm/compiler/SignaturePolymorphic.java` | [[MethodHandles]], [[VM-Class-Manager]], [[JIT-Compilers]] |
 | `core/src/core/org/jnode/vm/memmgr/` | [[Memory-Management]], [[Paging-Implementation]], [[MarkSweep-GC]] |
 | `core/src/core/org/jnode/vm/compiler/` | [[JIT-Compilers]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
 | `core/src/core/org/jnode/vm/compiler/ir/` | [[Compiler-IR]], [[JIT-Compiler-IR]], [[L2-Compiler-Deep-Dive]] |
@@ -761,7 +766,8 @@
 | Adding a shell command or decoding base64 | [[Shell-Commands]], [[Testing]] |
 | Debugging glob/wildcard expansion | [[Shell-Interpreter]], [[Shell-Syntax]], [[Shell-Commands]] |
 | Debugging a stuck class initialization / `<clinit>` deadlock | [[VM-Class-Manager]], [[Type-System-Internals]], [[JIT-Compilers]] |
-| Reading Java 7 class files or invokedynamic | [[VM-Class-Manager]], [[OpenJDK-Patches]] |
+| Reading Java 7 class files or invokedynamic | [[VM-Class-Manager]], [[MethodHandles]], [[OpenJDK-Patches]] |
+| Debugging method-handle dispatch / signature-polymorphic sites / the indy trampoline | [[MethodHandles]], [[VM-Class-Manager]], [[JIT-Compilers]] |
 | Debugging the adopted `java.io` streams or `FileDescriptor.sync()` | [[OpenJDK-Patches]], [[FileHandle-Implementation]], [[Class-Library-Integration]] |
 | Debugging FAT corruption or lost writes | [[FAT-Filesystem]], [[Block-Device-Layer]], [[Filesystem-Layer]] |
 | Debugging a FAT cluster-chain, allocation or truncate bug | [[JFAT-FatChain]], [[FAT-Filesystem]], [[Block-Device-Layer]] |
@@ -864,6 +870,7 @@
 | Graphics performance | [[AWT-Peer-Implementation]], [[Video-Driver-Architecture]], [[GUI-AWT]], [[JNode-Graphics2D]] |
 | Debugging method dispatch | [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Object-Layout]], [[Field-Offset-Calculation]], [[JIT-Compilers]], [[Type-System-Internals]], [[TIB]] |
 | Debugging exception handling issues | [[Exception-Handler-Table]], [[Exceptions-Implementation]], [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Yieldpoint]] |
+| Debugging caller-sensitivity / caller-frame bugs (e.g. bootstrap dies with `UnsupportedCharsetException: UTF-8`) | [[JIT-Compilers]], [[Stack-Frame-Layout]], [[Exception-Handler-Table]], [[VM-Class-Manager]] |
 | Debugging interface call performance | [[IMT]], [[Virtual-Methods-Dispatch]], [[Virtual-Methods-Dispatch]], [[Object-Layout]], [[JIT-Compilers]] |
 | Understanding VmType internals | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Object-Layout]], [[Field-Offset-Calculation]], [[Virtual-Methods-Dispatch]], [[vtable]], [[IMT]], [[Architecture]], [[TIB]] |
 | Understanding class loading | [[Type-System-Internals]], [[VmType-Hierarchy]], [[Build---BootImageBuilder-Internals]], [[Class-Library-Integration]], [[VM-Classloader]], [[VM-Class-Manager]] |

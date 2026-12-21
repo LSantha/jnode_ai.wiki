@@ -162,11 +162,12 @@ Key parsing methods:
 `7868c51d0` (#804/#805) added read-side support for version-51 class files:
 
 - Constant-pool tags **15** (`CONSTANT_MethodHandle`), **16** (`CONSTANT_MethodType`) and **18** (`CONSTANT_InvokeDynamic`) are decoded into `VmConstMethodHandle`, `VmConstMethodType` and `VmConstInvokeDynamic`. Method-handle reference kinds are validated to be `1..9`.
-- The `BootstrapMethods` class attribute is parsed: the bootstrap-method table is walked (method handle index + argument count + argument indexes) and skipped after bounds-checking. It is not yet linked to invokedynamic call sites.
-- `invokedynamic` is parsed and dispatched through `BytecodeVisitor`/`BasicBlockFinder` so the class can be read, but **execution is unsupported**: L1a and L1b fail fast at compile time, and the L2 bytecode support checker rejects the opcode.
-- `all/build.xml` temporarily set `java.target` to `1.7` (source stayed `1.6`) so JNode could load its own version-51 classes at boot. `d899dfc29` then set `java.target` back to `1.6`. **The classlib later moved to the OpenJDK 7 level (December 2026) and bumped both `java.source` and `java.target` to 1.7**, so the build target is **1.7** again; only the class-file reader understands Java 7 *input*, and invokedynamic execution is still rejected.
+- The `BootstrapMethods` class attribute is parsed into `VmBootstrapMethod[]` and stored on the `VmCP`; the whole `invokedynamic` linkage path consumes it.
+- **`invokedynamic` executes.** L1a/L1b lower `invokedynamic` to a call to a per-site trampoline class (`org.jnode.InvokeDynamicSupport`, defined in the *caller's* class loader, linked eagerly so its statics slot is armed before the call). On first execution the trampoline calls `InvokeDynamicSupport.link`, which resolves the bootstrap method and arguments straight from the caller's constant pool (including CONSTANT_MethodType/MethodHandle, and CONSTANT_InvokeDynamic in the BootstrapMethods attribute), invokes it through a full-power `Lookup` (`IMPL_LOOKUP.in(caller)`) and caches the resulting `CallSite` in the trampoline. Verified on a booted JNode with host-compiled lambda probes (custom SAM interfaces, capture sites, method refs, `long` sites, void SAM sites). The L2 compiler still rejects the opcode.
+- **Signature-polymorphic call sites are linked by L1a/L1b.** The JIT recognizes the call-site shape — owner `java.lang.invoke.MethodHandle`, name `invokeExact`/`invoke`/`invokeBasic`/`linkTo*` — and compiles it to boxing + a call to the erased native (`PolyInvokeSupport`), unpacking the result per the descriptor. Exact-type equality is not enforced at the site. The classlib itself now compiles with unerased call sites again; `CallSite.java`, `MethodHandle.java` and `BoundMethodHandle.java` are byte-identical to upstream.
+- `all/build.xml` temporarily set `java.target` to `1.7` (source stayed `1.6`) so JNode could load its own version-51 classes at boot. `d899dfc29` then set `java.target` back to `1.6`. **The classlib later moved to the OpenJDK 7 level (December 2026) and bumped both `java.source` and `java.target` to 1.7**, so the build target is **1.7** again. The class-file reader accepts any version (no version check).
 
-The parser change is additive: a Java 6 class file decodes exactly as before, and a Java 7 class file that never executes an invokedynamic path can be loaded and used.
+The parser change is additive: a Java 6 class file decodes exactly as before, and a Java 7 class file can be loaded and used, including its `invokedynamic` sites (linked through the trampoline mechanism described above).
 
 ### TIB Construction (prepareTIB)
 
@@ -278,7 +279,7 @@ These are reconstructed from the boot image via `loadFromBootClassArray()` when 
 
 - **No single "manager" class**: The issue #75 referenced `VmTypeManager.java` and `VmClassManager.java` — these files do not exist. Class management is distributed across `VmType`, `ClassDecoder`, and `VmClassLoader`.
 - **Verification is a TODO**: `VmType.doVerify()` only checks the superclass chain. Full bytecode verification is not implemented — JNode trusts the class files it loads.
-- **Reading Java 7 is not executing Java 7.** Tags 15/16/18 and `BootstrapMethods` parse, but invokedynamic execution is rejected by every compiler tier. Do not describe the VM as Java 7-capable.
+- **Java 7 `invokedynamic` executes via trampolines.** L1a/L1b accept the opcode; the L2 compiler still rejects it. The bootstrap runs on first execution per site and the `CallSite` is cached in the generated trampoline class.
 - **The build target is 1.7 again.** `7868c51d0` raised `java.target` to 1.7, and `d899dfc29` immediately restored 1.6; the classlib's move to the OpenJDK 7 level (December 2026) then set `java.source` and `java.target` to 1.7, where they are now. Check `all/build.xml` rather than assuming the class-file reader changed the target.
 - **Method-handle reference kinds are validated.** A kind outside `1..9` raises `ClassFormatError`; do not relax that to a warning, since later dispatch assumes the kind is meaningful.
 - **Array classes delegate to component type**: `VmArrayClass.prepare()`, `compile()`, and `verify()` all delegate to the component type first, ensuring the component class is fully linked before the array class.
@@ -298,6 +299,7 @@ These are reconstructed from the boot image via `loadFromBootClassArray()` when 
 - [[VM-Classloader]] — VmClassLoader contract and concrete implementations
 - [[Virtual-Methods-Dispatch]] — vtable, IMT, CompiledIMT dispatch mechanisms
 - [[JIT-Compilers]] — L1/L2 compiler pipeline, register allocation
+- [[MethodHandles]] — VM-side `java.lang.invoke`: transplanted stubs, dispatch, trampoline linkage
 - [[OpenJDK-Patches]] — Patched library classes that ship as Java 7 class files
 - [[TIB]] — Type Information Block structure and construction
 - [[vtable]] — Virtual method table construction and slot assignment
